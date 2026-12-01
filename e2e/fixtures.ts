@@ -42,6 +42,14 @@ export async function richestDeck(request: APIRequestContext, user: User): Promi
   return (await apiDecks(request, user)).sort((a, b) => open(b) - open(a))[0];
 }
 
+/** The smallest deck with at least `min` new + learning cards. The 1,455-card Kanji book can take 15-45 s to load on a busy
+    machine (its card list is 1.2 MB), so tests that only need a handful of words pick a small deck instead. */
+export async function smallDeck(request: APIRequestContext, user: User, min: number): Promise<DeckInfo | undefined> {
+  return (await apiDecks(request, user))
+    .filter((d) => d.counts.new + d.counts.learning >= min)
+    .sort((a, b) => a.total - b.total)[0];
+}
+
 export const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Opens the app already signed in as `user` (the session is seeded into localStorage before the app loads). */
@@ -118,8 +126,8 @@ export const resetSettings = (request: APIRequestContext, user: User): Promise<n
 /** Deck screen -> tap the deck (it is studied at once) -> study screen with the first card showing. */
 export async function startStudy(page: Page, deck: DeckInfo): Promise<void> {
   await deckCard(page, deck).click();
-  // a big deck (the 1455-card Kanji book) takes a few seconds to load: more than the default 5 s of expect
-  await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 20_000 });
+  // A big deck (the 1455-card Kanji book) can take 20-30 s to load on a busy machine: far more than the default 5 s of expect.
+  await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
 }
 
 /** The tag button of a deck's card (it opens the sheet where the tags of that deck are chosen). */

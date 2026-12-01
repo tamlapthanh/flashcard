@@ -31,7 +31,8 @@ async function startTest(page: Page, deck: DeckInfo, kinds: Kind[] = ['meaning']
   }
   await page.getByRole('button', { name: 'Start the test' }).click();
   const count = page.locator('.progress .count');
-  await expect(count).toContainText(/^\s*1\s*\/\s*\d+/);
+  // The biggest deck's card list can take 20-30 s on a busy machine: the test screen shows "Waking up the server" until it arrives.
+  await expect(count).toContainText(/^\s*1\s*\/\s*\d+/, { timeout: 40_000 });
   const m = /(\d+)\s*\/\s*(\d+)/.exec(await count.innerText());
   return Number(m![2]);
 }

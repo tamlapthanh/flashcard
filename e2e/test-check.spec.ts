@@ -12,7 +12,8 @@ test('marking at the end: no verdict on the question, the next question follows'
     await deckCard(page, deck!).locator('.tagbtn.testc').click();
     await page.getByRole('button', { name: 'Start the test' }).click();
     const progress = page.locator('.progress .count');
-    await expect(progress).toContainText(/^1\b/);
+    // The biggest deck's card list can take 20-30 s on a busy machine: the test screen shows "Waking up the server" until it arrives.
+    await expect(progress).toContainText(/^1\b/, { timeout: 40_000 });
     await page.locator('.opt').first().click();
     await expect(page.locator('.feedback')).toHaveCount(0); // no verdict card
     await expect(page.locator('.opt.right, .opt.bad')).toHaveCount(0); // nothing marked right or wrong

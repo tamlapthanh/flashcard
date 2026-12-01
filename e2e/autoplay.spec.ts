@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { apiDeck, apiDecks, apiPutSettings, apiSettings, counter, expect, openSignedIn, resetSettings, richestDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
+import { apiDeck, apiPutSettings, apiSettings, counter, expect, openSignedIn, resetSettings, smallDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
+
+// The first test of a run waits for Vite's cold start (the page itself can take 30-40 s on a busy machine).
+test.describe.configure({ timeout: 90_000 });
 
 /* Auto play: front for N seconds, answer side for M seconds, next card; browsing only, nothing is graded. bob is used, with short
    times and the voice off so the tests are quick and quiet; every test leaves bob with nothing saved. */
@@ -18,9 +21,10 @@ test.describe('auto play', () => {
   let deck: DeckInfo;
 
   test.beforeEach(async ({ page, request }) => {
-    const richest = await richestDeck(request, 'bob');
-    test.skip(!richest || richest.counts.new + richest.counts.learning < 3, 'needs at least three new/learning cards');
-    deck = richest!;
+    // A small deck: the 1,455-card Kanji book makes the first load of a run too slow (15-45 s on a busy machine).
+    const small = await smallDeck(request, 'bob', 3);
+    test.skip(!small, 'needs at least three new/learning cards');
+    deck = small!;
     await apiPutSettings(request, 'bob', { autoFrontSec: 1, autoBackSec: 1, autoSpeak: false });
     await openSignedIn(page, request, 'bob');
     await startStudy(page, deck);
@@ -69,7 +73,10 @@ test.describe('auto play', () => {
     await tapPlay(page);
     await expect(pause(page)).toBeVisible();
     await page.locator('.wordarea').click({ position: { x: 10, y: 10 } });
-    await expect(play(page)).toBeVisible();
+    // The tap folds the fans, so the play option is gone from the screen: check the run itself stopped (the card stays put).
+    const stoppedAt = (await counter(page).innerText()).trim();
+    await page.waitForTimeout(2800); // longer than a whole front + answer cycle
+    expect((await counter(page).innerText()).trim()).toBe(stoppedAt);
   });
 
   test('it only browses: nothing is graded on the server', async ({ page, request }) => {
@@ -91,10 +98,8 @@ test.describe('auto play in the word list grid', () => {
   let deck: DeckInfo;
 
   test.beforeEach(async ({ page, request }) => {
-    // A small deck is enough for this test and much faster on a cold start than the 1455-card Kanji book.
-    const smallest = (await apiDecks(request, 'bob'))
-      .filter((d) => d.counts.new + d.counts.learning >= 3)
-      .sort((a, b) => a.total - b.total)[0];
+    // A small deck is enough for this test and much faster to load than the 1455-card Kanji book.
+    const smallest = await smallDeck(request, 'bob', 3);
     test.skip(!smallest, 'needs a deck with at least three new/learning cards');
     deck = smallest!;
     await apiPutSettings(request, 'bob', { listAutoSec: 1 }); // one second per word: the test only waits for one move
@@ -134,8 +139,8 @@ test.describe('auto play in the word list grid', () => {
 
 test.describe('auto play: one pass, then it stops', () => {
   test('after every card was shown once it stops and says so', async ({ page, request }) => {
-    const richest = await richestDeck(request, 'bob');
-    test.skip(!richest || richest.counts.new + richest.counts.learning < 2, 'needs at least two new/learning cards');
+    const small = await smallDeck(request, 'bob', 2);
+    test.skip(!small, 'needs at least two new/learning cards');
     await apiPutSettings(request, 'bob', { autoFrontSec: 1, autoBackSec: 1, autoSpeak: false });
     // a run of only two cards: a whole pass takes about four seconds
     await page.route('**/api/cards?*', async (route) => {
@@ -144,7 +149,7 @@ test.describe('auto play: one pass, then it stops', () => {
       await route.fulfill({ response: res, json: { ...body, total: 2, cards: body.cards.slice(0, 2) } });
     });
     await openSignedIn(page, request, 'bob');
-    await startStudy(page, richest!);
+    await startStudy(page, small!);
     await expect(counter(page)).toContainText('/ 2');
     await tapPlay(page);
     await expect(page.getByText('Auto play finished')).toBeVisible({ timeout: 15_000 });
@@ -204,9 +209,9 @@ test.describe('auto play: save voice files', () => {
   let speechUrls: string[];
 
   test.beforeEach(async ({ page, request }) => {
-    const richest = await richestDeck(request, 'bob');
-    test.skip(!richest || richest.counts.new + richest.counts.learning < 3, 'needs at least three new/learning cards');
-    deck = richest!;
+    const small = await smallDeck(request, 'bob', 3);
+    test.skip(!small, 'needs at least three new/learning cards');
+    deck = small!;
     speechUrls = [];
     await page.route('**/api/speech*', async (route) => {
       speechUrls.push(route.request().url());

@@ -1,4 +1,4 @@
-import { expect, gridIsSquare, openSignedIn, richestDeck, startStudy, test, counter, type DeckInfo } from './fixtures';
+import { counter, deckCard, expect, gridIsSquare, openSignedIn, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /* Desktop only (project "desktop-chromium": a real mouse, hover, a wide window). The phone project skips this file. */
@@ -151,6 +151,17 @@ test.describe('kanji of a word side by side', () => {
     await page.locator('.hvp button.k').first().click();
     await expect(page.locator('.sheet .v-chip-group')).toBeVisible();
     await expect(page.locator('.multi')).toHaveCount(0);
+  });
+});
+
+test.describe('the heaviest deck', () => {
+  test('the 1,455-card Kanji book still loads into a study run', async ({ page }) => {
+    test.setTimeout(180_000); // its card list is 1.2 MB and can take 15-45 s to arrive on a busy machine
+    test.skip(deck.total < 1000, 'the local data has no deck with over a thousand cards');
+    // The other specs study small decks (a big one slows the whole run down); this is the one check that the big deck still loads.
+    await deckCard(page, deck).click();
+    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 120_000 });
+    await expect(counter(page)).toContainText(`/ ${deck.total}`);
   });
 });
 
