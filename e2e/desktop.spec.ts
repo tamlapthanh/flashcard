@@ -154,6 +154,34 @@ test.describe('kanji of a word side by side', () => {
   });
 });
 
+test.describe('the floating context button', () => {
+  test('fans out the run actions and the way to the other screens, hides on a phone, and leaves for the screen picked', async ({ page }) => {
+    await startStudy(page, deck);
+    const button = page.getByRole('button', { name: 'Actions' });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const pills = page.locator('.ctxfan .ctxopt');
+    await expect(pills).toHaveCount(8); // Again, Learned, Skip, Test, Word list, Decks, Tests, Settings
+    for (const label of ['Again', 'Learned', 'Skip', 'Test', 'Word list', 'Decks', 'Tests', 'Settings']) {
+      await expect(page.locator('.ctxfan').getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
+
+    // a phone does not show it: the actions stay in the top bar and in the bottom tab bar
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.ctxfan')).toHaveCount(0);
+    await page.setViewportSize({ width: 1700, height: 900 });
+    await expect(button).toBeVisible();
+
+    // picking a screen leaves the study run for that screen
+    await button.click();
+    await page.locator('.ctxfan .ctxopt').filter({ hasText: 'Settings' }).click();
+    await expect(page).toHaveURL(/#\/settings$/);
+  });
+});
+
 test.describe('the same margins on every screen', () => {
   test('decks start 6px from the left edge; settings and the "no study session" page start 12px', async ({ page }) => {
     const left = async (selector: string): Promise<number> => (await page.locator(selector).first().boundingBox())!.x;

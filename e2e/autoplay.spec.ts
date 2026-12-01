@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { apiDeck, apiPutSettings, apiSettings, counter, expect, openSignedIn, resetSettings, richestDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
+import { apiDeck, apiDecks, apiPutSettings, apiSettings, counter, expect, openSignedIn, resetSettings, richestDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
 
 /* Auto play: front for N seconds, answer side for M seconds, next card; browsing only, nothing is graded. bob is used, with short
    times and the voice off so the tests are quick and quiet; every test leaves bob with nothing saved. */
@@ -83,6 +83,52 @@ test.describe('auto play', () => {
     const after = (await counter(page).innerText()).trim();
     expect(after).not.toBe(position); // the counter follows the browsing: "n" is the card on screen
     expect(after.split('/')[1]!.trim()).toBe(position.split('/')[1]!.trim()); // the total of the run stays
+  });
+
+});
+
+test.describe('auto play in the word list grid', () => {
+  let deck: DeckInfo;
+
+  test.beforeEach(async ({ page, request }) => {
+    // A small deck is enough for this test and much faster on a cold start than the 1455-card Kanji book.
+    const smallest = (await apiDecks(request, 'bob'))
+      .filter((d) => d.counts.new + d.counts.learning >= 3)
+      .sort((a, b) => a.total - b.total)[0];
+    test.skip(!smallest, 'needs a deck with at least three new/learning cards');
+    deck = smallest!;
+    await apiPutSettings(request, 'bob', { listAutoSec: 1 }); // one second per word: the test only waits for one move
+    await openSignedIn(page, request, 'bob');
+    await startStudy(page, deck);
+  });
+
+  test.afterEach(async ({ request }) => {
+    await resetSettings(request, 'bob');
+  });
+
+  /* The word list has an auto play of its own (the ▶ in its top-right corner): it opens the popup of one word at a time
+     and only moves on, one word every "Wait per word in the word list". A second tap stops it and the popup stays on the
+     word it reached. */
+  test('it moves the popup on by itself and stops where it is', async ({ page }) => {
+    await counter(page).click(); // on a phone this switches to the Words tab; on a wide window it opens the sheet
+    const auto = page.locator('.autobtn');
+    await expect(auto).toHaveAttribute('aria-pressed', 'false');
+    const shown = page.locator('.rows.kgrid .ktile.show');
+    const wordOnScreen = () => shown.getAttribute('data-wid');
+
+    await auto.click();
+    await expect(auto).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.rows.kgrid.auto')).toHaveCount(1);
+    await expect(shown).toHaveCount(1);
+    const first = await wordOnScreen();
+    await expect.poll(wordOnScreen, { timeout: 8_000 }).not.toBe(first); // the popup moved on to another word
+
+    await auto.click(); // pause
+    await expect(auto).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.rows.kgrid.auto')).toHaveCount(0);
+    const stopped = await wordOnScreen();
+    await page.waitForTimeout(2500); // longer than the one second per word
+    expect(await wordOnScreen()).toBe(stopped); // really stopped, and the popup stays on that word
   });
 });
 
