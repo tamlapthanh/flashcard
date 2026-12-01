@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue';
+import { auth } from './auth';
 import { defaultCardStyles, loadCardStyles, type CardTextStyles } from './cardText';
 
 export type Language = 'en' | 'vi';
@@ -33,6 +34,10 @@ const autoSec = (value: unknown, fallback: number): number => (typeof value === 
 
 const KEY = 'flashmobile.settings';
 
+/* One copy per user: two people signing in on the same browser must not inherit each other's settings. Without login
+   (a server with AUTH=off) the plain key is used. */
+export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : KEY);
+
 function defaults(): Settings {
   const vietnamese = typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('vi');
   return { cardText: defaultCardStyles(), showReading: false, dark: false, language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
@@ -64,27 +69,37 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
   };
 }
 
-function load(): Settings {
+/* This device's copy for a user, or null when it has never saved settings for them. */
+function read(user: string): Settings | null {
   try {
-    return normalizeSettings(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
+    const raw = localStorage.getItem(settingsKey(user));
+    return raw === null ? null : normalizeSettings(JSON.parse(raw));
   } catch {
-    return defaults();
+    return null;
   }
 }
 
-export const settings = reactive<Settings>(load());
+export const settings = reactive<Settings>(read(auth.user) ?? defaults());
 
 watch(
   settings,
   (value) => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(value));
+      localStorage.setItem(settingsKey(auth.user), JSON.stringify(value));
     } catch {
       /* ignore */
     }
   },
   { deep: true }
 );
+
+/** Replaces the settings with this device's copy for the signed-in user (the defaults when it has none). Returns whether a
+    copy existed. Called when the user changes, so a new user never starts from the previous one's copy. */
+export function loadSettingsForCurrentUser(): boolean {
+  const own = read(auth.user);
+  Object.assign(settings, own ?? defaults());
+  return own !== null;
+}
 
 /* What goes to the server: everything except the per-device settings (the web-only tooltip switch, the stroke strictness and the admin "no voice cache" test option). */
 export function syncPayload(value: Settings): Omit<Settings, 'showTooltips' | 'strokeStrictness' | 'skipVoiceCache'> {

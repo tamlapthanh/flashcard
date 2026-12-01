@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { asAdmin, expect, openSignedIn, richestDeck, startStudy, test } from './fixtures';
+import { asAdmin, expect, openSignedIn, smallDeck, startStudy, test } from './fixtures';
 
 /*
  * Handwriting practice: the pencil button of the kanji sheet opens a screen of its own (like a component opened from the graph) with
@@ -12,8 +12,9 @@ interface Opened {
 }
 
 async function openPractice(page: Page, request: APIRequestContext): Promise<Opened> {
-  const deck = await richestDeck(request, 'alice');
-  test.skip(!deck || deck.counts.new + deck.counts.learning === 0, 'no new/learning cards in the local data');
+  // A small deck: it is all single kanji (good for stroke practice) and loads far faster than the 1,455-card Kanji book.
+  const deck = await smallDeck(request, 'alice', 1);
+  test.skip(!deck, 'no new/learning cards in the local data');
   await openSignedIn(page, request, 'alice');
   await startStudy(page, deck!);
   const rows = page.locator('.hvp');

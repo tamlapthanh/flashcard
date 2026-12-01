@@ -36,10 +36,14 @@ export async function apiDeck(request: APIRequestContext, user: User, id: string
   return (await apiDecks(request, user)).find((d) => d.id === id)!;
 }
 
-/** The deck with the most new + learning cards: studying it does not run dry after a test or two. */
-export async function richestDeck(request: APIRequestContext, user: User): Promise<DeckInfo | undefined> {
+/** The deck with the most new + learning cards among decks of at most `maxTotal` cards: studying it does not run dry after a
+    test or two. The 1,455-card Kanji book (1.2 MB) can take 15-45 s to load on a busy machine, so most specs stay under 800
+    cards; the dedicated heavy-deck test asks for the biggest deck itself. */
+export async function richestDeck(request: APIRequestContext, user: User, maxTotal = 800): Promise<DeckInfo | undefined> {
   const open = (d: DeckInfo): number => d.counts.new + d.counts.learning;
-  return (await apiDecks(request, user)).sort((a, b) => open(b) - open(a))[0];
+  const decks = await apiDecks(request, user);
+  const light = decks.filter((d) => d.total <= maxTotal);
+  return (light.length ? light : decks).sort((a, b) => open(b) - open(a))[0];
 }
 
 /** The smallest deck with at least `min` new + learning cards. The 1,455-card Kanji book can take 15-45 s to load on a busy

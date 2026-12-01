@@ -197,7 +197,7 @@ test.describe('auto play settings', () => {
     await apiPutSettings(request, 'bob', { autoFrontSec: 999, autoBackSec: -5 });
     await openSignedIn(page, request, 'bob');
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flashmobile.settings') ?? '{}') as { autoFrontSec?: number; autoBackSec?: number }), { timeout: 10_000 })
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flashmobile.settings:bob') ?? '{}') as { autoFrontSec?: number; autoBackSec?: number }), { timeout: 10_000 })
       .toMatchObject({ autoFrontSec: 30, autoBackSec: 1 });
   });
 });

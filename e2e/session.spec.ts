@@ -1,13 +1,17 @@
-import { apiPutSettings, counter, expect, openSignedIn, resetSettings, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
+import { apiPutSettings, counter, expect, openSignedIn, resetSettings, smallDeck, startStudy, test, type DeckInfo } from './fixtures';
+
+// The first test of a run waits for Vite's cold start (the page itself can take 30-40 s on a busy machine).
+test.describe.configure({ timeout: 90_000 });
 
 /* The study run is kept on this device (per user), the study screen is never an empty page, and the card turns over with a fade. */
 test.describe('study run kept across a reload', () => {
   let deck: DeckInfo;
 
   test.beforeEach(async ({ page, request }) => {
-    const richest = await richestDeck(request, 'alice');
-    test.skip(!richest || richest.counts.new + richest.counts.learning < 2, 'needs at least two new/learning cards');
-    deck = richest!;
+    // A small deck: the 1,455-card Kanji book can take 15-45 s to load on a busy machine.
+    const small = await smallDeck(request, 'alice', 2);
+    test.skip(!small, 'needs at least two new/learning cards');
+    deck = small!;
     await openSignedIn(page, request, 'alice');
     await startStudy(page, deck);
   });
@@ -85,9 +89,9 @@ test.describe('study card layout', () => {
   let deck: DeckInfo;
 
   test.beforeEach(async ({ page, request }) => {
-    const richest = await richestDeck(request, 'bob');
-    test.skip(!richest || richest.counts.new + richest.counts.learning === 0, 'no new/learning cards in the local data');
-    deck = richest!;
+    const small = await smallDeck(request, 'bob', 1);
+    test.skip(!small, 'no new/learning cards in the local data');
+    deck = small!;
     // the sizes come with the user, from the server (an empty saved copy would replace anything seeded on the device)
     await apiPutSettings(request, 'bob', { cardText: { word: { size: 90, color: '#123456' }, counter: { size: 14, color: '' } } });
     await openSignedIn(page, request, 'bob');
@@ -158,10 +162,15 @@ test.describe('study card layout', () => {
 test.describe('Start with nothing to study', () => {
   test('tapping a deck with nothing to study opens the "Deck finished" screen', async ({ page, request }) => {
     await page.route('**/api/decks', async (route) => {
-      const res = await route.fetch();
-      const body = (await res.json()) as { decks: { total: number; counts: Record<string, number> }[] };
-      for (const d of body.decks) d.counts = { new: 0, learning: 0, learned: d.total, skipped: 0 };
-      await route.fulfill({ response: res, json: body });
+      try {
+        const res = await route.fetch();
+        const body = (await res.json()) as { decks: { total: number; counts: Record<string, number> }[] };
+        for (const d of body.decks) d.counts = { new: 0, learning: 0, learned: d.total, skipped: 0 };
+        await route.fulfill({ response: res, json: body });
+      } catch {
+        // The page reloaded while the request was in flight (Vite re-optimises its dependencies on a cold start): the retry is stubbed again.
+        await route.abort().catch(() => undefined);
+      }
     });
     await page.route('**/api/cards?*', (route) => route.fulfill({ json: { total: 0, cards: [] } }));
     await openSignedIn(page, request, 'bob');

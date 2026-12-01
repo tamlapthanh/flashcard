@@ -6,8 +6,8 @@ test.afterEach(async ({ request }) => {
   await resetSettings(request, 'bob');
 });
 
-const stored = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('flashmobile.settings') ?? '{}') as Record<string, any>);
+const stored = (page: import('@playwright/test').Page, user = 'bob') =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, any>, `flashmobile.settings:${user}`);
 
 test.describe('settings on the server', () => {
   test('PUT keeps only the known keys (not the web-only tooltip switch) and GET gives them back', async ({ request }) => {
@@ -43,6 +43,49 @@ test.describe('settings sync in the app', () => {
     const local = await stored(page);
     expect(local.language).toBe('vi');
     expect(local.cardText.word.size).toBe(77);
+  });
+
+  test('a new user on the same device starts from defaults, not from the previous user’s copy', async ({ page, request }) => {
+    test.setTimeout(120_000); // two sign-ins and the Settings screen, on a cold Vite
+    await resetSettings(request, 'alice');
+    await resetSettings(request, 'bob');
+    try {
+      const pulledAlice = page.waitForResponse((r) => r.url().includes('/api/settings') && r.request().method() === 'GET');
+      await openSignedIn(page, request, 'alice');
+      await pulledAlice;
+      await page.waitForTimeout(300); // the pulled settings are applied right after the response
+      await page.goto('/#/settings');
+      await page.locator('.sechead').filter({ hasText: 'Display' }).click();
+      // the switches of this list have no accessible name of their own: find the one in the row that names it
+      const dark = () => page.getByRole('listitem').filter({ hasText: 'Dark mode' }).getByRole('checkbox');
+      // a click that lands while the section is still opening can be lost: click again until the switch really is on
+      await expect(async () => {
+        if (!(await dark().isChecked())) await dark().click({ force: true });
+        await expect(dark()).toBeChecked({ timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
+      await expect.poll(async () => (await apiSettings(request, 'alice')).settings?.dark, { timeout: 10_000 }).toBe(true);
+      expect((await stored(page, 'alice')).dark).toBe(true);
+
+      // the next person on this browser gets their own copy (the server has none for bob), not alice's
+      await page.getByRole('button', { name: 'Open the menu' }).click();
+      await page.getByText('Sign out').click();
+      await expect(page).toHaveURL(/#\/login/);
+      const pulledBob = page.waitForResponse((r) => r.url().includes('/api/settings') && r.request().method() === 'GET');
+      await page.getByLabel('Username').fill('bob');
+      await page.getByLabel('Password', { exact: true }).fill('pw2');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(page.locator('.deck').first()).toBeVisible();
+      await pulledBob;
+      await page.waitForTimeout(300);
+
+      await page.goto('/#/settings');
+      await page.locator('.sechead').filter({ hasText: 'Display' }).click();
+      await expect(page.getByRole('listitem').filter({ hasText: 'Dark mode' }).getByRole('checkbox')).not.toBeChecked();
+      expect((await stored(page, 'bob')).dark).toBe(false);
+    } finally {
+      await resetSettings(request, 'alice');
+      await resetSettings(request, 'bob');
+    }
   });
 
   test('a saved change reaches the server about a second later', async ({ page, request }) => {

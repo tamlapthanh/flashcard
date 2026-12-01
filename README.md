@@ -86,6 +86,10 @@ Then on the server set `CORS_ORIGIN=https://<user>.github.io` and on Android Chr
 - Login: `src/auth.ts` keeps the token in localStorage, `src/api.ts` sends it as `Authorization: Bearer`, and the
   `beforeEach` guard in `src/router.ts` sends everyone without a token to `/login`. A 401 from the server signs the user
   out. Results still queued from another user are dropped on a different login. Nothing else talks to the server.
+- Settings follow the user: the server keeps a copy per user (pulled after login), and this device keeps one copy per
+  user in localStorage (`flashmobile.settings:<user>`, see `src/settings.ts`). Another person signing in on the same
+  browser starts from the defaults, never from the previous person's copy; when the server has nothing for them yet,
+  those defaults are what get saved first.
 - Speech: the speaker reads only the word (kana reading if any). `src/lib/speech.ts` asks the server for an ElevenLabs
   MP3, keeps each one in Cache Storage (so a word is paid for once, and plays offline), and falls back to the device
   voice when the server has none or the Settings switch is off. While a word plays the speaker takes the colour of its

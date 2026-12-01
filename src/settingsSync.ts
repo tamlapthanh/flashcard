@@ -9,7 +9,7 @@
 import { nextTick, watch } from 'vue';
 import { api } from './api';
 import { auth, isLoggedIn } from './auth';
-import { applyRemoteSettings, settings, syncPayload } from './settings';
+import { applyRemoteSettings, loadSettingsForCurrentUser, settings, syncPayload } from './settings';
 
 const PUSH_DELAY_MS = 1000;
 const UNSENT_KEY = 'flashmobile.settingsUnsent'; // the user whose latest change has not reached the server yet
@@ -17,6 +17,7 @@ const UNSENT_KEY = 'flashmobile.settingsUnsent'; // the user whose latest change
 let applying = false; // true while the server's copy is being written into settings (must not be pushed back)
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pulledFor = ''; // the user whose settings were pulled in this page
+let localFor = ''; // the user whose own local copy was taken in this page (each user has a copy of their own)
 
 const unsentFor = (): string => {
   try {
@@ -59,6 +60,15 @@ function schedulePush(): void {
 async function pull(): Promise<void> {
   if (!isLoggedIn() || pulledFor === auth.user) return;
   const user = auth.user;
+  if (localFor !== user) {
+    // Take this user's own copy first (or the defaults), never the previous user's copy that is still in the reactive object.
+    localFor = user;
+    applying = true; // this is not a change to push
+    const hadCopy = loadSettingsForCurrentUser();
+    if (!hadCopy && unsentFor() === user) markUnsent(null); // the copy that marker spoke for no longer exists
+    await nextTick();
+    applying = false;
+  }
   try {
     const remote = await api.getSettings();
     if (user !== auth.user) return; // logged out / switched while waiting
@@ -85,7 +95,10 @@ export function startSettingsSync(): void {
     { deep: true, flush: 'post' }
   );
   watch(() => auth.token, () => {
-    if (!auth.token) pulledFor = '';
+    if (!auth.token) {
+      pulledFor = '';
+      localFor = '';
+    }
     void pull();
   });
   void pull();
