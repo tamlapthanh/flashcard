@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { api } from '../api';
 import { t } from '../i18n';
 import type { KanjiInfo } from '../types';
 import { compoundsOf, hintBesideCompounds, mnemonicOf } from '../lib/kanjiNotes';
@@ -46,6 +47,39 @@ function openWord(c: { Word: string; Reading?: string | null; Vi?: string | null
 
 /* A part tapped in Components opens its own kanji in a small popup (it appears like the word popup of a compound). */
 const partLit = ref<string | null>(null);
+
+/* The other kanji sharing this radical: folded at first, read when it is opened (the list is not part of the kanji record). */
+const sameOpen = ref(false);
+const same = ref<string[]>([]);
+const sameLoading = ref(false);
+const sameFailed = ref(false);
+let sameToken = 0;
+async function toggleSame(): Promise<void> {
+  sameOpen.value = !sameOpen.value;
+  if (!sameOpen.value || same.value.length > 0 || sameLoading.value || !props.kanji.Radical) return;
+  const token = ++sameToken;
+  sameLoading.value = true;
+  sameFailed.value = false;
+  try {
+    const list = await api.kanjiSameRadical(props.kanji.Radical);
+    if (token === sameToken) same.value = list;
+  } catch {
+    if (token === sameToken) sameFailed.value = true;
+  } finally {
+    if (token === sameToken) sameLoading.value = false;
+  }
+}
+/* Another kanji opened from here replaces this block: forget the old list (a late answer must not land on the new kanji). */
+watch(
+  () => props.kanji.Literal,
+  () => {
+    sameToken++;
+    sameOpen.value = false;
+    same.value = [];
+    sameLoading.value = false;
+    sameFailed.value = false;
+  }
+);
 
 /* Tell the sheet whether Memory hint or Compounds is unfolded: the sheet is only as wide as the content needs. */
 watch([hintOpen, compOpen], ([h, c]) => emit('expanded', h || c), { immediate: true });
@@ -152,6 +186,23 @@ function toggleHint(): void {
     <KanjiPopup :literal="partLit" @close="partLit = null" />
 
     <KanjiTree v-if="kanji.PartEdges?.length" :literal="kanji.Literal" :edges="kanji.PartEdges" :names="kanji.Tree ?? []" :root-hv="kanji.HanViet" @open="(l: string) => (partLit = l)" />
+
+    <!-- The other kanji with this radical; read when the section is opened, and every character opens its own kanji. -->
+    <div v-if="kanji.Radical" class="hint same">
+      <button type="button" class="label hint-toggle" :aria-expanded="sameOpen" @click="toggleSame">
+        <v-icon icon="mdi-view-grid-outline" size="14" />{{ t('kanji.sameRadicalBefore') }}<span class="jp srad">{{ kanji.Radical }}</span>{{ t('kanji.sameRadicalAfter') }}<span v-if="same.length" class="samecount">({{ same.length }})</span><v-icon :icon="sameOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16" />
+      </button>
+      <div v-if="sameOpen" class="samewrap">
+        <v-progress-linear v-if="sameLoading" indeterminate color="primary" />
+        <div v-else-if="sameFailed" class="samenote">{{ t('kanji.sameRadicalFail') }}</div>
+        <template v-else>
+          <div v-if="same.length" class="sharegrid">
+            <button v-for="l in same" :key="l" type="button" class="kshare jp" :aria-label="`Kanji ${l}`" @click.stop="partLit = l">{{ l }}</button>
+          </div>
+          <div v-else class="samenote">{{ t('kanji.sameRadicalNone') }}</div>
+        </template>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -334,6 +385,28 @@ function toggleHint(): void {
 .clist li {
   line-height: 1.4;
 }
+/* A narrow sheet (a phone): four columns squeeze the Vietnamese meaning to a few characters per line, so the word, the
+   reading and the Sino-Vietnamese sound share one line and the meaning goes underneath. */
+@container (max-width: 520px) {
+  .clist {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .clist li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    align-items: baseline;
+    padding: 4px 0;
+  }
+  .clist li + li {
+    border-top: 1px solid var(--paper-edge);
+  }
+  .ct {
+    flex: 0 0 100%;
+  }
+}
 .cw {
   font-weight: 700;
   font-size: var(--s-kCompWord, 14px);
@@ -428,6 +501,48 @@ function toggleHint(): void {
 }
 .pg.link:hover {
   border-color: var(--leaf);
+}
+.samecount {
+  margin-left: 4px;
+  font-weight: 600;
+}
+/* the radical itself, in its own colour and bigger, so the title says which 部 the list is about */
+.srad {
+  margin: 0 3px;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--c-kRadical, var(--jp));
+}
+.samewrap {
+  margin-left: 18px;
+}
+.sharegrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+.kshare {
+  width: 40px;
+  padding: 3px 0;
+  text-align: center;
+  font-size: var(--s-kPart, 20.8px);
+  line-height: 1.2;
+  color: var(--c-kPart, var(--jp));
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.kshare:hover {
+  border-color: var(--leaf);
+}
+.samenote {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--leaf);
 }
 .phv {
   grid-column: 3;

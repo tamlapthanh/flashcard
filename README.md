@@ -20,7 +20,16 @@ many lines as they need (`TagChips.vue`); the tag button carries the number of t
 a card (with a small list mark in its corner) opens the word list of the whole dictionary. While a dictionary loads its card shows a spinner and
 no other card can be started.
 
-Kanji sheet: the stroke-order player has a pencil button for **handwriting practice**. It opens a screen of its own in place of the
+Spaced repetition (SRS), off by default (Settings > Display > "Review on a schedule (SRS)"): every Again/Learned answer also
+sets when the word comes back, by the server's SM-2 schedule (Again = tomorrow; Learned = 1 day, then 6, then interval × ease, at most a year).
+The schedule is kept even while the switch is off, so turning it on later has data. With it on, the deck card shows "N due" (in the
+counts line, orange) and starting a dictionary puts the due words first — including due words that are already Learned, even when the
+status filter leaves Learned out. The reset dialog has "Also forget the review schedule (SRS)". Reordering is the pure function in
+`src/lib/dueOrder.ts`; the day sent to the server is the device's local day (`localDay()` in `api.ts`).
+
+Kanji sheet: under Components there is a folded **"Kanji with the 糸 radical"** section (`KanjiBlock.vue`; the title names the radical): the other characters of the dictionary that share the kanji's 部, common ones first, read when the section is opened (`GET /api/kanji/same-radical`); tapping one opens its own kanji. The server only reads the `Radical` field of the copied dictionary, nothing is written to it.
+
+The stroke-order player has a pencil button for **handwriting practice**. It opens a screen of its own in place of the
 sheet's content (like a component opened from the graph, with a Back button; `KanjiPractice.vue`) that holds only the question (Sino-Viet
 sound, meaning, readings, number of strokes, the parts under a folded "Memory hint") and a big drawing area (`StrokePractice.vue`), not the
 kanji itself: it is written from memory, and the kanji shows up when the writing is finished or when the faint outline is turned on.

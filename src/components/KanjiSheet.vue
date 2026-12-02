@@ -110,9 +110,12 @@ watch(open, (isOpen) => isOpen && opened.value++, { immediate: true });
 
 <style scoped>
 .sheet {
-  background: var(--paper);
+  background: #fff; /* the kanji sheet is white like the study card; dark mode keeps the paper colour, below */
   max-height: 95dvh; /* never taller than the screen: it scrolls instead (KanjiBlock measures this to decide whether the hint fits) */
   overflow-y: auto;
+}
+.v-theme--dark .sheet {
+  background: var(--paper);
 }
 .multi {
   display: grid;

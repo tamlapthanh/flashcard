@@ -63,7 +63,7 @@ test.describe('study screen without a run', () => {
 
   test('a deck with nothing left to study shows the "Deck finished" screen from its saved progress', async ({ page, request }) => {
     // the first deck of bob, with every card marked learned on the screen (the deck list is stubbed: the server data is not touched)
-    await page.route('**/api/decks', async (route) => {
+    await page.route(/\/api\/decks(\?|$)/, async (route) => {
       try {
         const res = await route.fetch();
         const body = (await res.json()) as { decks: { id: string; total: number; counts: Record<string, number> }[] };
@@ -161,7 +161,7 @@ test.describe('study card layout', () => {
 
 test.describe('Start with nothing to study', () => {
   test('tapping a deck with nothing to study opens the "Deck finished" screen', async ({ page, request }) => {
-    await page.route('**/api/decks', async (route) => {
+    await page.route(/\/api\/decks(\?|$)/, async (route) => {
       try {
         const res = await route.fetch();
         const body = (await res.json()) as { decks: { total: number; counts: Record<string, number> }[] };

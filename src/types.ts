@@ -114,7 +114,14 @@ export interface Deck {
   total: number;
   counts: Record<StudyStatus, number>;
   tags: { tag: string; count: number }[];
+  due?: number; // words whose SRS review is due today (older servers do not send it)
   isDefault?: boolean; // the dictionary LCT marks as default (listed first)
+}
+
+/** One word whose review is due (see src/lib/dueOrder.ts). */
+export interface SrsDue {
+  id: string;
+  dueOn: string; // YYYY-MM-DD
 }
 
 export interface LookupResult {

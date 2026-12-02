@@ -47,7 +47,10 @@ export default defineConfig({
         AUTH_SECRET: 'e2e-secret-at-least-16-chars',
         LOCAL_USERS: Object.entries(USERS)
           .map(([u, p]) => `${u}:${p}`)
-          .join(',')
+          .join(','),
+        // alice is the admin of the e2e server, so the papers/results screens (admin only) can be tested against the real
+        // server; bob stays a regular user. Tests of admin-only parts of Settings still answer /api/me for bob.
+        ADMIN_USERS: 'alice'
       }
     },
     {

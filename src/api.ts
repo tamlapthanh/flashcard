@@ -7,7 +7,12 @@ import { reactive } from 'vue';
 import { auth, clearSession, setSession } from './auth';
 import { t } from './i18n';
 import { isOfflineFailure, readCached, withCache, writeCached } from './lib/apiCache';
-import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, WordTestStat } from './types';
+import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, WordTestStat } from './types';
+
+/** The user's calendar day (the server schedules by it, so a review at night is not pushed to the next night). */
+export function localDay(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_API_KEY ?? '';
@@ -106,11 +111,15 @@ export const api = {
     setSession(r.token, r.user);
     return r.user;
   },
-  decks: () => cached('decks', () => request<{ decks: Deck[] }>('/api/decks')).then((r) => r.decks),
+  // localDay in the URL: the "due today" counts are right on the first load of a new day (the cached copy is only for offline)
+  decks: () => cached('decks', () => request<{ decks: Deck[] }>(`/api/decks?today=${localDay()}`)).then((r) => r.decks),
   cards: (params: { deck: string; tags: string[]; status: string[] }) => cardsFor(params),
   /** Puts the words of a deck that are in those statuses back to New. Online only (not queued): rejects when the server cannot be reached. */
-  resetDeck: (deck: string, statuses: string[]) =>
-    request<{ reset: number }>('/api/progress/reset', { method: 'POST', body: JSON.stringify({ deck, statuses }) }).then((r) => r.reset),
+  resetDeck: (deck: string, statuses: string[], srs = false) =>
+    request<{ reset: number }>('/api/progress/reset', { method: 'POST', body: JSON.stringify({ deck, statuses, srs }) }).then((r) => r.reset),
+  /** The words of a deck whose SRS review is due (earliest first), for putting them first in the study run. */
+  srsDue: (deck: string) =>
+    request<{ due: SrsDue[]; today: string }>(`/api/srs/due?deck=${encodeURIComponent(deck)}&today=${localDay()}`).then((r) => r.due),
   /** The heavy part (furigana, pitch, kanji, note) of up to 30 cards. Each card is also kept on its own, so any mix of ids can be rebuilt offline. */
   cardDetails: async (ids: string[]): Promise<CardDetail[]> => {
     try {
@@ -126,6 +135,9 @@ export const api = {
   },
   /** Kanji records (with parts) for the given characters. */
   kanji: (chars: string) => cached('kanji:' + chars, () => request<{ kanji: KanjiInfo[] }>('/api/kanji?chars=' + encodeURIComponent(chars))).then((r) => r.kanji),
+  /** The other kanji of the dictionary sharing this radical (common ones first; the kanji itself is left out). */
+  kanjiSameRadical: (radical: string) =>
+    request<{ radical: string; literals: string[] }>('/api/kanji/same-radical?radical=' + encodeURIComponent(radical)).then((r) => r.literals),
   lookup: (headword: string, reading: string | null) => {
     const q = new URLSearchParams({ headword });
     if (reading) q.set('reading', reading);
@@ -307,6 +319,8 @@ interface QueuedResult {
   wordId: string;
   result: StudyResult;
   at: string;
+  /** The local day of the answer, so a result sent later still schedules the SRS review from the day it was given. */
+  today?: string;
 }
 
 const QUEUE_KEY = 'flashmobile.queue';
@@ -334,7 +348,7 @@ export function pendingResults(): number {
 
 /* Queue a result and try to send everything now. Resolves true when the queue is empty. */
 export async function submitResult(wordId: string, result: StudyResult): Promise<boolean> {
-  writeQueue([...readQueue(), { wordId, result, at: new Date().toISOString() }]);
+  writeQueue([...readQueue(), { wordId, result, at: new Date().toISOString(), today: localDay() }]);
   return flushResults();
 }
 

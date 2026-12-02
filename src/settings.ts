@@ -15,6 +15,7 @@ export interface Settings {
   showTooltips: boolean; // web only: a small label when the mouse is over a button
   direction: 'forward' | 'reverse'; // forward = Japanese -> Vietnamese, reverse = Vietnamese -> Japanese
   studyInOrder: boolean; // false = a run is in random order, true = in the order of the word list (see lib/cardOrder.ts)
+  srsEnabled: boolean; // spaced repetition: due words come first and the deck shows how many are due (the schedule is kept either way)
   autoFrontSec: number; // auto play: seconds the front of a card stays
   autoBackSec: number; // auto play: seconds the answer side stays
   listAutoSec: number; // auto play in the word list's kanji grid: seconds each word's popup stays before the next word
@@ -40,7 +41,7 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   const vietnamese = typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('vi');
-  return { cardText: defaultCardStyles(), showReading: false, dark: false, language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
+  return { cardText: defaultCardStyles(), showReading: false, dark: false, language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
@@ -58,6 +59,7 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
     showTooltips: typeof raw.showTooltips === 'boolean' ? raw.showTooltips : tooltips,
     direction: raw.direction === 'reverse' ? 'reverse' : 'forward',
     studyInOrder: typeof raw.studyInOrder === 'boolean' ? raw.studyInOrder : base.studyInOrder,
+    srsEnabled: typeof raw.srsEnabled === 'boolean' ? raw.srsEnabled : base.srsEnabled,
     autoFrontSec: autoSec(raw.autoFrontSec, base.autoFrontSec),
     autoBackSec: autoSec(raw.autoBackSec, base.autoBackSec),
     listAutoSec: autoSec(raw.listAutoSec, base.listAutoSec),

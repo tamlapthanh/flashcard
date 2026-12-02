@@ -5,6 +5,7 @@ import { setActiveSession, type PendingStart } from '../store';
 import type { StudyStatus } from '../types';
 import { clearDetails, ensureDetails } from './cardDetail';
 import { listOrder } from './cardOrder';
+import { dueFirst } from './dueOrder';
 
 const ALL_STATUSES: StudyStatus[] = ['new', 'learning', 'learned', 'skipped'];
 
@@ -25,16 +26,33 @@ async function keepForOffline(deckId: string, ids: string[]): Promise<void> {
  * cards cannot be loaded.
  */
 export async function loadDeckRun(p: PendingStart): Promise<'run' | 'finished'> {
-  const found = await api.cards({ deck: p.deckId, tags: p.wordIds ? [] : p.tags, status: p.wordIds ? ALL_STATUSES : p.statuses });
-  const picked = p.wordIds ? found.cards.filter((c) => p.wordIds!.includes(c.id)) : found.cards;
+  // SRS on: the words of this deck whose review is due today. A due word is usually Learned already, so it joins the run even
+  // when the status filter leaves "learned" out (the server's due list already leaves out New and Skipped words).
+  const due = new Map<string, string>();
+  if (settings.srsEnabled && !p.wordIds) {
+    try {
+      for (const d of await api.srsDue(p.deckId)) due.set(d.id, d.dueOn);
+    } catch {
+      /* offline or the server is asleep: no due words, study in the usual order */
+    }
+  }
+  // An empty filter means every status (the deck screen's "no chip ticked"), so it stays empty.
+  const statuses = due.size > 0 && p.statuses.length > 0 ? [...new Set([...p.statuses, 'learned' as const])] : p.statuses;
+  const found = await api.cards({ deck: p.deckId, tags: p.wordIds ? [] : p.tags, status: p.wordIds ? ALL_STATUSES : statuses });
+  const matchesFilter = (status: StudyStatus): boolean => p.statuses.length === 0 || p.statuses.includes(status);
+  const picked = p.wordIds
+    ? found.cards.filter((c) => p.wordIds!.includes(c.id))
+    : found.cards.filter((c) => matchesFilter(c.progress.status) || due.has(c.id));
   const cards = settings.studyInOrder ? listOrder(picked) : picked; // the server sends them shuffled
   if (cards.length === 0) {
     setActiveSession(null);
     return 'finished';
   }
+  // The due words come first (earliest due date first); everything else keeps the order above.
+  const ordered = dueFirst(cards, due);
   clearDetails();
-  await ensureDetails(cards.slice(0, 7).map((c) => c.id));
-  setActiveSession(new StudySession(cards, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: p.tags }));
-  void keepForOffline(p.deckId, cards.map((c) => c.id));
+  await ensureDetails(ordered.slice(0, 7).map((c) => c.id));
+  setActiveSession(new StudySession(ordered, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: p.tags }));
+  void keepForOffline(p.deckId, ordered.map((c) => c.id));
   return 'run';
 }

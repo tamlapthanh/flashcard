@@ -84,7 +84,8 @@ export async function serverVoice(page: Page): Promise<void> {
   );
 }
 
-/** The e2e server makes nobody an admin: tests of admin-only parts of Settings (Choose Voice, Handwriting) answer /api/me. */
+/** The e2e server makes only alice an admin; tests of admin-only parts of Settings (Choose Voice, Handwriting) answer /api/me
+    so they can run as bob too. */
 export async function asAdmin(page: Page, user = 'bob'): Promise<void> {
   // on the browser context, not the page: a test may open Settings in a second tab
   await page.context().route('**/api/me', (route) => route.fulfill({ json: { user, admin: true } }));

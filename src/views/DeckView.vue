@@ -176,10 +176,12 @@ const resetDeck = ref<Deck | null>(null);
 const resetStatuses = ref<StudyStatus[]>([]);
 const resetBusy = ref(false);
 const resetError = ref('');
+const resetSrs = ref(false); // also forget the review schedule of the words put back to New
 const resetCount = computed(() => (resetDeck.value ? resetStatuses.value.reduce((n, s) => n + resetDeck.value!.counts[s], 0) : 0));
 function openReset(d: Deck): void {
   resetDeck.value = d;
   resetStatuses.value = [];
+  resetSrs.value = false;
   resetError.value = '';
   resetOpen.value = true;
 }
@@ -189,7 +191,7 @@ async function doReset(): Promise<void> {
   resetBusy.value = true;
   resetError.value = '';
   try {
-    await api.resetDeck(d.id, resetStatuses.value);
+    await api.resetDeck(d.id, resetStatuses.value, resetSrs.value);
     resetOpen.value = false;
     listCache.delete(d.id); // its word list is rebuilt with the new statuses
     await load();
@@ -255,6 +257,7 @@ onMounted(load);
                 <!-- before the number of cards: puts words of chosen statuses back to New -->
                 <button v-if="d.counts.learning + d.counts.learned + d.counts.skipped > 0" type="button" class="resetmini" :aria-label="t('deck.reset')" :data-tip="t('deck.reset')" @click.stop="openReset(d)"><v-icon icon="mdi-restore" size="12" /><span class="rml">{{ t('deck.resetShort') }}</span></button>
                 <span>{{ t('deck.total', { total: d.total }) }}</span>
+                <span v-if="settings.srsEnabled && (d.due ?? 0) > 0" class="stn due" :title="t('deck.dueTip')"><v-icon icon="mdi-calendar-clock" size="13" />{{ d.due }}<span class="stl">{{ t('deck.dueLabel') }}</span></span>
                 <span v-for="p in statusParts(d)" :key="p.s" class="stn" :style="statusStyle(p.s)" :title="statusLabel(p.s)"><v-icon :icon="STATUS_ICON[p.s]" size="13" />{{ p.n }}<span class="stl">{{ statusLabel(p.s) }}</span></span>
               </div>
               <!-- the tags chosen for this deck (the next tap studies exactly these): all of them, wrapping onto as many lines as needed -->
@@ -315,6 +318,7 @@ onMounted(load);
       <v-chip-group v-model="resetStatuses" multiple column>
         <v-chip v-for="s in RESETTABLE" :key="s" :value="s" size="small" class="stchip" :style="statusStyle(s)" :prepend-icon="STATUS_ICON[s]">{{ statusLabel(s) }} ({{ resetDeck?.counts[s] ?? 0 }})</v-chip>
       </v-chip-group>
+      <v-checkbox v-if="settings.srsEnabled" v-model="resetSrs" density="compact" hide-details :label="t('deck.resetSrs')" class="mt-2" />
       <v-alert v-if="resetError" type="error" variant="tonal" density="compact" class="mt-2">{{ resetError }}</v-alert>
       <div class="d-flex justify-end ga-2 mt-3">
         <v-btn variant="text" :disabled="resetBusy" @click="resetOpen = false">{{ t('deck.cancel') }}</v-btn>
@@ -712,6 +716,12 @@ onMounted(load);
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 10px;
+}
+.stn.due {
+  --stc: #b8600f;
+}
+.v-theme--dark .stn.due {
+  --stc: #f7a94d;
 }
 .stn {
   display: inline-flex;

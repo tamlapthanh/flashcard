@@ -57,6 +57,9 @@ watch(
   width: min(520px, 96vw);
   max-height: 90dvh;
   overflow-y: auto;
+  background: #fff; /* the same white as the kanji sheet; dark mode keeps the paper colour, below */
+}
+.v-theme--dark .kp {
   background: var(--paper);
 }
 </style>

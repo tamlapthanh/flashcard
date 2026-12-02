@@ -1000,7 +1000,7 @@ onUnmounted(() => {
   height: var(--tabbar-h);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
-  background: #d6efae; /* the top bar's colour (the top of the page gradient) */
+  background: #b8dca0; /* the colour of a tab that is not open (the safe-area strip below them too) */
 }
 .v-theme--dark .tabbar {
   background: #123619;
@@ -1013,33 +1013,45 @@ onUnmounted(() => {
   justify-content: center;
   gap: 2px;
   border: 0;
-  background: none;
-  color: #3b2a1a; /* dark brown */
-  opacity: 0.65;
+  background: #b8dca0; /* the tab that is not open */
+  color: #536b32;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   position: relative;
+  margin: 0; /* the open tab's frame runs out to the edges of the bar */
+  border: 2px solid transparent; /* the open tab gets this border, so the layout does not move when it changes */
+  border-radius: 10px;
+}
+.tab .v-icon {
+  color: #536b32;
 }
 .v-theme--dark .tab {
-  color: #eef8e4; /* dark mode: the bar is dark green, so light text */
+  background: transparent; /* dark mode: the bar itself, no pale tab fills */
+  color: #eef8e4; /* the bar is dark green, so light text */
+}
+.v-theme--dark .tab .v-icon {
+  color: inherit;
 }
 .tab.on {
   opacity: 1;
-  color: #556b2f; /* the open tab is olive green (dark enough to show on the pale bar) */
+  background: #d9efb0; /* the open tab is lighter than the closed one */
+  color: #3f5128; /* its text and its rounded frame */
+  border-color: #34451f;
+}
+.tab.on .v-icon {
+  color: #536b32;
 }
 .v-theme--dark .tab.on {
+  background: transparent; /* dark mode keeps the bar colour */
   color: rgb(var(--v-theme-primary));
+  border-color: #fff; /* dark mode: a white frame around the open tab */
+}
+.v-theme--dark .tab.on .v-icon {
+  color: inherit;
 }
 .tab.on::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 25%;
-  right: 25%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: currentColor;
+  content: none; /* the open tab is marked by its border, not by a line on top */
 }
 .tab:active {
   filter: brightness(0.9);
