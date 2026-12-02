@@ -309,6 +309,13 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 </style>
 
 <style scoped>
+/* A settings column, not a wall: on a wide screen the rows, buttons and options keep a comfortable width
+   (a phone is narrower than this, so it is unchanged there). */
+.settings-page {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+}
 /* The list of switches is a Vuetify v-list, which paints its own surface colour over .soft-card: give it the same paper as every other card. */
 .soft-card.v-list,
 .soft-card.v-list :deep(.v-list-item) {
@@ -691,12 +698,20 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .samplesrow .secs {
   margin-right: auto;
 }
-/* the four themes: a 2 x 2 grid, so every name fits on a phone */
+/* the four themes: a 2 x 2 grid, so every name fits on a phone; on a wide screen they sit in one short row
+   instead of stretching across the whole card */
 .themegrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px; /* the app's 8px rhythm */
   padding: 0 16px 12px;
+  max-width: 520px;
+}
+@media (min-width: 700px) {
+  .themegrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: none; /* the settings column itself is capped, so the row fills it evenly */
+  }
 }
 .themebtn {
   height: 36px !important;
