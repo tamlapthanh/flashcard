@@ -48,7 +48,7 @@ const canResume = computed(() => !!props.back && !!activeSession.value && !activ
 /* orange like the Again button (not the green of the study buttons), 34px like the play button of a deck, 3D like the other buttons */
 .resume.v-btn:not(.v-btn--disabled) {
   background-color: #ef8a17 !important;
-  color: #fff !important;
+  color: #10201f !important; /* dark ink: white on this orange is only 2.5:1 */
   box-shadow: 0 2px 0 #b8600f;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }

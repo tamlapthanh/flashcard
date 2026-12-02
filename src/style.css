@@ -8,10 +8,10 @@
   --gloss: #5f6368; /* secondary text, LCT's WordLookupGlossBrush */
   --headword: #c42b1c; /* the red of the headword on LCT's lookup card (WordLookupHeadwordBrush) */
   --rd: #2b7bb9;
-  --hv: #2e8b57;
+  --hv: #23724a;
   --shu: #e5533d;
   --forest: #1f4d24;
-  --leaf: #4e8f2f;
+  --leaf: #3f7a26;
   --gold: #e0a21a;
   --paper: #fffcf0; /* warm cream: the inside of every card */
   --paper-edge: #e6e2bd;
@@ -34,6 +34,7 @@
   --forest: #286344;
   --leaf: #286344;
   --gold: #e0a21a;
+  --gloss: #5a6f61; /* darker than the palette's #64796C: small secondary text reaches AA on the paper */
   --paper: #eaf4e9;
   --paper-edge: #d1e3d4;
   --grid: #cfe3d3;
@@ -53,6 +54,7 @@
   --forest: #285b91;
   --leaf: #285b91;
   --gold: #e0a21a;
+  --gloss: #52667e; /* darker than the palette's #5D718A: small secondary text reaches AA on the paper */
   --paper: #eaf2fa;
   --paper-edge: #d5e2f0;
   --grid: #cfe0f2;
@@ -111,6 +113,7 @@ body {
 }
 /* Midnight Teal: the round top-bar buttons and the 3D buttons sit on mint, with a darker mint edge instead of green. */
 .v-theme--dark .v-app-bar .v-btn--icon {
+  color: #10201f; /* dark ink on the mint pills: white on #79C99E is only 1.97:1 */
   box-shadow: 0 4px 0 #4f9a73;
 }
 .v-theme--dark .v-app-bar .v-btn--icon:not(.v-btn--disabled):active {
@@ -147,7 +150,7 @@ body {
   }
   .v-theme--soft-mint .v-btn.bg-primary:not(.v-btn--disabled):hover {
     background-color: #4e9a70 !important;
-    color: #fff !important;
+    color: #10201f !important; /* white on this lighter green is only 3.4:1 */
   }
 }
 /* Ocean Blue: a darker blue edge under the round top-bar buttons; the primary hover is the palette's primary-hover. */
@@ -180,7 +183,7 @@ body {
   min-width: 0 !important;
   border-radius: 999px !important;
   background: rgb(var(--v-theme-primary)); /* the same green as the Learned button */
-  color: #fff;
+  color: rgb(var(--v-theme-on-primary)); /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
   margin: 0 3px;
   /* pressed-in look like the main buttons: a darker edge underneath that sinks when pressed */
   box-shadow: 0 4px 0 #3f8a1f;
@@ -314,7 +317,7 @@ body {
 }
 .tool3d.v-btn:not(.v-btn--disabled) {
   background: rgb(var(--v-theme-primary)) !important; /* the same green as the Learned button */
-  color: #fff !important;
+  color: rgb(var(--v-theme-on-primary)) !important; /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
   border: 0;
   box-shadow: 0 3px 0 #3f8a1f;
 }
@@ -484,18 +487,19 @@ html.v-overlay-scroll-blocked::-webkit-scrollbar {
   letter-spacing: 0;
   font-weight: 700;
 }
-.act3d-blue { --bc: #1e88e5; --bd: #1565a8; --bh: #4aa3f0; }
-.act3d-purple { --bc: #8e4ec6; --bd: #6a3499; --bh: #aa75d8; }
-.act3d-green { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; }
-.act3d-orange { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; }
-.act3d-red { --bc: #e5533d; --bd: #b13c2c; --bh: #ef7a68; }
+.act3d-blue { --bc: #1565a8; --bd: #0f4b7e; --bh: #1a73bf; --bt: #fff; }
+.act3d-purple { --bc: #8e4ec6; --bd: #6a3499; --bh: #7a3eb0; --bt: #fff; }
+.act3d-green { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; --bt: #10201f; }
+.act3d-orange { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; --bt: #10201f; }
+.act3d-red { --bc: #b13c2c; --bd: #8e2a20; --bh: #c44435; --bt: #fff; }
 .act3d.v-btn.bg-primary:not(.v-btn--disabled) {
   background-color: var(--bc) !important;
-  color: #fff !important;
+  color: var(--bt, #fff) !important;
   box-shadow: 0 4px 0 var(--bd);
 }
 .act3d.v-btn.bg-primary:not(.v-btn--disabled):hover {
   background-color: var(--bh) !important;
+  color: var(--bt, #fff) !important;
   box-shadow: 0 2px 0 var(--bd);
 }
 .act3d.v-btn.bg-primary:not(.v-btn--disabled):hover:active {
@@ -503,5 +507,9 @@ html.v-overlay-scroll-blocked::-webkit-scrollbar {
 }
 .act3d.quiet.v-btn.bg-primary:not(.v-btn--disabled):not(:hover) {
   background-color: color-mix(in srgb, var(--bc) 45%, var(--paper)) !important;
+  color: #10201f !important; /* dark ink on the pale tint */
   box-shadow: 0 2px 0 color-mix(in srgb, var(--bd) 55%, transparent);
+}
+.v-theme--dark .act3d.quiet.v-btn.bg-primary:not(.v-btn--disabled):not(:hover) {
+  color: #e5f2ec !important; /* the dark theme's tint is dark: light ink */
 }

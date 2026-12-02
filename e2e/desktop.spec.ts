@@ -27,12 +27,12 @@ async function findCardWithKanji(page: Page, min: number): Promise<number> {
 }
 
 test.describe('mouse hover on the buttons', () => {
-  test('a main (green) button turns light green and sinks (the top-bar buttons keep their white text)', async ({ page }) => {
+  test('a main (green) button turns light green and sinks (dark ink keeps the label readable)', async ({ page }) => {
     await startStudy(page, deck);
     const learned = page.getByRole('button', { name: 'Learned' });
     await learned.hover();
     await expect(learned).toHaveCSS('background-color', 'rgb(155, 227, 95)');
-    await expect(learned).toHaveCSS('color', 'rgb(255, 255, 255)'); // .act buttons have a colour of their own (StudyView); only the plain green buttons (Start, ...) turn the text brown
+    await expect(learned).toHaveCSS('color', 'rgb(28, 46, 29)'); // #1C2E1D: AA dark ink on the light green (white would be 2.5:1)
     await page.mouse.move(5, 400);
     await expect(learned).not.toHaveCSS('background-color', 'rgb(155, 227, 95)');
   });

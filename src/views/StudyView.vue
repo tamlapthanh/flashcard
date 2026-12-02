@@ -1011,7 +1011,7 @@ onUnmounted(() => {
   background: #e5f1e7;
 }
 .v-theme--soft-mint .tab {
-  color: #64796c;
+  color: #52685a; /* small label: #64796C on #E5F1E7 was 4.02:1 */
 }
 .v-theme--soft-mint .tab .v-icon {
   color: #568d6a;
@@ -1027,7 +1027,7 @@ onUnmounted(() => {
   background: #e2edf9;
 }
 .v-theme--ocean-blue .tab {
-  color: #5d718a;
+  color: #52667e; /* small label: #5D718A on #E2EDF9 was 4.22:1 */
 }
 .v-theme--ocean-blue .tab .v-icon {
   color: #527fae;
@@ -1046,7 +1046,7 @@ onUnmounted(() => {
   gap: 2px;
   border: 0;
   background: #b8dca0; /* the tab that is not open */
-  color: #536b32;
+  color: #465a2b;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
@@ -1084,6 +1084,11 @@ onUnmounted(() => {
 }
 .tab.on::before {
   content: none; /* the open tab is marked by its border, not by a line on top */
+}
+.tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: 10px;
 }
 .tab:active {
   filter: brightness(0.9);
@@ -1234,22 +1239,25 @@ onUnmounted(() => {
   }
 }
 /* each button of the top bar has its own colour (--bc fill, --bd edge, --bh when the mouse is over): Again orange, Learned green, Skip blue, Words purple */
-.act-again { --bc: #2f80d1; --bd: #1f5a99; --bh: #5aa0e6; }
-.act-learned { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; }
-.v-theme--dark .act-learned { --bc: #79c99e; --bd: #4f9a73; --bh: #9fe0bf; }
-.v-theme--soft-mint .act-learned { --bc: #397d58; --bd: #286344; --bh: #4e9a70; }
-.v-theme--ocean-blue .act-learned { --bc: #285b91; --bd: #1f4b7a; --bh: #3a6fa8; }
-.act-skip { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; }
-.act-test { --bc: #1e88e5; --bd: #1565a8; --bh: #4aa3f0; } /* same blue as the Test button of the deck list */
-.act-list { --bc: #8e4ec6; --bd: #6a3499; --bh: #aa75d8; }
+.act-again { --bc: #1f5a99; --bd: #163f6e; --bh: #2368b0; --bt: #fff; }
+.act-learned { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; --bt: #1c2e1d; }
+.v-theme--dark .act-learned { --bc: #79c99e; --bd: #4f9a73; --bh: #9fe0bf; --bt: #10201f; }
+.v-theme--soft-mint .act-learned { --bc: #397d58; --bd: #286344; --bh: #4e9a70; --bt: #fff; }
+.v-theme--soft-mint .act-learned.v-btn.bg-primary:not(.v-btn--disabled):hover {
+  color: #10201f !important; /* the lighter hover needs the dark ink */
+}
+.v-theme--ocean-blue .act-learned { --bc: #285b91; --bd: #1f4b7a; --bh: #3a6fa8; --bt: #fff; }
+.act-skip { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; --bt: #10201f; }
+.act-test { --bc: #1565a8; --bd: #0f4b7e; --bh: #1a73bf; --bt: #fff; } /* the deeper blue keeps white readable */
+.act-list { --bc: #8e4ec6; --bd: #6a3499; --bh: #7a3eb0; --bt: #fff; }
 .act.v-btn.bg-primary:not(.v-btn--disabled) {
   background-color: var(--bc) !important;
-  color: #fff !important;
+  color: var(--bt, #fff) !important;
   box-shadow: 0 4px 0 var(--bd);
 }
 .act.v-btn.bg-primary:not(.v-btn--disabled):hover {
   background-color: var(--bh) !important;
-  color: #fff !important;
+  color: var(--bt, #fff) !important;
   box-shadow: 0 2px 0 var(--bd);
 }
 .act.v-btn.bg-primary:not(.v-btn--disabled):hover:active {

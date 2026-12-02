@@ -675,7 +675,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .themegrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px; /* the app's 8px rhythm */
   padding: 0 16px 12px;
 }
 .themebtn {

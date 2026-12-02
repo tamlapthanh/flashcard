@@ -162,7 +162,7 @@ defineExpose({ close });
 }
 .ctxbtn.v-btn:not(.v-btn--disabled) {
   background: #ef8a17 !important;
-  color: #fff !important;
+  color: #10201f !important; /* dark ink: white on this orange is only 2.5:1 */
   box-shadow: 0 3px 0 #b8600f;
 }
 @media (hover: hover) and (pointer: fine) {

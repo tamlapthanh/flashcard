@@ -24,6 +24,7 @@ const vuetify = createVuetify({
           surface: '#FFFCF0',
           'surface-variant': '#DCEFC0',
           primary: '#5DB82F', // leaf green: main buttons
+          'on-primary': '#1C2E1D', // dark ink: white on this green is only 2.5:1
           secondary: '#1F4D24', // forest green: dark panels
           success: '#3E9F2F',
           warning: '#F5A623', // orange / gold
@@ -41,6 +42,7 @@ const vuetify = createVuetify({
           surface: '#172D2D',
           'surface-variant': '#1C3532',
           primary: '#79C99E',
+          'on-primary': '#10201F', // white on the mint is only 1.97:1
           secondary: '#1C3532',
           success: '#79C99E',
           warning: '#FFC247',
@@ -58,6 +60,7 @@ const vuetify = createVuetify({
           surface: '#FFFFFF',
           'surface-variant': '#E5F1E7',
           primary: '#397D58',
+          'on-primary': '#FFFFFF',
           secondary: '#568D6A',
           success: '#397D58',
           warning: '#F5A623',
@@ -75,6 +78,7 @@ const vuetify = createVuetify({
           surface: '#FFFFFF',
           'surface-variant': '#E2EDF9',
           primary: '#285B91',
+          'on-primary': '#FFFFFF',
           secondary: '#527FAE',
           success: '#3E9F2F',
           warning: '#F5A623',
