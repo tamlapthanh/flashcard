@@ -35,7 +35,10 @@ test.describe('user access (admin only)', () => {
       await route.fulfill({ json: { user, access: body } });
     });
 
-    await page.goto('/#/tests/access');
+    // it is a section of Settings now (admin only), opened in place; /#/tests/access still works as a direct link
+    await page.goto('/#/settings');
+    await page.getByTestId('access-section').click();
+    await expect(page.locator('.ucard').first()).toBeVisible();
     const bob = page.locator('.ucard').filter({ hasText: 'bob' });
     const carol = page.locator('.ucard').filter({ hasText: 'carol' });
     const alice = page.locator('.ucard').filter({ hasText: 'alice' });

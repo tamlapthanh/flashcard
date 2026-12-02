@@ -172,6 +172,17 @@ test.describe('voice: Google characters at the monthly limit', () => {
   });
 });
 
+test.describe('admin-only settings', () => {
+  test('a regular user does not see Handwriting or User access in Settings', async ({ page, request }) => {
+    await openSignedIn(page, request, 'bob');
+    await page.goto('/#/settings');
+    await expect(page.locator('.sechead').filter({ hasText: 'Card Style' })).toBeVisible();
+    await page.waitForTimeout(800); // let /api/me answer: a failed or stale check must not leave admin rights behind
+    await expect(page.locator('.sechead').filter({ hasText: 'Handwriting' })).toHaveCount(0);
+    await expect(page.getByTestId('access-section')).toHaveCount(0);
+  });
+});
+
 test.describe('handwriting: how strictly strokes are checked', () => {
   test('a setting of this device: chosen in Settings, kept after a reload, and not sent to the server', async ({ page, request }) => {
     await asAdmin(page); // Handwriting is shown to admins only

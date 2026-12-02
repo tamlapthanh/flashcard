@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { api, fetchVoicePreview, me, pendingResults, serverInfo, type VoiceConfig, type VoiceMode, type VoiceOption, type VoiceOptions, type VoiceProvider } from '../api';
+import AccessPanel from '../components/AccessPanel.vue';
 import Flag from '../components/Flag.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
@@ -10,7 +11,7 @@ import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
 import { AUTO_MAX_SEC, AUTO_MIN_SEC, settings, type ChosenVoice } from '../settings';
 
 /* The three groups of settings fold away: tap a heading to show or hide it (all folded at first, each with a one-line summary). */
-const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, voice: false, eleven: false, google: false });
+const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, access: false, voice: false, eleven: false, google: false });
 
 /* Auto play times: whole seconds, within the limits of the settings. */
 function bump(key: 'autoFrontSec' | 'autoBackSec' | 'listAutoSec', delta: number): void {
@@ -454,6 +455,10 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .v-theme--dark .usage-title {
   color: #eef8e4;
 }
+/* the per-user access panel inside Settings: the cards bring their own background, so only the gap is needed */
+.accesswrap {
+  margin: 0 0 8px;
+}
 .sechead.admin {
   background: color-mix(in srgb, #8e4ec6 20%, var(--paper));
   border-color: color-mix(in srgb, #8e4ec6 42%, var(--paper-edge));
@@ -855,6 +860,17 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
       </v-list-item>
     </v-list>
     </v-expand-transition>
+
+    <!-- admin only: what each user may use (decks, functions, voices); the same panel as /tests/access -->
+    <template v-if="me.admin">
+    <button type="button" class="sechead admin" :data-tip="t('tip.section')" :aria-expanded="open.access" data-testid="access-section" @click="open.access = !open.access">
+      <span class="glyph">権</span><span class="name">{{ t('access.title') }}</span><span class="sum">{{ t('access.sectionSub') }}</span>
+      <v-icon :icon="open.access ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
+    </button>
+    <v-expand-transition>
+      <div v-show="open.access" class="accesswrap"><AccessPanel v-if="open.access" /></div>
+    </v-expand-transition>
+    </template>
 
     <!-- admin only: handwriting practice and the samples kept on this device -->
     <template v-if="me.admin">

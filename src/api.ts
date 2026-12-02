@@ -234,7 +234,9 @@ export async function loadMe(): Promise<void> {
     me.ready = true;
     return;
   }
-  // Another user (or nobody) may be signed in while the server answers: no voice picker until it says so.
+  // Another user (or nobody) may be signed in while the server answers: no admin screens or voice picker until it says so
+  // (a failed call must not keep the previous user's admin rights on this device).
+  me.admin = false;
   me.voiceChoose = false;
   me.voiceChoices = [];
   try {
