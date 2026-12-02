@@ -257,7 +257,7 @@ onMounted(load);
                 <span>{{ t('deck.total', { total: d.total }) }}</span>
                 <span v-for="p in statusParts(d)" :key="p.s" class="stn" :style="statusStyle(p.s)" :title="statusLabel(p.s)"><v-icon :icon="STATUS_ICON[p.s]" size="13" />{{ p.n }}<span class="stl">{{ statusLabel(p.s) }}</span></span>
               </div>
-              <!-- the tags chosen for this deck (the next tap studies exactly these): as many as fit on one line, the rest as "+N" -->
+              <!-- the tags chosen for this deck (the next tap studies exactly these): all of them, wrapping onto as many lines as needed -->
               <TagChips v-if="tagsOf(d).length" :tags="tagsOf(d)" class="mt-1 tagrow" />
               <!-- tags, test and play: in a row; on a phone they sit at the bottom right of the card -->
               <div class="deckbtns">
