@@ -231,6 +231,7 @@ onMounted(load);
       <template #append><v-btn variant="tonal" size="small" :data-tip="t('tip.retry')" @click="load">{{ t('deck.retry') }}</v-btn></template>
     </v-alert>
     <v-progress-linear v-if="loading" indeterminate class="mb-3" color="primary" />
+    <div v-if="!loading && !error && decks.length === 0" class="paper-card empty text-body-2">{{ t('deck.noAccess') }}</div>
 
     <template v-if="decks.length">
       <!-- the status filter, always in view: the four statuses are chips to tick right here (none ticked = every status); it applies to every deck -->
@@ -400,6 +401,11 @@ onMounted(load);
 }
 .filter {
   background: #fff; /* the status bar on top is white too */
+}
+.empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--jp);
 }
 /* the button that covers the whole card: a tap on the card studies the deck; the tile and the tag button are above it */
 .deckhit {

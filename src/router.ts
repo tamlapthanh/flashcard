@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { isLoggedIn } from './auth';
+import AccessView from './views/AccessView.vue';
 import AllResultsView from './views/AllResultsView.vue';
 import DeckView from './views/DeckView.vue';
 import LoginView from './views/LoginView.vue';
@@ -22,6 +23,7 @@ export const router = createRouter({
     { path: '/test', name: 'test', component: TestView },
     { path: '/tests', name: 'tests', component: TestHistoryView },
     { path: '/tests/new', name: 'tests-new', component: NewPaperView },
+    { path: '/tests/access', name: 'tests-access', component: AccessView },
     { path: '/tests/results', name: 'tests-all-results', component: AllResultsView },
     { path: '/tests/results/:id', name: 'tests-results', component: ResultsView },
     { path: '/papers', redirect: '/tests' }, // the old list of assigned tests, now part of the Tests screen

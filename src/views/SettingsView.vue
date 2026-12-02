@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import CardTextEditor from '../components/CardTextEditor.vue';
 import { clearSpeechCaches } from '../lib/speech';
 import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
-import { AUTO_MAX_SEC, AUTO_MIN_SEC, settings } from '../settings';
+import { AUTO_MAX_SEC, AUTO_MIN_SEC, settings, type ChosenVoice } from '../settings';
 
 /* The three groups of settings fold away: tap a heading to show or hide it (all folded at first, each with a one-line summary). */
 const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, voice: false, eleven: false, google: false });
@@ -73,6 +73,21 @@ async function switchVoice(provider: unknown): Promise<void> {
     voiceError.value = picked === 'google' ? t('set.voiceGoogleCheckFail') : t('set.voiceSwitchFail');
   } finally {
     switching.value = null;
+  }
+}
+
+/* A user the admin lets pick a voice: between the voices on their list (settings.voice, synced like the rest). It only
+   changes what plays for this user; the provider engines keep the admin's voice/model/speed for each service. */
+const mySwitching = ref(false);
+async function switchMyVoice(provider: unknown): Promise<void> {
+  if (typeof provider !== 'string' || mySwitching.value || !me.voiceChoices.includes(provider as VoiceMode)) return;
+  mySwitching.value = true;
+  try {
+    settings.voice = provider as ChosenVoice;
+    me.voiceProvider = provider as VoiceMode;
+    await clearSpeechCaches(); // the files made by another voice must never play again
+  } finally {
+    mySwitching.value = false;
   }
 }
 
@@ -867,6 +882,24 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
       </div>
     </v-list>
     </v-expand-transition>
+    </template>
+
+    <!-- a user the admin lets pick their own voice: only the voices on that list -->
+    <template v-if="!me.admin && me.voiceChoose">
+      <button type="button" class="sechead" :data-tip="t('tip.section')" :aria-expanded="open.voice" data-testid="my-voice-section" @click="open.voice = !open.voice">
+        <span class="glyph">声</span><span class="name">{{ t('set.voiceTitle') }}</span><span class="sum" />
+        <v-icon :icon="open.voice ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
+      </button>
+      <v-expand-transition>
+      <div v-show="open.voice" class="soft-card pa-4 mb-3" data-testid="choose-voice">
+        <v-list-item :title="t('set.voiceProvider')" :subtitle="t('set.voiceChooseSub')" class="wrapsub pa-0" />
+        <v-radio-group :model-value="me.voiceProvider" :disabled="mySwitching" class="voicechoices px-4 pt-2" hide-details data-testid="my-voice-provider" @update:model-value="switchMyVoice">
+          <v-radio v-for="p in me.voiceChoices" :key="p" :value="p" :label="voiceName(p)" color="primary" :data-testid="'my-voice-' + p" />
+        </v-radio-group>
+        <div v-if="me.voiceProvider === 'device'" class="hint mt-2">{{ t('set.voiceDeviceNote') }}</div>
+        <div v-else class="hint mt-2">{{ t('set.voiceChooseNote') }}</div>
+      </div>
+      </v-expand-transition>
     </template>
 
     <!-- admin only: which service plays the words; each service's settings are child tabs inside it -->

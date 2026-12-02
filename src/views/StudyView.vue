@@ -1238,18 +1238,16 @@ onUnmounted(() => {
     margin-inline: 0;
   }
 }
-/* each button of the top bar has its own colour (--bc fill, --bd edge, --bh when the mouse is over): Again orange, Learned green, Skip blue, Words purple */
-.act-again { --bc: #1f5a99; --bd: #163f6e; --bh: #2368b0; --bt: #fff; }
-.act-learned { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; --bt: #1c2e1d; }
-.v-theme--dark .act-learned { --bc: #79c99e; --bd: #4f9a73; --bh: #9fe0bf; --bt: #10201f; }
-.v-theme--soft-mint .act-learned { --bc: #397d58; --bd: #286344; --bh: #4e9a70; --bt: #fff; }
+/* Each button of the top bar has its own colour (--bc fill, --bd edge, --bh when the mouse is over, --bt ink). The
+   colours come from style.css (--act-*), the same tokens the floating context menu's pills use, so both follow the theme. */
+.act-again { --bc: var(--act-again); --bd: var(--act-again-edge); --bh: #2368b0; --bt: var(--act-again-ink); }
+.act-learned { --bc: var(--act-learned); --bd: var(--act-learned-edge); --bh: var(--act-learned-hover); --bt: var(--act-learned-ink); }
 .v-theme--soft-mint .act-learned.v-btn.bg-primary:not(.v-btn--disabled):hover {
   color: #10201f !important; /* the lighter hover needs the dark ink */
 }
-.v-theme--ocean-blue .act-learned { --bc: #285b91; --bd: #1f4b7a; --bh: #3a6fa8; --bt: #fff; }
-.act-skip { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; --bt: #10201f; }
-.act-test { --bc: #1565a8; --bd: #0f4b7e; --bh: #1a73bf; --bt: #fff; } /* the deeper blue keeps white readable */
-.act-list { --bc: #8e4ec6; --bd: #6a3499; --bh: #7a3eb0; --bt: #fff; }
+.act-skip { --bc: var(--act-skip); --bd: var(--act-skip-edge); --bh: #f7a94d; --bt: var(--act-skip-ink); }
+.act-test { --bc: var(--act-test); --bd: var(--act-test-edge); --bh: #1a73bf; --bt: var(--act-test-ink); } /* the deeper blue keeps white readable */
+.act-list { --bc: var(--act-list); --bd: var(--act-list-edge); --bh: #7a3eb0; --bt: var(--act-list-ink); }
 .act.v-btn.bg-primary:not(.v-btn--disabled) {
   background-color: var(--bc) !important;
   color: var(--bt, #fff) !important;

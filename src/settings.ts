@@ -3,6 +3,8 @@ import { auth } from './auth';
 import { defaultCardStyles, loadCardStyles, type CardTextStyles } from './cardText';
 
 export type Language = 'en' | 'vi';
+/** A voice the user may pick (when the admin allows it); null = use whatever voice the admin set for everybody. */
+export type ChosenVoice = 'elevenlabs' | 'google' | 'device';
 /** The four looks of the app: the original light theme, Midnight Teal (dark), Soft Mint and Ocean Blue (two more light themes). */
 export type Theme = 'light' | 'dark' | 'soft-mint' | 'ocean-blue';
 
@@ -26,6 +28,7 @@ export interface Settings {
   strokeStrictness: 'strict' | 'normal' | 'loose'; // handwriting practice: how strictly a stroke is checked (this device only, not synced)
   skipVoiceCache: boolean; // admin test option: never use a cached voice (browser, shipped file, server), always ask the selected provider (this device only, not synced; costs credits)
   testInstantCheck: boolean; // test: true = each answer is marked right or wrong at once, false = nothing is shown until the test is finished (kept per user, synced)
+  voice: ChosenVoice | null; // the user's own voice when the admin allows it; null = the admin's voice
 }
 
 /* The `tolerance` of the stroke check for each strictness (1 = the default; higher forgives more). */
@@ -43,7 +46,7 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   const vietnamese = typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('vi');
-  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
+  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
@@ -77,7 +80,8 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
     autoSaveVoice: typeof raw.autoSaveVoice === 'boolean' ? raw.autoSaveVoice : base.autoSaveVoice,
     strokeStrictness: raw.strokeStrictness === 'strict' || raw.strokeStrictness === 'normal' || raw.strokeStrictness === 'loose' ? raw.strokeStrictness : strictness,
     skipVoiceCache: typeof raw.skipVoiceCache === 'boolean' ? raw.skipVoiceCache : skipCache,
-    testInstantCheck: typeof raw.testInstantCheck === 'boolean' ? raw.testInstantCheck : base.testInstantCheck
+    testInstantCheck: typeof raw.testInstantCheck === 'boolean' ? raw.testInstantCheck : base.testInstantCheck,
+    voice: raw.voice === 'elevenlabs' || raw.voice === 'google' || raw.voice === 'device' ? raw.voice : null
   };
 }
 

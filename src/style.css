@@ -19,6 +19,19 @@
   --grid-soft: #eceac9;
   --page: linear-gradient(180deg, #d6efae 0%, #e8f6d0 38%, #f6fbe9 100%);
   --font-jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'MS PMincho', serif;
+  /* The coloured actions, shared by the study screen's top bar (.act-* in StudyView) and the floating context menu's
+     pills (ContextButton's .ctxopt.o-*), so both always agree. --act-<key> = fill, -edge = the 3D edge under it,
+     -ink = the text. Again / Skip / Test / Word list keep their colours in every theme, as the top bar does; Learned
+     follows the theme's primary; Decks / Tests / Settings use the drawer tiles' success / error / warning. A light
+     fill (green, orange, gold, coral) takes dark ink: white on them is below AA. */
+  --act-again: #1f5a99; --act-again-edge: #163f6e; --act-again-ink: #fff;
+  --act-learned: #5db82f; --act-learned-edge: #3f8a1f; --act-learned-ink: #1c2e1d; --act-learned-hover: #9be35f;
+  --act-skip: #ef8a17; --act-skip-edge: #b8600f; --act-skip-ink: #10201f;
+  --act-test: #1565a8; --act-test-edge: #0f4b7e; --act-test-ink: #fff;
+  --act-list: #8e4ec6; --act-list-edge: #6a3499; --act-list-ink: #fff;
+  --act-decks: #3e9f2f; --act-decks-edge: #2d7a22; --act-decks-ink: #10201f;
+  --act-tests: #b13c2c; --act-tests-edge: #8e2a20; --act-tests-ink: #fff;
+  --act-settings: #f5a623; --act-settings-edge: #b8790f; --act-settings-ink: #10201f;
 }
 /* Midnight Teal (dark mode): page #101F20, cards #172D2D, kanji panel #1C3532, mint accents #79C99E,
    labels #A1DDB5, body #E5F2EC; the kanji stays coral. */
@@ -40,6 +53,9 @@
   --grid: #cfe3d3;
   --grid-soft: #e1eee3;
   --page: #f2f8f2;
+  /* Learned and Decks are the theme's primary green (white ink passes AA on it). */
+  --act-learned: #397d58; --act-learned-edge: #286344; --act-learned-ink: #fff; --act-learned-hover: #4e9a70;
+  --act-decks: #397d58; --act-decks-edge: #286344; --act-decks-ink: #fff;
 }
 
 /* Ocean Blue (a light theme): blue gradient page, white cards, paper #EAF2FA, headings #285B91, text #1B2E42. */
@@ -60,6 +76,8 @@
   --grid: #cfe0f2;
   --grid-soft: #e2edf9;
   --page: linear-gradient(180deg, #eaf3fc 0%, #f2f7fc 100%);
+  /* Learned is the theme's blue primary; Decks stays green (the drawer's success colour here is the light green). */
+  --act-learned: #285b91; --act-learned-edge: #1f4b7a; --act-learned-ink: #fff; --act-learned-hover: #3a6fa8;
 }
 
 .v-theme--dark {
@@ -78,6 +96,11 @@
   --grid: #2a4a44;
   --grid-soft: #24403c;
   --page: #101f20; /* flat: no strong gradient in this theme */
+  /* The light fills take dark ink on the dark page: white on the mint, the coral and the gold is below AA. */
+  --act-learned: #79c99e; --act-learned-edge: #4f9a73; --act-learned-ink: #10201f; --act-learned-hover: #9fe0bf;
+  --act-decks: #79c99e; --act-decks-edge: #4f9a73; --act-decks-ink: #10201f;
+  --act-tests: #ff7a66; --act-tests-edge: #b8443a; --act-tests-ink: #10201f;
+  --act-settings: #ffc247; --act-settings-edge: #b8790f; --act-settings-ink: #10201f;
 }
 html,
 body {
@@ -496,6 +519,11 @@ html.v-overlay-scroll-blocked::-webkit-scrollbar {
   background-color: var(--bc) !important;
   color: var(--bt, #fff) !important;
   box-shadow: 0 4px 0 var(--bd);
+}
+/* Vuetify keeps a flat coloured button at full opacity when disabled: show that it cannot be pressed (nothing to save yet). */
+.act3d.v-btn.v-btn--disabled {
+  opacity: 0.45;
+  box-shadow: none;
 }
 .act3d.v-btn.bg-primary:not(.v-btn--disabled):hover {
   background-color: var(--bh) !important;

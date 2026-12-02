@@ -7,8 +7,8 @@ Screens: login -> deck screen (tap a dictionary to study it at once; the tag but
 tap again to turn the card over to the details: Sino-Viet, pitch, kanji blocks with stroke-order player, notes,
 related words; the Details also show how often the word was tested and how often it was wrong; Again / Learned / Skip;
 swipe or arrows to change word; speech) -> "Deck finished"; Tests (`/tests`: tests in
-progress, tests assigned by an admin, finished tests; an admin also gets `/tests/new` and the results screens, with
-by test / by person / matrix views); settings
+progress, tests assigned by an admin, finished tests; an admin also gets `/tests/new`, the results screens, with
+by test / by person / matrix views, and `/tests/access` (which decks each person may use)); settings
 (card text sizes and colours, show reading / meaning / Hán Việt, four themes — Light, Dark (Midnight Teal), Soft Mint, Ocean Blue — language; the admin picks the voice:
 ElevenLabs, Google or the phone's own).
 
@@ -49,6 +49,11 @@ them) to tune the check with. Settings > Handwriting also sets how strictly stro
 (1 = default, higher forgives more).
 
 Step-by-step guide (local run, build, deploy) in Vietnamese: [`../HUONG-DAN.md`](../HUONG-DAN.md).
+
+- **Quyền người dùng (chỉ admin)** (`views/AccessView.vue`, `/tests/access`): nút **Quyền người dùng** trên thanh của màn Kiểm tra mở danh sách người dùng, mỗi người một thẻ với hai phần: **Bộ thẻ** (chọn **Tất cả bộ thẻ** = không giới hạn, bỏ hết = không có bộ thẻ) và **Chức năng** (công tắc **Chọn giọng đọc**; bật thì chọn các nguồn giọng được phép — ElevenLabs / Google / Thiết bị). Bấm **Lưu** gửi cả ba lên server; admin luôn thấy mọi bộ thẻ nên chỉ có ghi chú, không có chip. Người không phải admin mở màn này chỉ thấy câu báo khoá.
+- **User tự chọn giọng** (khi admin bật): Cài đặt của user có mục **Giọng đọc** với các nguồn giọng được cấp; lựa chọn lưu ở `settings.voice` (null = giọng admin đặt) và chỉ đổi giọng phát cho riêng user. Server kiểm tra lại danh sách; lựa chọn không còn được cấp thì quay về giọng admin.
+- **Đề giao cho một số người**: màn tạo đề (`NewPaperView.vue`) có mục **Người làm bài**, mặc định **Mọi người**; bỏ chọn để chỉ giao cho một số người. Đề chỉ hiện và chỉ bắt đầu được với những người đó — server lọc, client không cần làm gì.
+- **Cache offline**: danh sách bộ thẻ đã tải trước đó vẫn có thể hiện trong lúc mất mạng; server vẫn từ chối mọi thao tác trên bộ thẻ ngoài quyền.
 
 ## Run locally
 

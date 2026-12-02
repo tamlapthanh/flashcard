@@ -207,7 +207,7 @@ defineExpose({ close });
   white-space: nowrap;
   cursor: pointer;
   background: var(--oc, #3f8a1f);
-  color: #fff;
+  color: var(--ot, #fff);
   box-shadow: 0 2px 0 var(--od, #2d6a1a);
   opacity: 0;
   pointer-events: none;
@@ -239,13 +239,14 @@ defineExpose({ close });
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* one colour per action, the same as its button in the top bar / its tile in the menu */
-.ctxfan .ctxopt.o-again { --oc: #2f80d1; --od: #1f5a99; }
-.ctxfan .ctxopt.o-learned { --oc: #5db82f; --od: #3f8a1f; }
-.ctxfan .ctxopt.o-skip { --oc: #ef8a17; --od: #b8600f; }
-.ctxfan .ctxopt.o-test { --oc: #1e88e5; --od: #1565a8; }
-.ctxfan .ctxopt.o-list { --oc: #8e4ec6; --od: #6a3499; }
-.ctxfan .ctxopt.o-decks { --oc: #3e9f2f; --od: #2d7a22; } /* green, the Decks tile of the menu */
-.ctxfan .ctxopt.o-tests { --oc: #e5533d; --od: #a83a2a; } /* red, the Tests tile */
-.ctxfan .ctxopt.o-settings { --oc: #f5a623; --od: #b8790f; } /* gold, the Settings tile */
+/* one colour per action, from the same tokens as its button in the top bar / its tile in the menu (style.css), so the
+   pills follow the theme too (Learned, Decks, Tests and Settings change in the dark / Soft Mint / Ocean Blue themes) */
+.ctxfan .ctxopt.o-again { --oc: var(--act-again); --od: var(--act-again-edge); --ot: var(--act-again-ink); }
+.ctxfan .ctxopt.o-learned { --oc: var(--act-learned); --od: var(--act-learned-edge); --ot: var(--act-learned-ink); }
+.ctxfan .ctxopt.o-skip { --oc: var(--act-skip); --od: var(--act-skip-edge); --ot: var(--act-skip-ink); }
+.ctxfan .ctxopt.o-test { --oc: var(--act-test); --od: var(--act-test-edge); --ot: var(--act-test-ink); }
+.ctxfan .ctxopt.o-list { --oc: var(--act-list); --od: var(--act-list-edge); --ot: var(--act-list-ink); }
+.ctxfan .ctxopt.o-decks { --oc: var(--act-decks); --od: var(--act-decks-edge); --ot: var(--act-decks-ink); }
+.ctxfan .ctxopt.o-tests { --oc: var(--act-tests); --od: var(--act-tests-edge); --ot: var(--act-tests-ink); }
+.ctxfan .ctxopt.o-settings { --oc: var(--act-settings); --od: var(--act-settings-edge); --ot: var(--act-settings-ink); }
 </style>

@@ -184,6 +184,32 @@ export interface TestSessionInfo {
   correctReading?: number;
 }
 
+/* ---- access: what each user may use (chosen by an admin) ---- */
+
+export type AccessVoice = 'elevenlabs' | 'google' | 'device';
+
+/** One user on the admin's access screen. decks null: every deck (never limited); admin: always every deck, never limited. */
+export interface UserAccessUser {
+  user: string;
+  admin: boolean;
+  decks: string[] | null;
+  features: { chooseVoice?: boolean };
+  voices: AccessVoice[];
+}
+
+export interface UserAccessInfo {
+  decks: { id: string; name: string }[];
+  voices: AccessVoice[];
+  users: UserAccessUser[];
+}
+
+/** What the admin sends for one user (decks null = every deck; voices = the modes that user may pick). */
+export interface UserAccessBody {
+  decks: string[] | null;
+  features: { chooseVoice?: boolean };
+  voices: AccessVoice[];
+}
+
 /* ---- papers: tests an admin makes, the same for every user ---- */
 
 export interface PaperSource {
@@ -200,6 +226,8 @@ export interface PaperInfo {
   at: string;
   deckId: string;
   sources: PaperSource[];
+  /** Who may take it; null or absent = everybody (older papers). */
+  users?: string[] | null;
   mode: TestMode;
   total: number;
   nListen: number;
@@ -245,6 +273,8 @@ export interface PaperCreateBody {
   paperId: string;
   title: string;
   sources: { deckId: string; tags: string[] }[];
+  /** The users to give it to; null = everybody. */
+  users?: string[] | null;
   mode: TestMode;
   questions: { wordId: string; kind: 'meaning' | 'listen' | 'reading'; options: string[] }[];
 }

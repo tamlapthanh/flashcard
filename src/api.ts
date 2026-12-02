@@ -7,7 +7,7 @@ import { reactive } from 'vue';
 import { auth, clearSession, setSession } from './auth';
 import { t } from './i18n';
 import { isOfflineFailure, readCached, withCache, writeCached } from './lib/apiCache';
-import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, WordTestStat } from './types';
+import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, UserAccessBody, UserAccessInfo, WordTestStat } from './types';
 
 /** The user's calendar day (the server schedules by it, so a review at night is not pushed to the next night). */
 export function localDay(now = new Date()): string {
@@ -162,6 +162,11 @@ export const api = {
   deleteTest: (sessionId: string) => request<{ ok: boolean }>(`/api/tests/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
   /** Who is signed in and whether they are an admin (the server checks it again on every admin call). */
   me: () => request<{ user: string; admin: boolean }>('/api/me'),
+  /** Admin: every user with what they may use (decks, features, voices), plus every deck and voice mode. */
+  access: () => request<UserAccessInfo>('/api/access'),
+  /** Admin: sets one user's permissions (decks null = every deck, [] = no deck). The server refuses another user's call. */
+  setAccess: (user: string, access: UserAccessBody) =>
+    request<{ user: string; access: UserAccessBody }>(`/api/access/${encodeURIComponent(user)}`, { method: 'PUT', body: JSON.stringify(access) }),
   /** Every paper (a test an admin made), newest first, with what this user did with it. */
   papers: () => request<{ papers: PaperInfo[] }>('/api/papers').then((r) => r.papers),
   /** Admin: saves a paper whole. */
@@ -180,8 +185,8 @@ export const api = {
   deletePaper: (paperId: string) => request<{ ok: boolean }>(`/api/papers/${encodeURIComponent(paperId)}`, { method: 'DELETE' }),
   /** Admin: how much of the ElevenLabs credits this period is used (the server reads the account; it costs no credits). */
   speechUsage: () => request<{ used: number; limit: number; percent: number; resetAt: string | null; tier: string | null }>('/api/speech/usage'),
-  /** Which voice is active (a provider or the phone's own voice), which ones are available, and when the choice last changed. */
-  voice: () => request<{ provider: VoiceMode; updatedAt: string; available: VoiceMode[] }>('/api/voice'),
+  /** The voice that plays for this user, which ones are available, and whether they may pick one (and among which). */
+  voice: () => request<{ provider: VoiceMode; updatedAt: string; available: VoiceMode[]; choose: boolean; voices: VoiceMode[] }>('/api/voice'),
   /** Admin: the voices and models each provider offers, plus the settings in use (metadata only: no characters spent). */
   voiceOptions: () => request<VoiceOptions>('/api/voice/options'),
   /** Admin: picks the voice for everybody, or one provider's voice/model/speed. Returns the whole settings. */
@@ -216,14 +221,22 @@ export const me = reactive({
   ready: false,
   voiceProvider: 'elevenlabs' as VoiceMode,
   voiceVersion: '',
-  voiceAvailable: ['elevenlabs'] as VoiceMode[]
+  voiceAvailable: ['elevenlabs'] as VoiceMode[],
+  /** A normal user the admin lets pick their own voice, among `voiceChoices`. */
+  voiceChoose: false,
+  voiceChoices: [] as VoiceMode[]
 });
 export async function loadMe(): Promise<void> {
   if (!auth.token && import.meta.env.VITE_LOGIN !== 'false') {
     me.admin = false;
+    me.voiceChoose = false;
+    me.voiceChoices = [];
     me.ready = true;
     return;
   }
+  // Another user (or nobody) may be signed in while the server answers: no voice picker until it says so.
+  me.voiceChoose = false;
+  me.voiceChoices = [];
   try {
     const [who, voice] = await Promise.all([api.me(), api.voice().catch(() => null)]);
     me.admin = who.admin === true;
@@ -231,6 +244,8 @@ export async function loadMe(): Promise<void> {
       me.voiceProvider = voice.provider;
       me.voiceVersion = voice.updatedAt;
       me.voiceAvailable = voice.available;
+      me.voiceChoose = voice.choose === true;
+      me.voiceChoices = voice.voices ?? [];
     }
   } catch {
     /* asleep or offline: not an admin until it answers */
@@ -362,8 +377,9 @@ export async function flushResults(): Promise<boolean> {
       try {
         await request('/api/progress', { method: 'POST', body: JSON.stringify(next) });
       } catch (e) {
-        // A word that no longer exists would block the queue forever: drop it. Anything else: keep and retry later.
-        if (e instanceof ApiError && e.status === 404) {
+        // A word that no longer exists, or one whose deck the admin has since taken away (403), would block the queue forever: drop it.
+        // Anything else (asleep, offline): keep and retry later.
+        if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
           writeQueue(readQueue().slice(1));
           continue;
         }
@@ -434,8 +450,9 @@ export async function flushTests(): Promise<boolean> {
       try {
         await sendTestOp(next);
       } catch (e) {
-        // A step the server will never accept (a word or deck that no longer exists) would block the queue forever: drop it. Anything else: keep and retry later.
-        if (e instanceof ApiError && (e.status === 400 || e.status === 404)) {
+        // A step the server will never accept (a word or deck that no longer exists, or a deck the admin has since taken away: 403)
+        // would block the queue forever: drop it. Anything else (asleep, offline): keep and retry later.
+        if (e instanceof ApiError && (e.status === 400 || e.status === 403 || e.status === 404)) {
           writeTestQueue(readTestQueue().slice(1));
           continue;
         }

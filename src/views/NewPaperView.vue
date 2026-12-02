@@ -25,6 +25,8 @@ const decksLoading = ref(true);
 const decksFailed = ref(false);
 const title = ref('');
 const deckIds = ref<string[]>([]); // the decks drawn on; all of them once they are loaded
+const userList = ref<string[]>([]); // the people the paper can be given to (admins see every paper anyway, so they are left out)
+const userIds = ref<string[] | null>(null); // null = everyone; the people this paper is for
 /* Every deck is chosen: the words come from the whole collection (the "All" chip is lit). */
 const anyDeck = computed(() => decks.value.length > 0 && decks.value.every((d) => deckIds.value.includes(d.id)));
 /* The chips: "All" first, then the decks. Tapping "All" picks every deck, or clears them when they were all picked; tapping a deck toggles it. */
@@ -87,7 +89,15 @@ function onTitle(s: string): void {
   if (!titleOwn.value) title.value = autoTitle.value;
 }
 
-const canBuild = computed(() => title.value.trim().length > 0 && chosenDecks.value.length > 0);
+const canBuild = computed(
+  () => title.value.trim().length > 0 && chosenDecks.value.length > 0 && (userIds.value === null || userIds.value.length > 0)
+);
+/* The user chips: every name ticked is the same as "everyone" (null); none ticked leaves nobody to give the paper to. */
+const pickedUsers = computed(() => (userIds.value === null ? userList.value : userIds.value));
+function setUserChips(value: unknown): void {
+  const picked = (Array.isArray(value) ? value : []).filter((x): x is string => typeof x === 'string' && userList.value.includes(x));
+  userIds.value = userList.value.length > 0 && picked.length === userList.value.length ? null : picked;
+}
 
 watch(
   () => tagGroups.value.map((g) => g.deck.id).join('\n'),
@@ -109,6 +119,15 @@ async function loadDecks(): Promise<void> {
     decksFailed.value = true;
   } finally {
     decksLoading.value = false;
+  }
+}
+
+/* Who the paper can be given to. If the list cannot be read, the paper stays for everybody (users null). */
+async function loadUsers(): Promise<void> {
+  try {
+    userList.value = (await api.access()).users.filter((u) => !u.admin).map((u) => u.user);
+  } catch {
+    userList.value = [];
   }
 }
 
@@ -161,7 +180,7 @@ async function build(): Promise<void> {
 }
 
 async function publish(): Promise<void> {
-  if (questions.value.length === 0 || saving.value) return;
+  if (questions.value.length === 0 || saving.value || (userIds.value !== null && userIds.value.length === 0)) return;
   saving.value = true;
   failed.value = null;
   const paperId = newId();
@@ -173,6 +192,7 @@ async function publish(): Promise<void> {
       sources: chosenDecks.value
         .map((d) => ({ deckId: d.id, tags: d.tags.map((x) => x.tag).filter((tag) => picks.value.includes(pickKey(d.id, tag))) }))
         .filter((s) => picks.value.length === 0 || s.tags.length > 0),
+      users: userIds.value, // null: everybody
       mode: modeOf(kinds.value),
       questions: questions.value.map((q) => ({ wordId: q.card.id, kind: q.kind, options: q.options.map((o) => o.id) }))
     });
@@ -186,7 +206,10 @@ async function publish(): Promise<void> {
 
 const kindIcon = (kind: string): string => (kind === 'listen' ? 'mdi-volume-high' : kind === 'reading' ? 'mdi-syllabary-hiragana' : 'mdi-translate');
 
-onMounted(() => void loadDecks());
+onMounted(() => {
+  void loadDecks();
+  void loadUsers();
+});
 </script>
 
 <template>
@@ -230,6 +253,34 @@ onMounted(() => void loadDecks());
           </v-chip-group>
         </section>
         </div>
+
+        <!-- who takes it: everyone (the default) or only some people -->
+        <section v-if="userList.length" class="step">
+          <div class="shead"><v-icon icon="mdi-account-multiple-outline" size="16" />{{ t('newpaper.users') }}</div>
+          <div class="userrow">
+            <v-chip
+              size="small"
+              :color="userIds === null ? 'primary' : undefined"
+              :variant="userIds === null ? 'flat' : 'tonal'"
+              prepend-icon="mdi-account-group-outline"
+              class="allusers"
+              :class="{ 'v-chip--selected': userIds === null }"
+              @click="userIds = null"
+            >{{ t('newpaper.usersAll') }}</v-chip>
+            <v-chip-group
+              :model-value="pickedUsers"
+              multiple
+              filter
+              column
+              color="primary"
+              class="userchips"
+              @update:model-value="setUserChips"
+            >
+              <v-chip v-for="u in userList" :key="u" :value="u" size="small" prepend-icon="mdi-account-outline">{{ u }}</v-chip>
+            </v-chip-group>
+          </div>
+          <div v-if="userIds && userIds.length === 0" class="hint">{{ t('newpaper.usersNone') }}</div>
+        </section>
 
         <!-- 2. decks and lessons (tags): takes the height the screen has left, the lessons scroll inside it -->
         <section class="step deckstep">
@@ -360,6 +411,20 @@ onMounted(() => void loadDecks());
   background: var(--paper);
   border-radius: 16px;
   padding: 16px 18px 18px;
+}
+/* who takes the test: the "everyone" chip, then a tick group of the people */
+.userrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.userrow .allusers {
+  cursor: pointer;
+}
+.userchips {
+  flex: 1 1 220px;
+  padding-top: 0;
 }
 .shead {
   display: flex;
