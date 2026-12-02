@@ -348,7 +348,7 @@ onMounted(() => {
         <v-alert v-if="detailFailed" type="error" variant="tonal" density="compact" class="my-2">{{ t('test.historyError') }}</v-alert>
         <div class="slist">
         <div class="answers">
-          <div v-for="a in answers" :key="a.n" class="arow" :class="{ ok: a.correct, todo: !a.answered }">
+          <div v-for="a in answers" :key="a.n" class="arow" :class="{ ok: a.correct, todo: !a.answered, bad: a.answered && !a.correct }">
             <v-icon :icon="!a.answered ? 'mdi-minus-circle-outline' : a.correct ? 'mdi-check-circle' : 'mdi-close-circle'" size="18" class="aicon" />
             <div class="abody">
               <div v-fit-line.always class="jp aword">{{ a.word?.headword ?? t('test.removed') }}<span v-if="a.word?.reading" class="areading">{{ a.word.reading }}</span></div>
@@ -603,32 +603,41 @@ onMounted(() => {
 .head {
   margin-bottom: 6px;
 }
+/* one box per word, as many columns as fit (one on a phone), like the results screen */
 .answers {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-content: start;
+  gap: 6px;
 }
 .arow {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--paper-edge);
+  padding: 8px 10px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 10px;
+  background: var(--paper);
 }
 .aicon {
   margin-top: 2px;
   color: #d9534f;
 }
+.arow.ok {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 8%, var(--paper));
+}
+.arow.ok .aicon {
+  color: rgb(var(--v-theme-primary));
+}
 .arow.todo {
-  padding: 8px 8px; /* not answered yet: a tinted row and a grey icon (no text) */
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--paper-edge) 45%, transparent);
+  background: color-mix(in srgb, var(--paper-edge) 45%, var(--paper));
 }
 .arow.todo .aicon {
   color: #8a8a8a;
 }
-.arow.ok .aicon {
-  color: rgb(var(--v-theme-primary));
+/* a missed word stands out at a glance, like the tint of the results screen */
+.arow.bad {
+  background: color-mix(in srgb, #d14b3a 12%, var(--paper));
 }
 .abody {
   flex: 1;
@@ -637,6 +646,10 @@ onMounted(() => {
 .aword {
   font-weight: 700;
   color: var(--headword);
+}
+/* the dark page needs the leaf green for the reading (--forest nearly disappears on it), as on the results screen */
+.v-theme--dark .sheet .areading {
+  color: var(--leaf);
 }
 .areading {
   margin-left: 0.6em; /* air between the headword and its reading (On / Kun) */

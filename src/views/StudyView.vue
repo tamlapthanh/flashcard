@@ -26,7 +26,7 @@ import { STATUS_ICON, STATUS_ORDER, statusStyle } from '../lib/status';
 import { StudySession } from '../session';
 import { settings } from '../settings';
 import { activeSession, focusMode, saveRun, setActiveSession, setFocusMode } from '../store';
-import type { Card, Deck, KanjiInfo, StudyResult } from '../types';
+import type { Card, Deck, KanjiInfo, StudyResult, WordTestStat } from '../types';
 
 const router = useRouter();
 const route = useRoute();
@@ -76,6 +76,28 @@ function goToListWord(): void {
 }
 const kanjiSel = ref<string | null>(null);
 const detailOpen = ref(false);
+/* How often this word was tested (finished tests only): the word list and the test screen do not carry it, so it is read when the back opens.
+   Kept for the session, so turning the card back and forth does not ask again. */
+const testStat = ref<WordTestStat | null>(null);
+const testStats = ref(new Map<string, WordTestStat | null>());
+let testStatToken = 0;
+async function loadTestStat(id: string): Promise<void> {
+  const token = ++testStatToken;
+  if (testStats.value.has(id)) {
+    testStat.value = testStats.value.get(id) ?? null;
+    return;
+  }
+  testStat.value = null;
+  try {
+    const [stat] = await api.wordTestStats([id]);
+    if (token !== testStatToken) return;
+    testStats.value = new Map(testStats.value).set(id, stat ?? null);
+    testStat.value = stat ?? null;
+  } catch {
+    /* offline or the server is asleep: the line stays out */
+  }
+}
+const testStatWrong = computed(() => (testStat.value ? Math.max(0, testStat.value.answered - testStat.value.correct - testStat.value.skipped) : 0));
 const listOpen = ref(false); // the list of all words of this run (opened from the 1 / N counter); on a phone it is the "Words" tab
 /* Phone (same width as the icon-only buttons): the bottom tab bar switches between Study and Words; wider screens keep the sheet. */
 const phoneQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 560px)') : null;
@@ -192,6 +214,13 @@ function toggleNotes(): void {
 /* The details side stays open from word to word; a word with nothing to show there goes back to the front. */
 watch(() => card.value?.id, () => {
   if (detailOpen.value && !hasDetail.value) detailOpen.value = false;
+});
+watch([() => card.value?.id, detailOpen], ([id, open]) => {
+  if (open && id) void loadTestStat(id);
+  else {
+    testStatToken++;
+    testStat.value = null;
+  }
 });
 watch([() => card.value?.id, detailOpen], () => {
   notesOpen.value = false;
@@ -861,6 +890,14 @@ onUnmounted(() => {
               <div class="label">{{ t('detail.pitch') }}</div>
               <PitchLine :morae="card.pitch.morae" />
               <span class="ml-2 text-medium-emphasis pitchv">{{ card.pitch.label }}<span v-if="card.pitch.note"> · {{ card.pitch.note }}</span></span>
+            </div>
+          </div>
+
+          <div v-if="testStat && testStat.answered > 0" class="item">
+            <v-icon icon="mdi-clipboard-check-outline" color="primary" />
+            <div>
+              <div class="label">{{ t('detail.tests') }}</div>
+              <span>{{ t('detail.testLine', { n: testStat.answered, wrong: testStatWrong }) }}<template v-if="testStat.skipped"> · {{ t('detail.testSkipped', { n: testStat.skipped }) }}</template></span>
             </div>
           </div>
 

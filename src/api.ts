@@ -7,7 +7,7 @@ import { reactive } from 'vue';
 import { auth, clearSession, setSession } from './auth';
 import { t } from './i18n';
 import { isOfflineFailure, readCached, withCache, writeCached } from './lib/apiCache';
-import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo } from './types';
+import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, WordTestStat } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_API_KEY ?? '';
@@ -143,6 +143,8 @@ export const api = {
   },
   /** The words of a deck whose latest answer in a finished test was right: a new test leaves them out. */
   correctTestWords: (deckId: string) => request<{ wordIds: string[] }>(`/api/tests/correct?deck=${encodeURIComponent(deckId)}`).then((r) => r.wordIds),
+  /** How often the signed-in user met these words in finished tests, and how it went. Never cached: the tests change. */
+  wordTestStats: (ids: string[]) => request<{ stats: WordTestStat[] }>(`/api/tests/word-stats?ids=${encodeURIComponent(ids.join(','))}`).then((r) => r.stats),
   /** Every question of one test, answered or not. */
   testAnswers: (sessionId: string) => request<{ answers: TestAnswerDetail[] }>(`/api/tests/${encodeURIComponent(sessionId)}`).then((r) => r.answers),
   deleteTest: (sessionId: string) => request<{ ok: boolean }>(`/api/tests/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
@@ -157,6 +159,9 @@ export const api = {
     request<{ sessionId: string }>(`/api/papers/${encodeURIComponent(paperId)}/start`, { method: 'POST', body: JSON.stringify({ sessionId, at: new Date().toISOString() }) }),
   /** Admin: every attempt of every user. */
   paperResults: (paperId: string) => request<{ results: PaperResult[] }>(`/api/papers/${encodeURIComponent(paperId)}/results`).then((r) => r.results),
+  /** Admin: one attempt in full, question by question (the words that person missed and what they picked). */
+  paperAttempt: (paperId: string, sessionId: string) =>
+    request<PaperAttemptDetail>(`/api/papers/${encodeURIComponent(paperId)}/attempts/${encodeURIComponent(sessionId)}`),
   /** Admin: per question of the paper, how many attempts answered it, got it right, skipped it. */
   paperStats: (paperId: string) => request<{ questions: PaperQuestionStat[] }>(`/api/papers/${encodeURIComponent(paperId)}/stats`).then((r) => r.questions),
   /** Admin: deletes the paper only; attempts already made stay. */

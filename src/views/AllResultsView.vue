@@ -4,12 +4,14 @@ import { useRouter } from 'vue-router';
 import { api, me } from '../api';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
+import { personRows, type PersonSort } from '../lib/results';
 import type { PaperInfo, PaperResult } from '../types';
 
 /*
  * Admin: how everybody did at every test, on one screen. "By test": a row per test with its figures (tap a row for the results of that test);
- * "Matrix": a row per person, a column per test, the best score in each cell. The results of the tests are fetched one test after the other
- * (the server allows about 240 calls a minute) and shown as they arrive. The server refuses anybody who is not an admin (403).
+ * "By person": a row per person with their attempts across every test (tap a row for each attempt); "Matrix": a row per person, a column per
+ * test, the best score in each cell. The results of the tests are fetched one test after the other (the server allows about 240 calls a minute)
+ * and shown as they arrive. The server refuses anybody who is not an admin (403).
  */
 const router = useRouter();
 
@@ -86,8 +88,16 @@ const averageAll = computed(() => {
   return withAverage.length ? Math.round(withAverage.reduce((s, r) => s + r.average!, 0) / withAverage.length) : null;
 });
 
+/* ---- by person: one row per person, folding every attempt over every test ---- */
+const personSort = ref<PersonSort>('average');
+const people = computed(() => personRows(papers.value, results.value, personSort.value));
+const expandedPerson = ref<string | null>(null);
+const togglePerson = (userId: string): void => {
+  expandedPerson.value = expandedPerson.value === userId ? null : userId;
+};
+
 /* ---- the matrix: a person, a test, the best finished score ---- */
-type View = 'tests' | 'matrix';
+type View = 'tests' | 'people' | 'matrix';
 const view = ref<View>('tests');
 const matrixPapers = computed(() => [...papers.value].sort((a, b) => (a.at < b.at ? 1 : -1)));
 function bestOf(userId: string, paperId: string): number | null {
@@ -151,12 +161,18 @@ watch(
         <div class="sortrow">
           <div class="tabs">
             <v-btn variant="flat" color="primary" prepend-icon="mdi-clipboard-list-outline" class="act3d act3d-blue" :class="{ quiet: view !== 'tests' }" @click="view = 'tests'">{{ t('allres.byTest') }}</v-btn>
+            <v-btn variant="flat" color="primary" prepend-icon="mdi-account-multiple-outline" class="act3d act3d-blue" :class="{ quiet: view !== 'people' }" @click="view = 'people'">{{ t('allres.byPerson') }}</v-btn>
             <v-btn variant="flat" color="primary" prepend-icon="mdi-table" class="act3d act3d-blue" :class="{ quiet: view !== 'matrix' }" @click="view = 'matrix'">{{ t('allres.matrix') }}</v-btn>
           </div>
           <v-chip-group v-if="view === 'tests'" v-model="sort" mandatory filter color="primary" class="sorts" :aria-label="t('results.sort')">
             <v-chip value="recent" size="x-small">{{ t('allres.sortRecent') }}</v-chip>
             <v-chip value="hard" size="x-small">{{ t('allres.sortHard') }}</v-chip>
             <v-chip value="taken" size="x-small">{{ t('allres.sortTaken') }}</v-chip>
+          </v-chip-group>
+          <v-chip-group v-else-if="view === 'people'" v-model="personSort" mandatory filter color="primary" class="sorts" :aria-label="t('results.sort')">
+            <v-chip value="average" size="x-small">{{ t('allres.sortAverage') }}</v-chip>
+            <v-chip value="attempts" size="x-small">{{ t('allres.sortAttempts') }}</v-chip>
+            <v-chip value="name" size="x-small">{{ t('allres.sortName') }}</v-chip>
           </v-chip-group>
         </div>
 
@@ -187,6 +203,44 @@ watch(
               <div class="mine">{{ r.attempts ? t('allres.finishedOf', { done: r.finished, n: r.attempts }) : '–' }}</div>
             </div>
           </div>
+        </template>
+
+        <!-- by person -->
+        <template v-else-if="view === 'people'">
+          <div class="sub s-people"><v-icon icon="mdi-account-multiple-outline" size="16" />{{ t('allres.hintPeople') }}</div>
+          <div class="paper-card list people">
+            <div class="hdr ppl">
+              <div>{{ t('allres.person') }}</div><div class="num">{{ t('allres.cTests') }}</div><div class="num">{{ t('allres.cAttempts') }}</div>
+              <div>{{ t('allres.cAverage') }}</div><div>{{ t('allres.cBest') }}</div><div>{{ t('allres.cLast') }}</div>
+            </div>
+            <div v-for="u in people" :key="u.userId" class="pplwrap">
+              <div class="tr ppl" role="button" tabindex="0" :aria-expanded="expandedPerson === u.userId" @click="togglePerson(u.userId)" @keydown.enter.self.prevent="togglePerson(u.userId)">
+                <div class="cell0">
+                  <div class="jp nm">{{ u.userId }}</div>
+                  <div class="mine">{{ t('allres.finishedOf', { done: u.finished, n: u.attempts }) }}</div>
+                </div>
+                <div class="num">{{ u.papers }}</div>
+                <div class="num">{{ u.attempts }}</div>
+                <div>
+                  <template v-if="u.average !== null">
+                    <b :class="tone(u.average)">{{ u.average }}%</b>
+                    <div class="meter"><i :class="tone(u.average)" :style="{ width: u.average + '%' }" /></div>
+                  </template>
+                  <span v-else class="mine">–</span>
+                </div>
+                <div class="mine">{{ u.best ? `${u.best.title} · ${u.best.correct}/${u.best.total} (${Math.round(u.best.percent)}%)` : '–' }}</div>
+                <div class="mine">{{ u.last ? when(u.last) : '–' }}</div>
+              </div>
+              <div v-if="expandedPerson === u.userId" class="ppl-detail">
+                <button v-for="a in u.items" :key="a.paperId + a.at" type="button" class="ppl-attempt" @click.stop="open(a.paperId)">
+                  <span class="jp ppl-at">{{ a.title }}</span>
+                  <span class="mine">{{ when(a.at) }} · {{ a.correct }}/{{ a.total }}<template v-if="a.status === 'open'"> · {{ t('allres.open') }}</template></span>
+                  <v-icon icon="mdi-chevron-right" size="16" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="note">{{ t('allres.peopleNote') }}</div>
         </template>
 
         <!-- matrix -->
@@ -313,6 +367,7 @@ watch(
   color: var(--sc);
 }
 .s-tests { --sc: #ef8a17; }
+.s-people { --sc: #8e4ec6; }
 .s-matrix { --sc: #1e88e5; }
 .list {
   padding: 4px 14px 10px;
@@ -358,6 +413,56 @@ watch(
 }
 .cell0 {
   min-width: 0;
+}
+/* by person: one row per person, opening into their attempts */
+.hdr.ppl,
+.tr.ppl {
+  grid-template-columns: minmax(0, 1.6fr) 56px 64px minmax(100px, 1.2fr) minmax(0, 1.8fr) 90px;
+}
+.pplwrap {
+  border-bottom: 1px solid var(--paper-edge);
+}
+.pplwrap:last-child {
+  border-bottom: 0;
+}
+.tr.ppl {
+  border-bottom: 0;
+}
+.ppl-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 8px;
+}
+.ppl-attempt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper-edge) 45%, transparent);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ppl-attempt .v-icon {
+  flex: 0 0 auto;
+  color: var(--forest);
+}
+.ppl-at {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ppl-attempt:hover {
+    background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, transparent);
+  }
 }
 .mine {
   font-size: 0.75rem;
@@ -469,6 +574,28 @@ b.low { color: #c9382f; }
   }
   .barbtn :deep(.v-btn__prepend) {
     margin-inline: 0;
+  }
+  /* a person: the name and the average, the attempts are a tap away */
+  .hdr.ppl,
+  .tr.ppl {
+    grid-template-columns: minmax(0, 1fr) 70px;
+  }
+  .hdr.ppl > :nth-child(2),
+  .hdr.ppl > :nth-child(3),
+  .hdr.ppl > :nth-child(5),
+  .hdr.ppl > :nth-child(6),
+  .tr.ppl > :nth-child(2),
+  .tr.ppl > :nth-child(3),
+  .tr.ppl > :nth-child(5),
+  .tr.ppl > :nth-child(6) {
+    display: none;
+  }
+  .hdr.ppl > :nth-child(4),
+  .tr.ppl > :nth-child(4) {
+    display: block;
+  }
+  .ppl-attempt {
+    font-size: 0.75rem;
   }
 }
 </style>

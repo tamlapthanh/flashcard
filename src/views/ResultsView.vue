@@ -5,7 +5,7 @@ import { api, me } from '../api';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
 import { paperSourceText } from '../lib/paperStart';
-import type { PaperInfo, PaperQuestionStat, PaperResult } from '../types';
+import type { PaperAttemptDetail, PaperInfo, PaperQuestionStat, PaperResult, TestAnswerDetail } from '../types';
 
 /*
  * Admin: how everybody did at one test (paper), on one page that scrolls down: the test itself, the figures of the whole test, how each person
@@ -103,6 +103,32 @@ function toggle(userId: string): void {
   expanded.value = next;
 }
 
+/* one attempt in full: every question that person met, and the words they missed (the score alone says nothing about which ones) */
+const detail = ref<PaperAttemptDetail | null>(null);
+const detailOpen = ref(false);
+const detailLoading = ref(false);
+const detailFailed = ref(false);
+async function openAttempt(a: PaperResult): Promise<void> {
+  detail.value = { attempt: a, answers: [] };
+  detailOpen.value = true;
+  detailLoading.value = true;
+  detailFailed.value = false;
+  try {
+    detail.value = await api.paperAttempt(paperId.value, a.sessionId);
+  } catch {
+    detailFailed.value = true;
+  } finally {
+    detailLoading.value = false;
+  }
+}
+/* what was picked, shown the way that question asks it (a meaning question shows the meaning, a listening one the word) */
+const pickedText = (a: TestAnswerDetail): string => {
+  if (!a.picked) return t('test.noAnswer');
+  if (a.kind === 'listen') return a.picked.headword;
+  if (a.kind === 'reading') return a.picked.reading ?? a.picked.headword;
+  return a.picked.meaning.split('\n')[0] ?? '';
+};
+
 /* ---- questions ---- */
 type QSort = 'hard' | 'order';
 const qsort = ref<QSort>('hard');
@@ -117,6 +143,8 @@ const questions = computed(() => {
   return list.sort((a, b) => (a.rate ?? 2) - (b.rate ?? 2) || b.answered - a.answered || a.n - b.n);
 });
 const kindIcon = (kind: string): string => (kind === 'listen' ? 'mdi-volume-high' : kind === 'reading' ? 'mdi-syllabary-hiragana' : 'mdi-translate');
+/* the row is tinted by how often the question was answered right: green when it goes well, red when it does not (nobody answered: plain) */
+const rowTone = (rate: number | null): string => (rate === null ? '' : 'q-' + tone(Math.round(rate * 100)));
 
 /* who is an admin is known only once the server has answered: load when it says so */
 watch(
@@ -229,11 +257,12 @@ watch(
                     {{ expanded.has(u.userId) ? t('results.hide') : t('results.userAttempts', { n: u.attempts.length }) }}
                   </button>
                   <div v-if="expanded.has(u.userId)" class="attempts">
-                    <div v-for="a in u.attempts" :key="a.sessionId" class="attempt">
+                    <button v-for="a in u.attempts" :key="a.sessionId" type="button" class="attempt" :aria-label="t('results.wrongWords')" :data-tip="t('results.wrongWords')" @click="openAttempt(a)">
                       <span class="text-caption mine">{{ when(a.at) }}</span>
                       <span v-if="a.status === 'open'" class="openline">{{ a.answered }}/{{ a.total }} · {{ t('papers.notDone') }}</span>
                       <span v-else class="scoreline" :class="tone(pct(a.correct))">{{ a.correct }}/{{ a.answered }}</span>
-                    </div>
+                      <v-icon icon="mdi-chevron-right" size="16" class="attemptmore" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -250,8 +279,8 @@ watch(
               <v-chip value="order" size="x-small">{{ t('manage.sortOrder') }}</v-chip>
             </v-chip-group>
           </div>
-          <div v-if="showQuestions" class="qlist paper-card">
-            <div v-for="q in questions" :key="q.n" class="qrow">
+          <div v-if="showQuestions" class="qlist">
+            <div v-for="q in questions" :key="q.n" class="qrow" :class="rowTone(q.rate)">
               <span class="qn">{{ q.n + 1 }}</span>
               <v-icon :icon="kindIcon(q.kind)" size="16" class="qicon" />
               <div class="qword">
@@ -271,6 +300,39 @@ watch(
       </template>
     </template>
   </v-container>
+
+  <!-- one attempt in full: every question that person met, the words missed and what they picked -->
+  <v-bottom-sheet v-model="detailOpen" max-width="95%">
+    <v-card class="sheet" rounded="t-xl">
+      <div class="grip" />
+      <div class="sbody pa-4 pt-1">
+        <div v-if="detail" class="shead">
+          <div class="suser">{{ detail.attempt.userId }}</div>
+          <div class="text-caption mine">
+            {{ when(detail.attempt.at) }} · {{ t('test.score', { correct: detail.attempt.correct, total: detail.attempt.answered }) }}<span v-if="detail.attempt.answered < detail.attempt.total"> · {{ t('test.notDone', { n: detail.attempt.total - detail.attempt.answered }) }}</span>
+          </div>
+        </div>
+        <v-progress-linear v-if="detailLoading" indeterminate color="primary" class="my-2" />
+        <v-alert v-if="detailFailed" type="error" variant="tonal" density="compact" class="my-2">{{ t('results.detailError') }}</v-alert>
+        <div class="slist">
+          <div class="answers">
+            <div v-for="a in detail?.answers ?? []" :key="a.n" class="arow" :class="{ ok: a.correct, todo: !a.answered, bad: a.answered && !a.correct }">
+              <v-icon :icon="!a.answered ? 'mdi-minus-circle-outline' : a.correct ? 'mdi-check-circle' : 'mdi-close-circle'" size="18" class="aicon" />
+              <div class="abody">
+                <div class="jp aword">{{ a.word?.headword ?? t('test.removed') }}<span v-if="a.word?.reading" class="areading">{{ a.word.reading }}</span></div>
+                <div v-if="a.word" class="ameaning">{{ a.word.meaning }}</div>
+                <div v-if="a.answered && !a.correct" class="text-caption mine">{{ t('results.picked', { word: pickedText(a) }) }}</div>
+              </div>
+              <v-chip size="x-small" variant="tonal" :color="a.kind === 'listen' ? 'warning' : a.kind === 'reading' ? 'secondary' : 'info'" class="kind">{{ a.kind === 'listen' ? t('test.shortListen') : a.kind === 'reading' ? t('test.shortReading') : t('test.shortMeaning') }}</v-chip>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <v-btn class="abtn" variant="tonal" color="info" prepend-icon="mdi-close" :aria-label="t('test.close')" :data-tip="t('test.close')" @click="detailOpen = false"><span class="lbl">{{ t('test.close') }}</span></v-btn>
+        </div>
+      </div>
+    </v-card>
+  </v-bottom-sheet>
 </template>
 
 <style>
@@ -472,8 +534,24 @@ watch(
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  width: 100%;
   padding: 5px 0;
+  border: 0;
   border-bottom: 1px solid var(--paper-edge);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .attempt:hover {
+    background: color-mix(in srgb, rgb(var(--v-theme-primary)) 7%, transparent);
+  }
+}
+.attemptmore {
+  flex: 0 0 auto;
+  color: rgb(var(--v-theme-info));
 }
 .attempt:last-child {
   border-bottom: 0;
@@ -481,9 +559,12 @@ watch(
 
 /* the questions */
 .qlist {
-  display: flex;
-  flex-direction: column;
-  padding: 4px 14px 10px;
+  /* one box per word, as many columns as fit (one on a phone), like the cards of the people above */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  align-content: start;
+  gap: 8px;
+  padding-bottom: 4px;
   /* the list scrolls inside */
   flex: 1 1 0; /* the free space of the screen below the other parts */
   min-height: 160px; /* a screen too short for that: the page scrolls instead */
@@ -493,8 +574,20 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--paper-edge);
+  padding: 8px 12px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 12px;
+  background: var(--paper);
+}
+/* the same three tones as the percentage on the right, as a soft wash over the box: right at a glance, wrong at a glance */
+.qrow.q-good {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 10%, var(--paper));
+}
+.qrow.q-mid {
+  background: color-mix(in srgb, #ef8a17 13%, var(--paper));
+}
+.qrow.q-low {
+  background: color-mix(in srgb, #d14b3a 12%, var(--paper));
 }
 .qn {
   flex: 0 0 22px;
@@ -532,6 +625,110 @@ watch(
 .qrate.good { color: rgb(var(--v-theme-primary)); }
 .qrate.mid { color: #b8600f; }
 .qrate.low { color: #d14b3a; }
+
+/* the sheet with one attempt in full (the same shape as the sheet of the user's own history) */
+.sheet {
+  background: var(--paper);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.slist {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.grip {
+  width: 34px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--paper-edge);
+  margin: 8px auto 4px;
+}
+.shead {
+  margin-bottom: 6px;
+}
+.suser {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* one box per word, as many columns as fit (one on a phone), like the question list */
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-content: start;
+  gap: 6px;
+}
+.arow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.aicon {
+  margin-top: 2px;
+  color: #d9534f;
+}
+.arow.ok {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 8%, var(--paper));
+}
+.arow.ok .aicon {
+  color: rgb(var(--v-theme-primary));
+}
+.arow.todo {
+  background: color-mix(in srgb, var(--paper-edge) 45%, var(--paper));
+}
+.arow.todo .aicon {
+  color: #8a8a8a;
+}
+/* a missed word stands out at a glance, like the tint of the question list */
+.arow.bad {
+  background: color-mix(in srgb, #d14b3a 12%, var(--paper));
+}
+.abody {
+  flex: 1;
+  min-width: 0;
+}
+.aword {
+  font-weight: 700;
+  color: var(--headword);
+}
+.areading {
+  margin-left: 0.6em;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--forest);
+}
+.ameaning {
+  white-space: pre-line;
+}
+.kind {
+  flex: 0 0 auto;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-top: 12px;
+}
+.v-theme--dark .sheet .mine,
+.v-theme--dark .sheet .areading {
+  color: var(--leaf);
+}
 
 /* a phone: the bar holds only icons, so the buttons and the title fit */
 @media (max-width: 560px) {

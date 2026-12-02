@@ -216,6 +216,12 @@ export interface PaperResult {
   correct: number;
 }
 
+/** One attempt opened in full by the admin: every question with the word and what that person picked. */
+export interface PaperAttemptDetail {
+  attempt: PaperResult;
+  answers: TestAnswerDetail[];
+}
+
 /** How one question of a paper went over every attempt of every user (answered includes skipped). */
 export interface PaperQuestionStat {
   n: number;
@@ -252,4 +258,13 @@ export interface TestAnswerDetail {
   correct: boolean;
   word: TestWord | null; // null: the word was removed from the dictionary since
   picked: TestWord | null; // null on an answered question: skipped
+}
+
+/** How one word went in the user's finished tests (answered includes skipped; taken includes questions left undone). */
+export interface WordTestStat {
+  wordId: string;
+  taken: number;
+  answered: number;
+  correct: number;
+  skipped: number;
 }
