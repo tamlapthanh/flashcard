@@ -246,7 +246,7 @@ function toggleHint(): void {
 .kmean {
   font-size: var(--s-kMeaning, 14px);
   font-style: var(--i-kMeaning, normal);
-  color: var(--c-kMeaning, inherit);
+  color: var(--c-kMeaning, var(--jp));
 }
 .kline1 {
   display: flex;
@@ -274,7 +274,7 @@ function toggleHint(): void {
 .meta {
   font-size: var(--s-kMeta, 12px);
   font-style: var(--i-kMeta, normal);
-  color: var(--c-kMeta, inherit);
+  color: var(--c-kMeta, var(--jp));
   opacity: 0.7;
 }
 .body {
@@ -441,13 +441,13 @@ function toggleHint(): void {
 .ct {
   font-size: var(--s-kCompText, 14px);
   font-style: var(--i-kCompText, normal);
-  color: var(--c-kCompText, inherit);
+  color: var(--c-kCompText, var(--jp));
 }
 .kmn {
   font-size: var(--s-kMnemonic, 14px);
   font-style: var(--i-kMnemonic, normal);
   line-height: 1.4;
-  color: var(--c-kMnemonic, inherit);
+  color: var(--c-kMnemonic, var(--jp));
 }
 .notes {
   margin-top: 6px;
@@ -556,7 +556,7 @@ function toggleHint(): void {
   grid-column: 4;
   font-size: var(--s-kPartMeaning, 13.12px);
   font-style: var(--i-kPartMeaning, normal);
-  color: var(--c-kPartMeaning, inherit);
+  color: var(--c-kPartMeaning, var(--jp));
   line-height: 1.3;
 }
 .result {
@@ -564,6 +564,6 @@ function toggleHint(): void {
   font-weight: 700;
   font-size: var(--s-kResult, 16px);
   font-style: var(--i-kResult, normal);
-  color: var(--c-kResult, inherit);
+  color: var(--c-kResult, var(--jp));
 }
 </style>

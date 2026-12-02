@@ -39,7 +39,8 @@ test.describe('settings sync in the app', () => {
   test('after login the settings saved on the server are pulled and kept on this device', async ({ page, request }) => {
     await apiPutSettings(request, 'bob', { dark: true, language: 'vi', cardText: { word: { size: 77, color: '' } } });
     await openSignedIn(page, request, 'bob');
-    await expect.poll(async () => (await stored(page)).dark, { timeout: 10_000 }).toBe(true);
+    // the old `dark` copy on the server is read as the new theme
+    await expect.poll(async () => (await stored(page)).theme, { timeout: 10_000 }).toBe('dark');
     const local = await stored(page);
     expect(local.language).toBe('vi');
     expect(local.cardText.word.size).toBe(77);
@@ -56,15 +57,15 @@ test.describe('settings sync in the app', () => {
       await page.waitForTimeout(300); // the pulled settings are applied right after the response
       await page.goto('/#/settings');
       await page.locator('.sechead').filter({ hasText: 'Display' }).click();
-      // the switches of this list have no accessible name of their own: find the one in the row that names it
-      const dark = () => page.getByRole('listitem').filter({ hasText: 'Dark mode' }).getByRole('checkbox');
-      // a click that lands while the section is still opening can be lost: click again until the switch really is on
+      // the theme is one of three buttons now: Light, Dark, Soft Mint
+      const themeButton = (name: string) => page.getByRole('button', { name, exact: true });
+      // a click that lands while the section is still opening can be lost: click again until the local copy says dark
       await expect(async () => {
-        if (!(await dark().isChecked())) await dark().click({ force: true });
-        await expect(dark()).toBeChecked({ timeout: 1000 });
+        await themeButton('Dark').click({ force: true });
+        await expect.poll(async () => (await stored(page, 'alice')).theme).toBe('dark');
       }).toPass({ timeout: 15_000 });
-      await expect.poll(async () => (await apiSettings(request, 'alice')).settings?.dark, { timeout: 10_000 }).toBe(true);
-      expect((await stored(page, 'alice')).dark).toBe(true);
+      await expect.poll(async () => (await apiSettings(request, 'alice')).settings?.theme, { timeout: 10_000 }).toBe('dark');
+      expect((await stored(page, 'alice')).theme).toBe('dark');
 
       // the next person on this browser gets their own copy (the server has none for bob), not alice's
       await page.getByRole('button', { name: 'Open the menu' }).click();
@@ -80,8 +81,7 @@ test.describe('settings sync in the app', () => {
 
       await page.goto('/#/settings');
       await page.locator('.sechead').filter({ hasText: 'Display' }).click();
-      await expect(page.getByRole('listitem').filter({ hasText: 'Dark mode' }).getByRole('checkbox')).not.toBeChecked();
-      expect((await stored(page, 'bob')).dark).toBe(false);
+      expect((await stored(page, 'bob')).theme).toBe('light'); // bob starts from the default theme, not alice's dark one
     } finally {
       await resetSettings(request, 'alice');
       await resetSettings(request, 'bob');

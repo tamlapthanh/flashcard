@@ -36,17 +36,52 @@ const vuetify = createVuetify({
       dark: {
         dark: true,
         colors: {
-          background: '#0E2312',
-          surface: '#17361C',
-          'surface-variant': '#245029',
-          primary: '#7ED957',
-          secondary: '#2E6B34',
-          success: '#7ED957',
+          // Midnight Teal: a dark teal page, content cards a step lighter, the kanji panel lighter still; mint accents.
+          background: '#101F20',
+          surface: '#172D2D',
+          'surface-variant': '#1C3532',
+          primary: '#79C99E',
+          secondary: '#1C3532',
+          success: '#79C99E',
           warning: '#FFC247',
           error: '#FF7A66',
           info: '#6CC3EE',
           teal: '#55D6C6',
           pink: '#F58FB7'
+        }
+      },
+      // A second light theme: the Soft Mint palette (the same layout, softer greens).
+      'soft-mint': {
+        dark: false,
+        colors: {
+          background: '#F2F8F2',
+          surface: '#FFFFFF',
+          'surface-variant': '#E5F1E7',
+          primary: '#397D58',
+          secondary: '#568D6A',
+          success: '#397D58',
+          warning: '#F5A623',
+          error: '#E5533D',
+          info: '#3DA5D9',
+          teal: '#2BB3A3',
+          pink: '#E56B9B'
+        }
+      },
+      // A third light theme: Ocean Blue (blue page, white cards, blue accents, the kanji still coral).
+      'ocean-blue': {
+        dark: false,
+        colors: {
+          background: '#F2F7FC',
+          surface: '#FFFFFF',
+          'surface-variant': '#E2EDF9',
+          primary: '#285B91',
+          secondary: '#527FAE',
+          success: '#3E9F2F',
+          warning: '#F5A623',
+          error: '#E5533D',
+          info: '#3DA5D9',
+          teal: '#168FAE',
+          pink: '#E56B9B'
         }
       }
     }

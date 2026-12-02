@@ -274,7 +274,21 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   background: #fff !important;
 }
 .v-theme--dark:has(.settings-page) .v-app-bar.v-toolbar {
-  background: #123619 !important;
+  background: #101f20 !important;
+}
+/* Soft Mint: the page and the bar are the mint page colour, not the plain white of the original light theme. */
+.v-application.v-theme--soft-mint:has(.settings-page) {
+  background: #f2f8f2 !important;
+}
+.v-application.v-theme--soft-mint:has(.settings-page) .v-app-bar.v-toolbar {
+  background: #f2f8f2 !important;
+}
+/* Ocean Blue: the page gradient of the theme, its top colour behind the fixed bar. */
+.v-application.v-theme--ocean-blue:has(.settings-page) {
+  background: var(--page) !important;
+}
+.v-application.v-theme--ocean-blue:has(.settings-page) .v-app-bar.v-toolbar {
+  background: #eaf3fc !important;
 }
 </style>
 
@@ -381,6 +395,10 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   .sechead:hover {
     border-color: var(--leaf);
   }
+}
+.v-theme--soft-mint .sechead,
+.v-theme--ocean-blue .sechead {
+  color: var(--jp); /* these lighter themes use their own text colour, not the warm brown of the original light theme */
 }
 .v-theme--dark .sechead {
   color: #eef8e4; /* the top bar's colour in dark mode */
@@ -653,12 +671,24 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .samplesrow .secs {
   margin-right: auto;
 }
+/* the four themes: a 2 x 2 grid, so every name fits on a phone */
+.themegrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+.themebtn {
+  height: 36px !important;
+  text-transform: none;
+  justify-content: flex-start;
+}
 </style>
 
 <template>
   <TopBar :title="t('set.title')" back />
 
-  <v-container fluid class="settings-page px-3 pt-1" :class="{ warm: !settings.dark }">
+  <v-container fluid class="settings-page px-3 pt-1" :class="{ warm: settings.theme === 'light' }">
     <button type="button" class="sechead" :data-tip="t('tip.section')" :aria-expanded="open.size" @click="open.size = !open.size">
       <span class="glyph">字</span><span class="name">{{ t('set.fontSize') }}</span><span class="sum" />
       <v-icon :icon="open.size ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
@@ -740,10 +770,15 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         <template #append><v-switch v-model="settings.testInstantCheck" color="primary" hide-details density="compact" /></template>
       </v-list-item>
       <v-divider />
-      <v-list-item :title="t('set.dark')">
-        <template #prepend><v-avatar color="secondary" variant="tonal" size="38"><v-icon icon="mdi-weather-night" /></v-avatar></template>
-        <template #append><v-switch v-model="settings.dark" color="primary" hide-details density="compact" /></template>
+      <v-list-item :title="t('set.theme')" :subtitle="t('set.themeSub')" class="wrapsub">
+        <template #prepend><v-avatar color="secondary" variant="tonal" size="38"><v-icon icon="mdi-palette-outline" /></v-avatar></template>
       </v-list-item>
+      <div class="themegrid">
+        <v-btn class="themebtn" :variant="settings.theme === 'light' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-white-balance-sunny" :aria-pressed="settings.theme === 'light'" @click="settings.theme = 'light'">{{ t('set.themeLight') }}</v-btn>
+        <v-btn class="themebtn" :variant="settings.theme === 'dark' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-weather-night" :aria-pressed="settings.theme === 'dark'" @click="settings.theme = 'dark'">{{ t('set.themeDark') }}</v-btn>
+        <v-btn class="themebtn" :variant="settings.theme === 'soft-mint' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-leaf" :aria-pressed="settings.theme === 'soft-mint'" @click="settings.theme = 'soft-mint'">{{ t('set.themeMint') }}</v-btn>
+        <v-btn class="themebtn" :variant="settings.theme === 'ocean-blue' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-waves" :aria-pressed="settings.theme === 'ocean-blue'" @click="settings.theme = 'ocean-blue'">{{ t('set.themeOcean') }}</v-btn>
+      </div>
       <v-divider />
       <!-- the app language: icon and "Language" on the left, the two flags at the right end (web and phone alike) -->
       <v-divider class="webonly" />
@@ -818,17 +853,17 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
       <v-list-item :title="t('set.strictness')" :subtitle="t('set.strictnessSub')" class="wrapsub" />
       <div class="px-4 pb-3">
         <v-btn-toggle v-model="settings.strokeStrictness" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100" data-testid="stroke-strictness">
-          <v-btn value="strict" size="small" class="flex-grow-1">{{ t('set.strict') }}</v-btn>
-          <v-btn value="normal" size="small" class="flex-grow-1">{{ t('set.normal') }}</v-btn>
-          <v-btn value="loose" size="small" class="flex-grow-1">{{ t('set.loose') }}</v-btn>
+          <v-btn value="strict" size="small" class="flex-grow-1" prepend-icon="mdi-shield-check-outline">{{ t('set.strict') }}</v-btn>
+          <v-btn value="normal" size="small" class="flex-grow-1" prepend-icon="mdi-shield-half-full">{{ t('set.normal') }}</v-btn>
+          <v-btn value="loose" size="small" class="flex-grow-1" prepend-icon="mdi-shield-outline">{{ t('set.loose') }}</v-btn>
         </v-btn-toggle>
       </div>
       <v-divider />
       <v-list-item :title="t('set.samples')" :subtitle="t('set.samplesSub')" class="wrapsub" />
       <div class="samplesrow px-4 pb-3">
         <span class="secs" data-testid="stroke-samples">{{ t('set.samplesN', { n: sampleStats.count }) }}</span>
-        <v-btn variant="tonal" size="small" :disabled="!sampleStats.count" @click="copySamples">{{ copied ? t('set.copied') : t('set.copy') }}</v-btn>
-        <v-btn variant="tonal" size="small" color="error" :disabled="!sampleStats.count" @click="clearSamples">{{ t('set.clear') }}</v-btn>
+        <v-btn variant="tonal" size="small" prepend-icon="mdi-content-copy" :disabled="!sampleStats.count" @click="copySamples">{{ copied ? t('set.copied') : t('set.copy') }}</v-btn>
+        <v-btn variant="tonal" size="small" color="error" prepend-icon="mdi-delete-outline" :disabled="!sampleStats.count" @click="clearSamples">{{ t('set.clear') }}</v-btn>
       </div>
     </v-list>
     </v-expand-transition>
@@ -888,7 +923,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
             <div v-if="voiceOptionsState === 'loading'" class="hint">{{ t('set.voiceOptionsLoading') }}</div>
             <div v-else-if="voiceOptionsState === 'error'" class="hint">
               {{ t('set.voiceOptionsError') }}
-              <v-btn variant="tonal" size="small" class="ml-2" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
+              <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
             </div>
             <template v-else-if="voiceForm && voiceOptions">
               <v-select v-model="voiceForm.elevenlabs.voice" :items="voiceOptions.elevenlabs.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="mb-2" data-testid="voice-elevenlabs" />
@@ -899,8 +934,8 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
                 <span class="speedval">{{ voiceForm.elevenlabs.speed.toFixed(2) }}</span>
               </div>
               <div class="d-flex ga-2 mt-2">
-                <v-btn size="small" color="primary" variant="flat" :disabled="!elevenDirty" :loading="voiceSaving.elevenlabs" @click="saveVoice('elevenlabs')">{{ voiceSaved.elevenlabs ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
-                <v-btn size="small" variant="tonal" color="primary" :loading="previewing.elevenlabs" @click="previewVoice('elevenlabs')">{{ t('set.voiceListen') }}</v-btn>
+                <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :disabled="!elevenDirty" :loading="voiceSaving.elevenlabs" @click="saveVoice('elevenlabs')">{{ voiceSaved.elevenlabs ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
+                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-play" :loading="previewing.elevenlabs" @click="previewVoice('elevenlabs')">{{ t('set.voiceListen') }}</v-btn>
               </div>
               <div v-if="voiceFormError === 'elevenlabs'" class="hint mt-2">{{ voiceFormErrorText }}</div>
               <div class="hint mt-2">{{ t('set.voicePreviewNote') }}</div>
@@ -949,13 +984,13 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
             <div v-if="voiceOptionsState === 'loading'" class="hint">{{ t('set.voiceOptionsLoading') }}</div>
             <div v-else-if="voiceOptionsState === 'error'" class="hint">
               {{ t('set.voiceOptionsError') }}
-              <v-btn variant="tonal" size="small" class="ml-2" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
+              <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
             </div>
             <template v-else-if="voiceForm && voiceOptions">
               <v-select v-model="voiceForm.google.voice" :items="voiceOptions.google.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details data-testid="voice-google" />
               <div class="d-flex ga-2 mt-2">
-                <v-btn size="small" color="primary" variant="flat" :disabled="!googleDirty" :loading="voiceSaving.google" @click="saveVoice('google')">{{ voiceSaved.google ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
-                <v-btn size="small" variant="tonal" color="primary" :loading="previewing.google" @click="previewVoice('google')">{{ t('set.voiceListen') }}</v-btn>
+                <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :disabled="!googleDirty" :loading="voiceSaving.google" @click="saveVoice('google')">{{ voiceSaved.google ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
+                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-play" :loading="previewing.google" @click="previewVoice('google')">{{ t('set.voiceListen') }}</v-btn>
               </div>
               <div v-if="voiceFormError === 'google'" class="hint mt-2">{{ voiceFormErrorText }}</div>
               <div class="hint mt-2">{{ t('set.voicePreviewNote') }}</div>

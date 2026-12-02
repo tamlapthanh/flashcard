@@ -12,7 +12,7 @@ const emit = defineEmits<{ pick: [k: string] }>();
 const styles = inject(CARD_DRAFT, () => settings.cardText, true);
 const def = computed(() => CARD_TEXTS.find((d) => d.key === props.k)!);
 const style = computed(() => styles[props.k]!);
-const color = computed(() => style.value.color || (settings.dark ? def.value.dark : def.value.light));
+const color = computed(() => style.value.color || (settings.theme === 'dark' ? def.value.dark : def.value.light));
 const on = computed(() => props.sel === props.k);
 
 /* The bar opens under the text; a text near the bottom of the window (full screen: the counter) gets it above instead, so it is never cut off. */

@@ -9,7 +9,7 @@ related words; the Details also show how often the word was tested and how often
 swipe or arrows to change word; speech) -> "Deck finished"; Tests (`/tests`: tests in
 progress, tests assigned by an admin, finished tests; an admin also gets `/tests/new` and the results screens, with
 by test / by person / matrix views); settings
-(card text sizes and colours, show reading / meaning / Hán Việt, dark mode, language; the admin picks the voice:
+(card text sizes and colours, show reading / meaning / Hán Việt, four themes — Light, Dark (Midnight Teal), Soft Mint, Ocean Blue — language; the admin picks the voice:
 ElevenLabs, Google or the phone's own).
 
 Deck screen (`DeckView.vue`): a tap anywhere on a dictionary's card studies it at once, with the status filter on top (New + Learning by default) and

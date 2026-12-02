@@ -18,19 +18,19 @@ export interface CardTextDef {
 }
 
 const TEXT_L = '#212121';
-const TEXT_D = '#ffffff';
+const TEXT_D = '#e5f2ec';
 const HEAD_L = '#c42b1c';
 const HEAD_D = '#ff8a80';
 const RD_L = '#2b7bb9';
 const RD_D = '#6cc3ee';
 const HV_L = '#2e8b57';
-const HV_D = '#6fe0a6';
+const HV_D = '#a1ddb5';
 const JP_L = '#1c2e1d';
-const JP_D = '#eef8e4';
+const JP_D = '#e5f2ec';
 const LEAF_L = '#4e8f2f';
-const LEAF_D = '#8fd35f';
+const LEAF_D = '#a1ddb5';
 const FOREST_L = '#1f4d24';
-const FOREST_D = '#2e6b34';
+const FOREST_D = '#79c99e';
 
 export const CARD_TEXTS: CardTextDef[] = [
   { key: 'word', group: 'front', en: 'Main kanji', vi: 'Kanji chính', size: 57.6, light: HEAD_L, dark: HEAD_D, frontScaled: true },

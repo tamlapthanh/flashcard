@@ -115,7 +115,16 @@ watch(open, (isOpen) => isOpen && opened.value++, { immediate: true });
   overflow-y: auto;
 }
 .v-theme--dark .sheet {
-  background: var(--paper);
+  background: #1c3532; /* the kanji panel: a step lighter than the content cards */
+  border: 1px solid #2a4a44;
+}
+.v-theme--soft-mint .sheet {
+  background: #eaf4e9; /* the mint paper of the mockup */
+  border: 1px solid #d1e3d4;
+}
+.v-theme--ocean-blue .sheet {
+  background: #eaf2fa;
+  border: 1px solid #d5e2f0;
 }
 .multi {
   display: grid;

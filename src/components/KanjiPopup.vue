@@ -60,6 +60,15 @@ watch(
   background: #fff; /* the same white as the kanji sheet; dark mode keeps the paper colour, below */
 }
 .v-theme--dark .kp {
-  background: var(--paper);
+  background: #1c3532; /* the same kanji panel as the sheet */
+  border: 1px solid #2a4a44;
+}
+.v-theme--soft-mint .kp {
+  background: #eaf4e9;
+  border: 1px solid #d1e3d4;
+}
+.v-theme--ocean-blue .kp {
+  background: #eaf2fa;
+  border: 1px solid #d5e2f0;
 }
 </style>

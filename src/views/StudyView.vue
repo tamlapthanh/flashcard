@@ -1003,7 +1003,39 @@ onUnmounted(() => {
   background: #b8dca0; /* the colour of a tab that is not open (the safe-area strip below them too) */
 }
 .v-theme--dark .tabbar {
-  background: #123619;
+  background: #101f20; /* the page colour: the tab bar is a band of the page in this theme */
+}
+/* Soft Mint: the soft green band, the open tab white with the mint green frame. */
+.v-theme--soft-mint .tabbar,
+.v-theme--soft-mint .tab {
+  background: #e5f1e7;
+}
+.v-theme--soft-mint .tab {
+  color: #64796c;
+}
+.v-theme--soft-mint .tab .v-icon {
+  color: #568d6a;
+}
+.v-theme--soft-mint .tab.on {
+  background: #fff;
+  color: #397d58;
+  border-color: #397d58;
+}
+/* Ocean Blue: the same band and frame, in blue. */
+.v-theme--ocean-blue .tabbar,
+.v-theme--ocean-blue .tab {
+  background: #e2edf9;
+}
+.v-theme--ocean-blue .tab {
+  color: #5d718a;
+}
+.v-theme--ocean-blue .tab .v-icon {
+  color: #527fae;
+}
+.v-theme--ocean-blue .tab.on {
+  background: #fff;
+  color: #285b91;
+  border-color: #285b91;
 }
 .tab {
   flex: 1 1 0;
@@ -1204,6 +1236,9 @@ onUnmounted(() => {
 /* each button of the top bar has its own colour (--bc fill, --bd edge, --bh when the mouse is over): Again orange, Learned green, Skip blue, Words purple */
 .act-again { --bc: #2f80d1; --bd: #1f5a99; --bh: #5aa0e6; }
 .act-learned { --bc: #5db82f; --bd: #3f8a1f; --bh: #9be35f; }
+.v-theme--dark .act-learned { --bc: #79c99e; --bd: #4f9a73; --bh: #9fe0bf; }
+.v-theme--soft-mint .act-learned { --bc: #397d58; --bd: #286344; --bh: #4e9a70; }
+.v-theme--ocean-blue .act-learned { --bc: #285b91; --bd: #1f4b7a; --bh: #3a6fa8; }
 .act-skip { --bc: #ef8a17; --bd: #b8600f; --bh: #f7a94d; }
 .act-test { --bc: #1e88e5; --bd: #1565a8; --bh: #4aa3f0; } /* same blue as the Test button of the deck list */
 .act-list { --bc: #8e4ec6; --bd: #6a3499; --bh: #aa75d8; }

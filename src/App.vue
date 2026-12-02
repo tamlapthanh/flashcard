@@ -10,11 +10,7 @@ import { settings } from './settings';
 import { menuOpen } from './store';
 
 const theme = useTheme();
-watch(
-  () => settings.dark,
-  (dark) => (theme.global.name.value = dark ? 'dark' : 'light'),
-  { immediate: true }
-);
+watch(() => settings.theme, (name) => (theme.global.name.value = name), { immediate: true });
 
 const route = useRoute();
 const router = useRouter();
@@ -102,6 +98,9 @@ onUnmounted(() => {
 .drawer-head {
   background: var(--forest);
   color: #fff;
+}
+.v-theme--dark .drawer-head {
+  background: #1c3532; /* a dark teal panel: --forest is a text colour (mint) in this theme */
 }
 .brand {
   font-family: var(--font-jp);

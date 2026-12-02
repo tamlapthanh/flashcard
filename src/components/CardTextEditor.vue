@@ -95,10 +95,10 @@ function resetAll(): void {
     <div class="chips" @click.stop>
       <button type="button" class="chip" :class="{ on: back }" :disabled="kanji || quiz" @click="back = !back; sel = null"><v-icon icon="mdi-rotate-3d-variant" size="16" /> {{ back ? vi('Mặt sau', 'Back') : vi('Mặt trước', 'Front') }}</button>
       <!-- furigana shows on the back too; on the front only in the Japanese -> Vietnamese direction -->
-      <button type="button" class="chip" :class="{ on: ruby }" :disabled="kanji || quiz || (!back && reverse)" @click="ruby = !ruby; sel = null">{{ vi('Furigana', 'Furigana') }}</button>
-      <button type="button" class="chip" :class="{ on: reverse }" :disabled="back || kanji || quiz" @click="reverse = !reverse; answered = false; sel = null">{{ vi('Việt → Nhật', 'Vietnamese → Japanese') }}</button>
+      <button type="button" class="chip" :class="{ on: ruby }" :disabled="kanji || quiz || (!back && reverse)" @click="ruby = !ruby; sel = null"><v-icon icon="mdi-syllabary-hiragana" size="16" /> {{ vi('Furigana', 'Furigana') }}</button>
+      <button type="button" class="chip" :class="{ on: reverse }" :disabled="back || kanji || quiz" @click="reverse = !reverse; answered = false; sel = null"><v-icon icon="mdi-swap-horizontal" size="16" /> {{ vi('Việt → Nhật', 'Vietnamese → Japanese') }}</button>
       <!-- Vietnamese -> Japanese: the question first, the answer (Japanese word) once the card is turned -->
-      <button v-if="reverse && !back" type="button" class="chip" :class="{ on: answered }" @click="answered = !answered; sel = null">{{ answered ? vi('Đáp án', 'Answer') : vi('Câu hỏi', 'Question') }}</button>
+      <button v-if="reverse && !back" type="button" class="chip" :class="{ on: answered }" @click="answered = !answered; sel = null"><v-icon :icon="answered ? 'mdi-eye-outline' : 'mdi-help-circle-outline'" size="16" /> {{ answered ? vi('Đáp án', 'Answer') : vi('Câu hỏi', 'Question') }}</button>
       <!-- the Kanji sheet: kanji, readings, Memory hint, Compounds -->
       <button type="button" class="chip" :class="{ on: kanji }" @click="kanji = !kanji; quiz = false; sel = null"><span class="jp">漢</span> {{ vi('Bảng Kanji', 'Kanji sheet') }}</button>
       <!-- Question Style: a question of the test, its answers and the feedback after answering -->

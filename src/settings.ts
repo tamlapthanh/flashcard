@@ -3,11 +3,13 @@ import { auth } from './auth';
 import { defaultCardStyles, loadCardStyles, type CardTextStyles } from './cardText';
 
 export type Language = 'en' | 'vi';
+/** The four looks of the app: the original light theme, Midnight Teal (dark), Soft Mint and Ocean Blue (two more light themes). */
+export type Theme = 'light' | 'dark' | 'soft-mint' | 'ocean-blue';
 
 export interface Settings {
   cardText: CardTextStyles; // size (px) and colour of every text on the card (see cardText.ts); an old fontScale is migrated once
   showReading: boolean; // show the reading on the front by default
-  dark: boolean;
+  theme: Theme; // Vuetify theme name; an old `dark` boolean is read once as light/dark
   language: Language; // language of the app's own text (card data stays as written in LCT)
   showMeaning: boolean; // show the Vietnamese meaning on the answer side (Japanese -> Vietnamese mode)
   showHanViet: boolean; // show the Sino-Vietnamese (Hán Việt) reading
@@ -41,17 +43,25 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   const vietnamese = typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('vi');
-  return { cardText: defaultCardStyles(), showReading: false, dark: false, language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
+  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: vietnamese ? 'vi' : 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
 export function normalizeSettings(input: unknown, tooltips = true, strictness: Settings['strokeStrictness'] = 'normal', skipCache = false): Settings {
   const base = defaults();
-  const raw = (input && typeof input === 'object' ? input : {}) as Partial<Settings> & { fontScale?: number };
+  const raw = (input && typeof input === 'object' ? input : {}) as Partial<Settings> & { fontScale?: number; dark?: unknown };
+  const theme: Theme =
+    raw.theme === 'light' || raw.theme === 'dark' || raw.theme === 'soft-mint' || raw.theme === 'ocean-blue'
+      ? raw.theme
+      : typeof raw.dark === 'boolean'
+        ? raw.dark
+          ? 'dark'
+          : 'light'
+        : base.theme;
   return {
     cardText: loadCardStyles(raw.cardText, typeof raw.fontScale === 'number' ? Math.min(2.5, Math.max(0.8, raw.fontScale)) : undefined),
     showReading: typeof raw.showReading === 'boolean' ? raw.showReading : base.showReading,
-    dark: typeof raw.dark === 'boolean' ? raw.dark : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? base.dark),
+    theme,
     language: raw.language === 'vi' || raw.language === 'en' ? raw.language : base.language,
     showMeaning: typeof raw.showMeaning === 'boolean' ? raw.showMeaning : base.showMeaning,
     showHanViet: typeof raw.showHanViet === 'boolean' ? raw.showHanViet : base.showHanViet,

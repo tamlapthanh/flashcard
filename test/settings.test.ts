@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { applyRemoteSettings, normalizeSettings, settings, STROKE_TOLERANCE, syncPayload } from '../src/settings';
 
-/* `dark` is always given: without it the normaliser asks the browser (matchMedia), which Node does not have. */
 const norm = (input: Record<string, unknown>, ...rest: [boolean?, ('strict' | 'normal' | 'loose')?]) => normalizeSettings({ dark: false, ...input }, ...rest);
+
+describe('theme', () => {
+  it('maps the old dark switch to a theme, so an existing choice is kept', () => {
+    expect(normalizeSettings({ dark: true }).theme).toBe('dark');
+    expect(normalizeSettings({ dark: false }).theme).toBe('light');
+  });
+
+  it('keeps one of the three themes and defaults to light', () => {
+    expect(normalizeSettings({ theme: 'soft-mint' }).theme).toBe('soft-mint');
+    expect(normalizeSettings({ theme: 'ocean-blue' }).theme).toBe('ocean-blue');
+    expect(normalizeSettings({ theme: 'dark' }).theme).toBe('dark');
+    expect(normalizeSettings({ theme: 'weird', dark: true }).theme).toBe('dark'); // an unknown theme falls back to the old switch
+    expect(normalizeSettings({}).theme).toBe('light');
+  });
+
+  it('is synced with the user, and the old dark key is no longer sent', () => {
+    settings.theme = 'soft-mint';
+    const sent = syncPayload(settings) as Record<string, unknown>;
+    expect(sent.theme).toBe('soft-mint');
+    expect('dark' in sent).toBe(false);
+    settings.theme = 'light';
+  });
+});
 
 describe('stroke strictness', () => {
   it('is "normal" unless a valid value is given', () => {
@@ -25,11 +47,11 @@ describe('stroke strictness', () => {
     expect('showTooltips' in sent).toBe(false);
     expect(sent.autoFrontSec).toBeDefined(); // the rest still goes
 
-    applyRemoteSettings({ dark: true }); // the server's copy knows nothing about it
+    applyRemoteSettings({ theme: 'dark' }); // the server's copy knows nothing about it
     expect(settings.strokeStrictness).toBe('loose');
-    expect(settings.dark).toBe(true);
+    expect(settings.theme).toBe('dark');
     settings.strokeStrictness = 'normal';
-    settings.dark = false;
+    settings.theme = 'light';
   });
 
   it('maps to a tolerance: strict is tighter than normal, loose is more forgiving', () => {
