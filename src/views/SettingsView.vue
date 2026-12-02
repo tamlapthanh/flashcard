@@ -314,7 +314,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .settings-page {
   width: 100%;
   max-width: 820px;
-  margin-inline: auto;
+  margin-inline: 0; /* left-aligned under the menu button, like every other screen; the column stays narrow */
 }
 /* The list of switches is a Vuetify v-list, which paints its own surface colour over .soft-card: give it the same paper as every other card. */
 .soft-card.v-list,
