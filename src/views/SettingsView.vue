@@ -309,12 +309,10 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 </style>
 
 <style scoped>
-/* A settings column, not a wall: on a wide screen the rows, buttons and options keep a comfortable width
-   (a phone is narrower than this, so it is unchanged there). */
+/* The page keeps the full width of the window, like the other screens; only the controls that would
+   otherwise stretch (theme buttons, strictness toggle, the voice selects) are capped below. */
 .settings-page {
   width: 100%;
-  max-width: 820px;
-  margin-inline: 0; /* left-aligned under the menu button, like every other screen; the column stays narrow */
 }
 /* The list of switches is a Vuetify v-list, which paints its own surface colour over .soft-card: give it the same paper as every other card. */
 .soft-card.v-list,
@@ -710,8 +708,13 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 @media (min-width: 700px) {
   .themegrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-width: none; /* the settings column itself is capped, so the row fills it evenly */
+    max-width: 820px; /* four short buttons at the left; the page itself is still full width */
   }
+}
+/* The strictness buttons and the voice dropdowns would otherwise run across the whole window. */
+.strictness,
+.voicefield {
+  max-width: 520px;
 }
 .themebtn {
   height: 36px !important;
@@ -898,7 +901,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
       <!-- the choices sit on a row of their own under the text: beside it they squeezed the title to "How strictly st..." on a phone -->
       <v-list-item :title="t('set.strictness')" :subtitle="t('set.strictnessSub')" class="wrapsub" />
       <div class="px-4 pb-3">
-        <v-btn-toggle v-model="settings.strokeStrictness" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100" data-testid="stroke-strictness">
+        <v-btn-toggle v-model="settings.strokeStrictness" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100 strictness" data-testid="stroke-strictness">
           <v-btn value="strict" size="small" class="flex-grow-1" prepend-icon="mdi-shield-check-outline">{{ t('set.strict') }}</v-btn>
           <v-btn value="normal" size="small" class="flex-grow-1" prepend-icon="mdi-shield-half-full">{{ t('set.normal') }}</v-btn>
           <v-btn value="loose" size="small" class="flex-grow-1" prepend-icon="mdi-shield-outline">{{ t('set.loose') }}</v-btn>
@@ -990,8 +993,8 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
               <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
             </div>
             <template v-else-if="voiceForm && voiceOptions">
-              <v-select v-model="voiceForm.elevenlabs.voice" :items="voiceOptions.elevenlabs.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="mb-2" data-testid="voice-elevenlabs" />
-              <v-select v-if="voiceOptions.elevenlabs.models.length" v-model="voiceForm.elevenlabs.model" :items="voiceOptions.elevenlabs.models" item-title="name" item-value="id" :label="t('set.voiceModel')" density="compact" variant="outlined" hide-details class="mb-2" data-testid="voice-model" />
+              <v-select v-model="voiceForm.elevenlabs.voice" :items="voiceOptions.elevenlabs.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="mb-2 voicefield" data-testid="voice-elevenlabs" />
+              <v-select v-if="voiceOptions.elevenlabs.models.length" v-model="voiceForm.elevenlabs.model" :items="voiceOptions.elevenlabs.models" item-title="name" item-value="id" :label="t('set.voiceModel')" density="compact" variant="outlined" hide-details class="mb-2 voicefield" data-testid="voice-model" />
               <div class="speedrow">
                 <span>{{ t('set.voiceSpeed') }}</span>
                 <v-slider v-model="voiceForm.elevenlabs.speed" :min="0.7" :max="1.2" :step="0.05" hide-details density="compact" color="primary" class="flex-grow-1 mx-2" />
@@ -1051,7 +1054,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
               <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
             </div>
             <template v-else-if="voiceForm && voiceOptions">
-              <v-select v-model="voiceForm.google.voice" :items="voiceOptions.google.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details data-testid="voice-google" />
+              <v-select v-model="voiceForm.google.voice" :items="voiceOptions.google.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="voicefield" data-testid="voice-google" />
               <div class="d-flex ga-2 mt-2">
                 <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :disabled="!googleDirty" :loading="voiceSaving.google" @click="saveVoice('google')">{{ voiceSaved.google ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
                 <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-play" :loading="previewing.google" @click="previewVoice('google')">{{ t('set.voiceListen') }}</v-btn>
