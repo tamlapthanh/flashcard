@@ -599,7 +599,7 @@ void load();
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 0 #3f8a1f;
+  box-shadow: 0 3px 0 var(--btn-edge);
   transition: transform 0.1s, box-shadow 0.1s, background 0.12s;
 }
 .speak:active {
@@ -656,7 +656,7 @@ void load();
   .speak:not([class*='src-']):hover {
     background: #7fd14a;
     transform: translateY(1px);
-    box-shadow: 0 2px 0 #3f8a1f;
+    box-shadow: 0 2px 0 var(--btn-edge-hi);
   }
 }
 .options {
@@ -681,7 +681,7 @@ void load();
   font-style: var(--i-tAnswer, normal);
   line-height: 1.35;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.3);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
   transition: transform 0.1s, box-shadow 0.1s, border-color 0.15s, background 0.15s, opacity 0.15s;
 }
 .opt.jp {

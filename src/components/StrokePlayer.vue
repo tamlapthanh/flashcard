@@ -202,10 +202,10 @@ onUnmounted(stop);
   height: 34px !important;
   background: var(--paper) !important;
   border: 1px solid var(--paper-edge);
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 .ctl:active {
-  box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 1px 0 var(--btn-edge-soft);
   transform: translateY(2px);
 }
 .controls {
@@ -259,11 +259,11 @@ onUnmounted(stop);
     border: 1px solid var(--paper-edge);
     border-radius: 6px;
     background: var(--paper);
-    box-shadow: 0 2px 0 rgba(31, 77, 36, 0.3);
+    box-shadow: 0 2px 0 var(--btn-edge-soft);
     cursor: pointer;
   }
   .thumb:active {
-    box-shadow: 0 0 0 rgba(31, 77, 36, 0.3);
+    box-shadow: 0 0 0 var(--btn-edge-soft);
     transform: translateY(2px);
   }
   .thumb:hover {

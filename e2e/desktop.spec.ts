@@ -45,6 +45,66 @@ test.describe('mouse hover on the buttons', () => {
   });
 });
 
+test.describe('mouse drag on the card', () => {
+  test.beforeEach(async ({ page }) => {
+    await startStudy(page, deck);
+  });
+
+  const centerOf = async (page: Page): Promise<{ x: number; y: number }> => {
+    const box = (await page.locator('.wordbody').boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  test('a horizontal drag over the front changes the word instead of selecting its text', async ({ page }) => {
+    const before = (await counter(page).innerText()).trim();
+    const total = Number(/\/\s*(\d+)/.exec(before)![1]);
+    test.skip(total < 2, 'needs two words in the run');
+    const body = page.locator('.wordbody');
+    expect(await body.evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
+    const at = await centerOf(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x - 200, at.y, { steps: 8 }); // left = next
+    await page.mouse.up();
+    await expect(counter(page)).toHaveText(new RegExp(`^\\s*2\\s*/\\s*${total}\\s*$`));
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+  });
+
+  test('a short drag is not a tap: it neither browses nor opens the Details', async ({ page }) => {
+    const before = (await counter(page).innerText()).trim();
+    const at = await centerOf(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x - 24, at.y, { steps: 4 });
+    await page.mouse.up();
+    await expect(counter(page)).toHaveText(before);
+    await expect(page.locator('.flipper')).not.toHaveClass(/\bback\b/);
+  });
+
+  test('dragging over text on the Details selects it and does not change the word', async ({ page }) => {
+    const text = page.locator('.detail .bm').first();
+    let box: { x: number; y: number; width: number; height: number } | null = null;
+    for (let i = 0; i < 20 && !box; i++) {
+      await page.keyboard.press('ArrowUp'); // open the Details of this card
+      box = await text.waitFor({ timeout: 1200 }).then(() => text.boundingBox(), () => null);
+      if (!box) await page.keyboard.press('ArrowRight'); // next card; the Details stay open for the next one that has them
+    }
+    test.skip(!box, 'no card with Details in the first 20 cards');
+    if (!box) return;
+    await expect(page.locator('.flipper')).toHaveClass(/\bback\b/);
+    expect(await text.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
+    const before = (await counter(page).innerText()).trim();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 4 + 220, y, { steps: 10 }); // >70px: would browse without the selection guard
+    await page.mouse.up();
+    await expect(counter(page)).toHaveText(before);
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).not.toBe('');
+    await expect(page.locator('.flipper')).toHaveClass(/\bback\b/); // the drag did not also close the Details
+  });
+});
+
 test.describe('word list on a wide window', () => {
   test.beforeEach(async ({ page }) => {
     await startStudy(page, deck);
@@ -95,6 +155,37 @@ test.describe('word list on a wide window', () => {
     await page.getByRole('button', { name: 'Search a word', exact: true }).click();
     await expect(search).toBeVisible();
     await expect(page.getByRole('button', { name: 'Search options' })).toBeVisible();
+  });
+
+  /* A kanji opened from the radical section of a word's details is a sheet of its own, over the word list: the pointer moves onto that
+     sheet, not onto the page behind the list, so the word behind it (and the kanji) must stay. */
+  test('a kanji opened from the radical list stays open while the mouse moves', async ({ page }) => {
+    test.slow();
+    await open(page);
+    const tiles = page.locator('.rows.kgrid .ktile');
+    const count = await tiles.count();
+    let index = -1;
+    for (let i = 0; i < count && index < 0; i++) {
+      const word = await tiles.nth(i).evaluate((el) => el.childNodes[0]?.textContent ?? '');
+      if (/[㐀-鿿]/.test(word)) index = i;
+    }
+    test.skip(index < 0, 'no kanji word in this run');
+
+    await tiles.nth(index).click(); // with a mouse, one click opens the word's details
+    const popup = page.locator('.relpop');
+    await expect(popup).toBeVisible();
+    const section = popup.locator('.same .hint-toggle');
+    await expect(section).toBeVisible({ timeout: 15_000 });
+    await section.click();
+    const chips = popup.locator('.sharegrid .kshare');
+    await expect(chips.first()).toBeVisible({ timeout: 15_000 });
+    await chips.first().click();
+    await expect(page.locator('.kp')).toBeVisible({ timeout: 15_000 });
+
+    await page.mouse.move(5, 5); // onto the sheet on top, away from the square
+    await page.waitForTimeout(400); // longer than the 180 ms grace of the word list
+    await expect(page.locator('.kp')).toBeVisible();
+    await expect(popup).toBeVisible();
   });
 });
 

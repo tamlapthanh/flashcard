@@ -486,7 +486,7 @@ function resetAll(): void {
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  box-shadow: 0 4px 0 #3f8a1f; /* the pressed-in edge of the real buttons */
+  box-shadow: 0 4px 0 var(--btn-edge); /* the pressed-in edge of the real buttons */
 }
 /* The Auto play button under the last line of the card. */
 .abtn {
@@ -500,7 +500,7 @@ function resetAll(): void {
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  box-shadow: 0 3px 0 #3f8a1f;
+  box-shadow: 0 3px 0 var(--btn-edge);
 }
 /* The eye button: its four marks are the Hiragana / Vietnamese / English / Hán Việt switches (lit = shown on the card, faded = hidden). */
 .marks {
@@ -710,7 +710,7 @@ function resetAll(): void {
   border: 2px solid var(--paper-edge);
   border-radius: 12px;
   background: var(--paper);
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.3);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
 }
 .qs-fb {
   margin-top: 4px;

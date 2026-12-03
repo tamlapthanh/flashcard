@@ -117,6 +117,14 @@ describe('parseNote', () => {
     expect(lines[2]?.related).not.toBeNull();
   });
 
+  it('keeps two written forms of a compound together, with the slash, in one row', () => {
+    const lines = parseNote('Từ ghép:\n入り口／入口 (いりぐち) cổng vào, lối vào\n入り口/入口 (いりぐち) lối vào\n窓口 (まどぐち) cửa sổ / quầy giao dịch');
+    expect(lines[0]?.compound).toBeNull(); // the "Từ ghép:" heading is free text
+    expect(lines[1]?.compound).toEqual({ headword: '入り口／入口', reading: 'いりぐち', meaning: 'cổng vào, lối vào' });
+    expect(lines[2]?.compound).toEqual({ headword: '入り口/入口', reading: 'いりぐち', meaning: 'lối vào' });
+    expect(lines[3]?.compound).toEqual({ headword: '窓口', reading: 'まどぐち', meaning: 'cửa sổ / quầy giao dịch' });
+  });
+
   it('handles empty notes and full-width brackets', () => {
     expect(parseNote(null)).toEqual([]);
     expect(parseNote('  \n ')).toEqual([]);

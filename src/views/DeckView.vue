@@ -586,7 +586,7 @@ onMounted(load);
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.3);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
   transition: transform 0.1s, box-shadow 0.1s, background 0.12s;
 }
 .tagbtn.on {
@@ -678,7 +678,7 @@ onMounted(load);
   .tagbtn:hover {
     background: #d4f5c2; /* pale mint under the mouse, like the round buttons of the card */
     transform: translateY(1px);
-    box-shadow: 0 1px 0 rgba(31, 77, 36, 0.3);
+    box-shadow: 0 1px 0 var(--btn-edge-soft);
   }
 }
 .play {
@@ -691,7 +691,7 @@ onMounted(load);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 0 #3f8a1f;
+  box-shadow: 0 2px 0 var(--btn-edge);
   position: relative;
   z-index: 2; /* above the invisible button that covers the card */
   cursor: pointer;
@@ -704,7 +704,7 @@ onMounted(load);
 @media (hover: hover) and (pointer: fine) {
   .play:hover {
     background: #9be35f; /* lighter, like the Learned button of the study screen under the mouse */
-    box-shadow: 0 1px 0 #3f8a1f;
+    box-shadow: 0 1px 0 var(--btn-edge);
     transform: translateY(1px);
   }
 }

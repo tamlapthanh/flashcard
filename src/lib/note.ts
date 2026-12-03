@@ -13,8 +13,9 @@ export interface NoteLine {
 }
 
 const PREFIX = 'Liên quan:';
-/* word (reading) meaning: the word is only Japanese characters, so "Gợi nhớ: …" and other free text never match. */
-const COMPOUND = /^([々぀-ヿ㐀-䶿一-鿿ｦ-ﾟ]+)\s*[(（]([^)）]+)[)）]\s*(\S.*)$/;
+/* word (reading) meaning: the word is only Japanese characters, so "Gợi nhớ: …" and other free text never match.
+   Two written forms of the same word go in one line, "入り口／入口 (いりぐち) …": the slash is part of the word here. */
+const COMPOUND = /^([々぀-ヿ㐀-䶿一-鿿ｦ-ﾟ／/]+)\s*[(（]([^)）]+)[)）]\s*(\S.*)$/;
 const RELATED = /^\s*([^()（）=＝\s][^()（）=＝]*?)\s*(?:[(（]([^)）]*)[)）])?\s*[=＝]\s*(\S.*)$/;
 
 export function parseNote(note: string | null | undefined): NoteLine[] {

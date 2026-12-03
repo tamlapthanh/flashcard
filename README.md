@@ -27,7 +27,9 @@ counts line, orange) and starting a dictionary puts the due words first — incl
 status filter leaves Learned out. The reset dialog has "Also forget the review schedule (SRS)". Reordering is the pure function in
 `src/lib/dueOrder.ts`; the day sent to the server is the device's local day (`localDay()` in `api.ts`).
 
-Kanji sheet: under Components there is a folded **"Kanji with the 糸 radical"** section (`KanjiBlock.vue`; the title names the radical): the other characters of the dictionary that share the kanji's 部, common ones first, read when the section is opened (`GET /api/kanji/same-radical`); tapping one opens its own kanji. The server only reads the `Radical` field of the copied dictionary, nothing is written to it.
+Kanji sheet: under Components there is a folded **"Kanji with the 糸 radical"** section (`SameRadical.vue`, used by `KanjiBlock.vue`; the title names the radical): the other characters of the dictionary that share the kanji's 部, common ones first, read when the section is opened (`GET /api/kanji/same-radical`); tapping one opens its own kanji. The server only reads the `Radical` field of the copied dictionary, nothing is written to it.
+
+Word details in the word list: the popup opened by a word of the word list (`RelatedDialog.vue` with a `wordId`) also carries that section once per distinct radical of the word's kanji — `銀` and `行` in 銀行 give "Kanji with the 金 radical" and "Kanji with the 行 radical"; two kanji sharing a radical share one section. The kanji records come from the cached `GET /api/kanji?chars=…` when the popup opens, and the groups from `src/lib/radicals.ts` (`radicalGroups`); a kana-only word, or a dictionary without radicals, shows no section. Popups opened from a related word or a compound (no `wordId`) do not read the list.
 
 The stroke-order player has a pencil button for **handwriting practice**. It opens a screen of its own in place of the
 sheet's content (like a component opened from the graph, with a Back button; `KanjiPractice.vue`) that holds only the question (Sino-Viet
@@ -121,5 +123,6 @@ Then on the server set `CORS_ORIGIN=https://<user>.github.io` and on Android Chr
   word plays the speaker takes the colour of its source and a short note names it (`src/lib/voiceBadge.ts`). A cached
   word keeps `x-voice-origin` and `x-voice-url` headers, so DevTools > Application > Cache Storage shows where it was
   fetched from.
-- Web (mouse): arrow buttons at the card's sides and mouse drag change the word; keys: Left/Right change the word, Up
-  opens the details, Space/Enter flips the card, 1/2 answer Again/Learned, A toggles auto play, P speaks.
+- Web (mouse): arrow buttons at the card's sides and mouse drag change the word (a drag on the front of the card never
+  selects its text; select and copy from the Details); keys: Left/Right change the word, Up opens the details,
+  Space/Enter flips the card, 1/2 answer Again/Learned, A toggles auto play, P speaks.

@@ -237,6 +237,9 @@ function onDocMove(e: MouseEvent): void {
   const el = document.elementFromPoint(e.clientX, e.clientY);
   if (!el) return cancelDismiss();
   if (el.closest('.relpop') || el.closest(`[data-wid="${CSS.escape(mark)}"]`)) return cancelDismiss(); // on the square itself or on its popup
+  /* A sheet opened on top from the word's details (a kanji of its radical list) is above the list: the pointer is on THAT overlay, not on the
+     page behind it, so moving the mouse there must not close the word. The list's own overlay (the sheet, when the list is one) still counts. */
+  if (el.closest('.v-overlay') !== root.closest('.v-overlay')) return cancelDismiss();
   const tile = el.closest('.ktile');
   const overOtherTile = !!tile && root.contains(tile);
   if (!props.popupOpen && !overOtherTile) return cancelDismiss();
@@ -780,7 +783,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   z-index: 2;
   color: #fff;
   background: rgb(var(--v-theme-primary)) !important; /* same green as the other buttons */
-  box-shadow: 0 2px 0 #3f8a1f !important; /* small 3D edge underneath */
+  box-shadow: 0 2px 0 var(--btn-edge) !important; /* small 3D edge underneath */
 }
 /* options gear at the right end of the search box */
 .search {
@@ -897,7 +900,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
   opacity: 0;
   transform: translateY(-14px) scale(0.5);
   transform-origin: right top;
@@ -967,14 +970,14 @@ const currentId = computed(() => props.session.current?.id ?? null);
   background: rgb(var(--v-theme-primary)) !important; /* the usual leaf green */
   color: #fff !important;
   border: 0;
-  box-shadow: 0 3px 0 #3f8a1f !important; /* pressed-in 3D edge, like the other round buttons */
+  box-shadow: 0 3px 0 var(--btn-edge) !important; /* pressed-in 3D edge, like the other round buttons */
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 .gear.filtered {
   background: var(--paper) !important; /* some option is off: the gear turns pale */
   color: var(--leaf) !important;
   border: 1px solid var(--paper-edge);
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.4) !important;
+  box-shadow: 0 3px 0 var(--btn-edge-soft) !important;
 }
 .gear:active {
   box-shadow: 0 0 0 transparent !important;
@@ -986,7 +989,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   }
   .gear:not(.filtered):hover {
     background: #9be35f !important; /* the lighter green of the main buttons under the mouse */
-    box-shadow: 0 1px 0 #3f8a1f !important;
+    box-shadow: 0 1px 0 var(--btn-edge) !important;
     transform: translateY(2px);
   }
 }
@@ -1009,7 +1012,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   cursor: pointer;
   background: var(--paper);
   color: var(--leaf);
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
   opacity: 0;
   pointer-events: none;
   transform: translate(0, 0) scale(0.4);
@@ -1039,25 +1042,25 @@ const currentId = computed(() => props.session.current?.id ?? null);
   background: var(--paper-edge); /* the rest: the plain paper tone of its rows */
   border-color: transparent;
   color: var(--jp);
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 .sopt.on {
   background: rgb(var(--v-theme-primary)); /* lit = included */
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 3px 0 #3f8a1f;
+  box-shadow: 0 3px 0 var(--btn-edge);
 }
 .searchbtn {
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .searchbtn:hover {
-    box-shadow: 0 1px 0 #3f8a1f !important; /* sinks a little under the mouse */
+    box-shadow: 0 1px 0 var(--btn-edge) !important; /* sinks a little under the mouse */
     transform: translateY(1px);
   }
 }
 .searchbtn:active {
-  box-shadow: 0 0 0 #3f8a1f !important;
+  box-shadow: 0 0 0 var(--btn-edge) !important;
   transform: translateY(2px);
 }
 .searchbtn.hvbtn {

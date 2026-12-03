@@ -309,7 +309,8 @@ function openDetail(): void {
   detailOpen.value = true;
 }
 
-/* Text on the card can be selected and copied; the click or swipe that only ended a selection must not flip or browse. */
+/* Text on the Details (and on the front on touch screens) can be selected and copied; the click or swipe that only ended a
+   selection must not flip or browse. With a mouse the front of the card always browses (see gesture's frontMouse). */
 const hasSelection = (): boolean => !!window.getSelection()?.toString();
 /* The browser drops a selection already when the mouse is pressed, before the click: remember it from the press. A click on a card with a
    selection (or just after one) only drops the selection; the next click works as usual. */
@@ -372,33 +373,54 @@ function touchEnd(e: TouchEvent): void {
 /* Web only: devices whose main pointer is touch ignore these (they swipe, and their emulated mouse events do nothing). */
 const hasMouse = (): boolean => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+/* The front browses with a mouse and never selects text (the Details side still does): remember the face the press started
+   on, and drop a selection left over from another screen so it cannot block the swipe. */
+let dragFromBack = false;
+let dragArmed = false;
+
 function mouseDown(e: MouseEvent): void {
   if (e.button !== 0 || !hasMouse()) return;
   startX = e.clientX;
   startY = e.clientY;
+  dragArmed = true;
+  const target = e.target instanceof Element ? e.target : null;
+  dragFromBack = !!target?.closest('.back-face');
+  if (!dragFromBack) window.getSelection()?.removeAllRanges(); // an old selection must not win over the front swipe
+}
+
+function mouseLeave(): void {
+  dragArmed = false; // released outside the stage: that mouseup never reaches us
 }
 
 function mouseUp(e: MouseEvent): void {
-  if (e.button !== 0 || !hasMouse()) return;
-  gesture(e.clientX - startX, e.clientY - startY);
+  if (e.button !== 0 || !hasMouse() || !dragArmed) return;
+  dragArmed = false;
+  const dx = e.clientX - startX;
+  const dy = e.clientY - startY;
+  if (Math.hypot(dx, dy) > 5) swallowNextClick(); // a short drag is not a tap: the click it ends with must not flip or close
+  gesture(dx, dy, !dragFromBack);
 }
 
-/* A drag ends with a click on the card; that click must not also flip it. */
+/* A drag ends with a click on the card; that click must not also flip it or close the Details. The click runs before this timer. */
 let swallowClick = false;
+function swallowNextClick(): void {
+  swallowClick = true;
+  setTimeout(() => (swallowClick = false), 0);
+}
 
-function gesture(dx: number, dy: number): void {
-  if (hasSelection()) return; // dragging over the text selects it
+/* frontMouse: a mouse drag that started on the front, where text cannot be selected, so a selection must not swallow it.
+   Touch drags and drags that started on the Details keep the guard (a selection wins over browsing). */
+function gesture(dx: number, dy: number, frontMouse = false): void {
+  if (!frontMouse && hasSelection()) return;
   // Swipe up: show the Details (whenever the card has details; it also shows the answer side).
   if (dy < -60 && Math.abs(dy) > Math.abs(dx) * 1.5) {
-    swallowClick = true;
-    setTimeout(() => (swallowClick = false), 0);
+    swallowNextClick();
     openDetail();
     return;
   }
 
   if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // mostly horizontal and long enough
-  swallowClick = true;
-  setTimeout(() => (swallowClick = false), 0);
+  swallowNextClick();
   browse(dx < 0 ? 'next' : 'previous');
 }
 
@@ -710,7 +732,7 @@ onUnmounted(() => {
     </TopBar>
     <TestSheet v-model="testOpen" :deck="testDeck" :tags="[...s.tags]" />
 
-    <div v-show="!onListTab" class="stage" :class="{ focus: focusMode, tabs: showTabs }" :style="textVars" @touchstart.passive="touchStart" @touchend.passive="touchEnd" @mousedown="mouseDown" @mouseup="mouseUp">
+    <div v-show="!onListTab" class="stage" :class="{ focus: focusMode, tabs: showTabs }" :style="textVars" @touchstart.passive="touchStart" @touchend.passive="touchEnd" @mousedown="mouseDown" @mouseup="mouseUp" @mouseleave="mouseLeave">
       <div class="paper-card card">
         <!-- focus mode: hides the top bar so the card gets the whole screen; the same corner button brings the bar back -->
         <button type="button" class="focusbtn" :aria-label="focusMode ? t('study.focusOff') : t('study.focusOn')" :data-tip="focusMode ? t('study.focusOff') : t('study.focusOn')" @click.stop="setFocusMode(!focusMode)"><v-icon :icon="focusMode ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" size="22" /></button>
@@ -1147,14 +1169,14 @@ onUnmounted(() => {
     transition: opacity 0.15s ease;
     background: rgba(255, 255, 255, 0.85) !important;
     color: var(--forest) !important;
-    box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+    box-shadow: 0 3px 0 var(--btn-edge-soft);
   }
   .nav:hover,
   .nav:focus-visible {
     opacity: 1;
   }
   .nav:not(.v-btn--disabled):active {
-    box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+    box-shadow: 0 1px 0 var(--btn-edge-soft);
     transform: translateY(2px);
   }
   .nav-prev {
@@ -1267,10 +1289,10 @@ onUnmounted(() => {
 }
 /* Again and Skip are pressed-in 3D buttons too, like Learned (darker edge underneath, sinks when pressed). */
 .act.v-btn--variant-tonal:not(.v-btn--disabled) {
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 .act.v-btn--variant-tonal:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 1px 0 var(--btn-edge-soft);
   transform: translateY(2px);
 }
 .wordarea {
@@ -1287,7 +1309,13 @@ onUnmounted(() => {
 }
 .wordbody,
 .bw {
-  user-select: text; /* the word, its reading and meaning can be selected and copied */
+  user-select: text; /* the word, its reading and meaning can be selected and copied (touch; and the Details on the web) */
+}
+/* With a mouse the front of the card always browses: a drag must never select its text (the Details still can). */
+@media (hover: hover) and (pointer: fine) {
+  .stage .wordbody {
+    user-select: none;
+  }
 }
 .wordbody {
   display: flex;
@@ -1421,7 +1449,7 @@ onUnmounted(() => {
   cursor: pointer;
   background: var(--paper);
   color: var(--oc, var(--leaf));
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 2px 0 var(--btn-edge-soft);
   opacity: 0;
   pointer-events: none;
   transform: translate(0, 0) scale(0.4);
@@ -1438,11 +1466,11 @@ onUnmounted(() => {
 @media (hover: hover) and (pointer: fine) {
   /* the fanned-out options sink a little under the mouse too (only once they are out: .open sets the transform) */
   .fan.open .fanopt:hover {
-    box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+    box-shadow: 0 1px 0 var(--btn-edge-soft);
     transform: translate(calc(var(--dx) * var(--k, 1)), calc(var(--dy) * var(--k, 1) + 1px)) scale(1);
   }
   .fan.open .fanopt.on:hover {
-    box-shadow: 0 1px 0 var(--od, #3f8a1f);
+    box-shadow: 0 1px 0 var(--od, var(--btn-edge));
   }
 }
 /* each option has its own colour: hiragana green, Vietnamese orange, English blue, Sino-Vietnamese purple (--oc fill, --od edge) */
@@ -1527,7 +1555,7 @@ onUnmounted(() => {
   border-style: solid;
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 2px 0 var(--od, #3f8a1f);
+  box-shadow: 0 2px 0 var(--od, var(--btn-edge));
 }
 /* Web (a real mouse): the two buttons in the card, the four marks and the fanned-out options are a little larger; phones keep the small size. */
 @media (hover: hover) and (pointer: fine) {
@@ -1793,7 +1821,7 @@ onUnmounted(() => {
   font-size: 0.92rem;
   min-width: 0;
 }
-/* the Details can be selected and copied (the mouse rule on .stage above only stops dragging from selecting the front of the card) */
+/* the Details can be selected and copied (the mouse rule on .stage .wordbody only stops dragging from selecting the front of the card) */
 .item,
 .bwcol,
 .bside {

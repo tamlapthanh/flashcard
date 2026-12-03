@@ -8,10 +8,13 @@ import { canSpeak, speakJapanese } from '../lib/speech';
 import { STATUS_COLOR, STATUS_ICON, statusStyle } from '../lib/status';
 import { cardTextVars } from '../cardText';
 import { settings } from '../settings';
-import type { LookupResult, StudyResult, StudyStatus } from '../types';
+import { radicalGroups } from '../lib/radicals';
+import type { KanjiInfo, LookupResult, StudyResult, StudyStatus } from '../types';
+import KanjiPopup from './KanjiPopup.vue';
 import PitchLine from './PitchLine.vue';
 import ReadingText from './ReadingText.vue';
 import RubyWord from './RubyWord.vue';
+import SameRadical from './SameRadical.vue';
 
 /* The popup is an overlay outside the study screen: it carries the card's text styles itself (furigana, Han-Viet, kanji block). */
 const textVars = computed(() => cardTextVars(settings.cardText));
@@ -78,6 +81,31 @@ watch(
 
 const pitchOpen = ref(false);
 
+/*
+ * The radicals of the word's kanji, for the list opened from the word list (wordId): one folded section per radical, listing
+ * the other kanji of the dictionary that share it. The kanji records (with the Radical field) are read when the popup opens;
+ * a word that is not one of the user's cards, or a dictionary without radicals, has no section.
+ */
+const wordKanji = ref<KanjiInfo[]>([]);
+const kanjiChars = computed(() => (props.wordId ? [...new Set((result.value?.kanji ?? []).map((k) => k.literal))].join('') : ''));
+watch(
+  kanjiChars,
+  async (chars) => {
+    wordKanji.value = [];
+    if (!chars) return;
+    try {
+      const records = await api.kanji(chars);
+      if (kanjiChars.value === chars) wordKanji.value = records;
+    } catch {
+      /* no radical list: the popup is complete without it */
+    }
+  },
+  { immediate: true }
+);
+const radicals = computed(() => radicalGroups(wordKanji.value));
+/* A character of a radical list opens its own kanji in the small popup (as in the kanji sheet). */
+const partLit = ref<string | null>(null);
+
 /* Han-Viet sound of each kanji, shown under it in the title. */
 const hvMap = computed<Record<string, string>>(() => Object.fromEntries((result.value?.kanji ?? []).filter((k) => k.hanviet).map((k) => [k.literal, k.hanviet as string])));
 const pitchInfo = computed(() => {
@@ -86,6 +114,7 @@ const pitchInfo = computed(() => {
 });
 watch(() => props.headword, () => {
   pitchOpen.value = false;
+  partLit.value = null;
 });
 
 /* The meanings (each with its part of speech); older cached answers only have `meanings`. */
@@ -197,7 +226,15 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
             </template>
           </div>
         </div>
+
+        <!-- the word's kanji by radical: each folded section lists the other kanji of the dictionary with that radical (read when opened);
+             the section carries its own grid icon, so there is no second icon in front of it -->
+        <div v-if="radicals.length" class="radicals">
+          <SameRadical v-for="g in radicals" :key="g.radical" :radical="g.radical" @open="(l: string) => (partLit = l)" />
+        </div>
       </div>
+
+      <KanjiPopup :literal="partLit" @close="partLit = null" />
 
       <div v-if="failed" class="text-caption text-error mt-1">{{ t('related.fail') }}</div>
       <div v-if="statusOf" class="stbar">
@@ -277,6 +314,10 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
   display: grid;
   gap: 12px;
   margin-top: 8px;
+}
+/* the radical sections: the first one sits as close to the item above as the notes of the other items */
+.radicals :deep(.same:first-child) {
+  margin-top: 0;
 }
 .item {
   display: flex;

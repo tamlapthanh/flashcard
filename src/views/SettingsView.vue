@@ -390,7 +390,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   border: 1.5px solid var(--paper-edge);
   border-radius: 14px;
   background: color-mix(in srgb, var(--leaf) 10%, var(--paper)); /* a soft leaf-tinted bar */
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.18); /* small 3D edge, like the buttons */
+  box-shadow: 0 2px 0 var(--btn-edge-soft-hi); /* small 3D edge, like the buttons */
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.12s ease;
   color: #4e342e; /* deep brown: the three section headings stand apart from the green title above them */
   font-weight: 700;
@@ -409,7 +409,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   margin-bottom: 1px; /* what opens under it sits right up against it */
 }
 .sechead:active {
-  box-shadow: 0 0 0 rgba(31, 77, 36, 0.18);
+  box-shadow: 0 0 0 transparent;
   transform: translateY(2px);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -559,14 +559,14 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   color: inherit;
   opacity: 0.55;
   transform: scale(0.97);
-  box-shadow: 0 2px 0 rgba(31, 77, 36, 0.18);
+  box-shadow: 0 2px 0 var(--btn-edge-soft-hi);
   transition: opacity 0.18s, transform 0.18s, box-shadow 0.18s, border-color 0.18s;
 }
 .dirpick.on {
   opacity: 1;
   transform: none;
   border-color: rgb(var(--v-theme-primary));
-  box-shadow: 0 4px 0 #3f8a1f;
+  box-shadow: 0 4px 0 var(--btn-edge);
 }
 .dirflags {
   display: flex;
@@ -716,10 +716,58 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .voicefield {
   max-width: 520px;
 }
+/* Each theme button shows its own theme's colours, whatever theme is active: the chosen one is a solid
+   3D button in that theme's colour, the others a pale tint of it. Each button sets --tbf (fill), --tbi
+   (ink on the fill), --tbe (3D edge), --tbp / --tbt / --tbs (pale fill, text and edge) and --tbh (pale
+   fill under the mouse). */
 .themebtn {
   height: 36px !important;
   text-transform: none;
   justify-content: flex-start;
+  background: var(--tbp) !important;
+  color: var(--tbt) !important;
+  box-shadow: 0 2px 0 var(--tbs) !important;
+  transition: background 0.15s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+.themebtn[aria-pressed='true'] {
+  background: var(--tbf) !important;
+  color: var(--tbi) !important;
+  box-shadow: 0 4px 0 var(--tbe) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .themebtn:not([aria-pressed='true']):hover {
+    background: var(--tbh) !important;
+    box-shadow: 0 1px 0 var(--tbs) !important;
+    transform: translateY(1px);
+  }
+  .themebtn[aria-pressed='true']:hover {
+    box-shadow: 0 2px 0 var(--tbe) !important;
+    transform: translateY(2px);
+  }
+}
+.themebtn:active {
+  box-shadow: 0 0 0 transparent !important;
+  transform: translateY(2px);
+}
+/* Light: the original green theme. */
+.tb-light {
+  --tbf: #5db82f; --tbi: #1c2e1d; --tbe: #3f8a1f;
+  --tbp: #e7f5d9; --tbt: #2f6a1a; --tbs: rgba(63, 122, 38, 0.35); --tbh: #d4f5c2;
+}
+/* Dark: a deep teal chip with mint ink, so it reads as the night theme even on a light page. */
+.tb-dark {
+  --tbf: #172d2d; --tbi: #a1ddb5; --tbe: #0b1717;
+  --tbp: #e0e6e8; --tbt: #24383a; --tbs: rgba(23, 45, 45, 0.3); --tbh: #d3dcde;
+}
+/* Soft Mint: the softer green palette. */
+.tb-mint {
+  --tbf: #397d58; --tbi: #fff; --tbe: #286344;
+  --tbp: #e1f1e6; --tbt: #286344; --tbs: rgba(40, 99, 68, 0.28); --tbh: #d2e7db;
+}
+/* Ocean Blue: the blue palette. */
+.tb-ocean {
+  --tbf: #285b91; --tbi: #fff; --tbe: #1f4b7a;
+  --tbp: #dfeaf6; --tbt: #285b91; --tbs: rgba(31, 75, 122, 0.28); --tbh: #cfe1f4;
 }
 </style>
 
@@ -812,10 +860,10 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         <template #prepend><v-avatar color="secondary" variant="tonal" size="38"><v-icon icon="mdi-palette-outline" /></v-avatar></template>
       </v-list-item>
       <div class="themegrid">
-        <v-btn class="themebtn" :variant="settings.theme === 'light' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-white-balance-sunny" :aria-pressed="settings.theme === 'light'" @click="settings.theme = 'light'">{{ t('set.themeLight') }}</v-btn>
-        <v-btn class="themebtn" :variant="settings.theme === 'dark' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-weather-night" :aria-pressed="settings.theme === 'dark'" @click="settings.theme = 'dark'">{{ t('set.themeDark') }}</v-btn>
-        <v-btn class="themebtn" :variant="settings.theme === 'soft-mint' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-leaf" :aria-pressed="settings.theme === 'soft-mint'" @click="settings.theme = 'soft-mint'">{{ t('set.themeMint') }}</v-btn>
-        <v-btn class="themebtn" :variant="settings.theme === 'ocean-blue' ? 'flat' : 'tonal'" color="primary" prepend-icon="mdi-waves" :aria-pressed="settings.theme === 'ocean-blue'" @click="settings.theme = 'ocean-blue'">{{ t('set.themeOcean') }}</v-btn>
+        <v-btn class="themebtn tb-light" prepend-icon="mdi-white-balance-sunny" :aria-pressed="settings.theme === 'light'" @click="settings.theme = 'light'">{{ t('set.themeLight') }}</v-btn>
+        <v-btn class="themebtn tb-dark" prepend-icon="mdi-weather-night" :aria-pressed="settings.theme === 'dark'" @click="settings.theme = 'dark'">{{ t('set.themeDark') }}</v-btn>
+        <v-btn class="themebtn tb-mint" prepend-icon="mdi-leaf" :aria-pressed="settings.theme === 'soft-mint'" @click="settings.theme = 'soft-mint'">{{ t('set.themeMint') }}</v-btn>
+        <v-btn class="themebtn tb-ocean" prepend-icon="mdi-waves" :aria-pressed="settings.theme === 'ocean-blue'" @click="settings.theme = 'ocean-blue'">{{ t('set.themeOcean') }}</v-btn>
       </div>
       <v-divider />
       <!-- the app language: icon and "Language" on the left, the two flags at the right end (web and phone alike) -->

@@ -1,0 +1,45 @@
+import { deckCard, expect, openSignedIn, smallDeck, test } from './fixtures';
+
+/*
+ * A word picked in the word list (the grid of squares of a deck) opens its details; the details also carry the word's kanji
+ * by radical ("Chữ có bộ 金"), read from the dictionary only when a section is opened. A kana-only word has no section.
+ */
+test('a word picked in the word list shows its kanji by radical', async ({ page, request }) => {
+  test.slow();
+
+  const deck = await smallDeck(request, 'bob', 1);
+  test.skip(!deck, 'needs a deck with at least one new/learning card');
+  await openSignedIn(page, request, 'bob');
+  await deckCard(page, deck!).locator('.deck-tile').click();
+  await expect(page.locator('.rows.kgrid .ktile').first()).toBeVisible();
+
+  // a square whose word holds a kanji (its text is the first child node; the label under it is the popup)
+  const tiles = page.locator('.rows.kgrid .ktile');
+  const count = await tiles.count();
+  let index = -1;
+  for (let i = 0; i < count && index < 0; i++) {
+    const word = await tiles.nth(i).evaluate((el) => el.childNodes[0]?.textContent ?? '');
+    if (/[㐀-鿿]/.test(word)) index = i;
+  }
+  test.skip(index < 0, 'no kanji word in this deck');
+
+  // a touch screen: the first tap shows the word's label, the second one opens its details
+  await tiles.nth(index).click();
+  await tiles.nth(index).click();
+  const popup = page.locator('.relpop');
+  await expect(popup).toBeVisible();
+
+  const section = popup.locator('.same .hint-toggle'); // "Kanji with the 金 radical": the radical itself is in the title
+  await expect(section).toBeVisible({ timeout: 15_000 });
+  await expect(section).toHaveAttribute('aria-expanded', 'false');
+  await section.click();
+  await expect(section).toHaveAttribute('aria-expanded', 'true');
+
+  const chips = popup.locator('.sharegrid .kshare');
+  await expect(chips.first()).toBeVisible({ timeout: 15_000 });
+  expect(await chips.count()).toBeGreaterThan(0);
+
+  // a character opens its own kanji in the small popup (the details stay open behind it)
+  await chips.first().click();
+  await expect(page.locator('.kp')).toBeVisible({ timeout: 15_000 });
+});

@@ -144,7 +144,7 @@ defineExpose({ close });
 </template>
 
 <style scoped>
-/* the button itself: 40 x 40, orange like Skip and the resume button of the top bar, 3D like the other buttons */
+/* the button itself: 40 x 40, in the active theme's primary colour like the round top-bar buttons, 3D like the other buttons */
 .ctxfan {
   position: fixed;
   z-index: 1100;
@@ -161,19 +161,24 @@ defineExpose({ close });
   cursor: grab;
 }
 .ctxbtn.v-btn:not(.v-btn--disabled) {
-  background: #ef8a17 !important;
-  color: #10201f !important; /* dark ink: white on this orange is only 2.5:1 */
-  box-shadow: 0 3px 0 #b8600f;
+  background: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-on-primary)) !important; /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
+  box-shadow: 0 3px 0 var(--btn-edge);
 }
 @media (hover: hover) and (pointer: fine) {
   .ctxbtn.v-btn:not(.v-btn--disabled):hover {
-    background-color: #f7a94d !important;
-    box-shadow: 0 1px 0 #b8600f;
+    background-color: var(--act-learned-hover) !important; /* the same hover as the Learned button */
+    color: var(--act-learned-ink) !important;
+    box-shadow: 0 1px 0 var(--btn-edge);
     transform: translateY(2px);
   }
 }
+/* Soft Mint: the lighter mint hover needs the dark ink (white on it is only 3.4:1). */
+.v-theme--soft-mint .ctxbtn.v-btn:not(.v-btn--disabled):hover {
+  color: #10201f !important;
+}
 .ctxbtn.v-btn:not(.v-btn--disabled):active {
-  box-shadow: 0 0 0 #b8600f;
+  box-shadow: 0 0 0 var(--btn-edge);
   transform: translateY(3px);
   cursor: grabbing;
 }

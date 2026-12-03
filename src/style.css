@@ -32,6 +32,15 @@
   --act-decks: #3e9f2f; --act-decks-edge: #2d7a22; --act-decks-ink: #10201f;
   --act-tests: #b13c2c; --act-tests-edge: #8e2a20; --act-tests-ink: #fff;
   --act-settings: #f5a623; --act-settings-edge: #b8790f; --act-settings-ink: #10201f;
+  /* The 3D edge under the app's buttons: --btn-edge = the darker edge under a solid (primary) button,
+     --btn-edge-hi = its paler colour while the mouse is over it, --btn-edge-soft = the translucent edge
+     under a paper / tonal button, --btn-edge-soft-hi = a lighter translucent edge (small paper bars, and
+     tonal buttons under the mouse). Each theme sets its own, so the edge follows the theme's primary
+     instead of staying green everywhere. */
+  --btn-edge: #3f8a1f;
+  --btn-edge-hi: #b9e4a0;
+  --btn-edge-soft: rgba(31, 77, 36, 0.35);
+  --btn-edge-soft-hi: rgba(31, 77, 36, 0.18);
 }
 /* Midnight Teal (dark mode): page #101F20, cards #172D2D, kanji panel #1C3532, mint accents #79C99E,
    labels #A1DDB5, body #E5F2EC; the kanji stays coral. */
@@ -56,6 +65,8 @@
   /* Learned and Decks are the theme's primary green (white ink passes AA on it). */
   --act-learned: #397d58; --act-learned-edge: #286344; --act-learned-ink: #fff; --act-learned-hover: #4e9a70;
   --act-decks: #397d58; --act-decks-edge: #286344; --act-decks-ink: #fff;
+  --btn-edge: #286344; --btn-edge-hi: #9ed3b4;
+  --btn-edge-soft: rgba(40, 99, 68, 0.35); --btn-edge-soft-hi: rgba(40, 99, 68, 0.18);
 }
 
 /* Ocean Blue (a light theme): blue gradient page, white cards, paper #EAF2FA, headings #285B91, text #1B2E42. */
@@ -78,6 +89,8 @@
   --page: linear-gradient(180deg, #eaf3fc 0%, #f2f7fc 100%);
   /* Learned is the theme's blue primary; Decks stays green (the drawer's success colour here is the light green). */
   --act-learned: #285b91; --act-learned-edge: #1f4b7a; --act-learned-ink: #fff; --act-learned-hover: #3a6fa8;
+  --btn-edge: #1f4b7a; --btn-edge-hi: #7aa6d2;
+  --btn-edge-soft: rgba(31, 75, 122, 0.35); --btn-edge-soft-hi: rgba(31, 75, 122, 0.18);
 }
 
 .v-theme--dark {
@@ -101,6 +114,8 @@
   --act-decks: #79c99e; --act-decks-edge: #4f9a73; --act-decks-ink: #10201f;
   --act-tests: #ff7a66; --act-tests-edge: #b8443a; --act-tests-ink: #10201f;
   --act-settings: #ffc247; --act-settings-edge: #b8790f; --act-settings-ink: #10201f;
+  --btn-edge: #4f9a73; --btn-edge-hi: #4f9a73;
+  --btn-edge-soft: rgba(121, 201, 158, 0.35); --btn-edge-soft-hi: rgba(121, 201, 158, 0.2);
 }
 html,
 body {
@@ -134,22 +149,14 @@ body {
 .v-theme--dark .v-app-bar.v-toolbar {
   color: #e5f2ec !important;
 }
-/* Midnight Teal: the round top-bar buttons and the 3D buttons sit on mint, with a darker mint edge instead of green. */
+/* Midnight Teal: the round top-bar buttons take the dark ink of the mint pills; their 3D edge comes from --btn-edge. */
 .v-theme--dark .v-app-bar .v-btn--icon {
   color: #10201f; /* dark ink on the mint pills: white on #79C99E is only 1.97:1 */
-  box-shadow: 0 4px 0 #4f9a73;
-}
-.v-theme--dark .v-app-bar .v-btn--icon:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 #4f9a73;
 }
 @media (hover: hover) and (pointer: fine) {
-  .v-theme--dark .v-app-bar .v-btn--icon:not(.v-btn--disabled):hover {
-    box-shadow: 0 2px 0 #4f9a73;
-  }
   .v-theme--dark .v-btn.bg-primary:not(.v-btn--disabled):hover {
     background-color: #9fe0bf !important;
     color: #10201f !important;
-    box-shadow: 0 2px 0 #4f9a73;
   }
   .v-theme--dark .tool3d.v-btn:not(.v-btn--disabled):hover,
   .v-theme--dark .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover {
@@ -160,33 +167,15 @@ body {
 .v-theme--dark .soft-card {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 10px 26px rgba(0, 0, 0, 0.3);
 }
-/* Soft Mint: the same dark-green edge under the round top-bar buttons, and a softer hover on the primary buttons. */
-.v-theme--soft-mint .v-app-bar .v-btn--icon {
-  box-shadow: 0 4px 0 #286344;
-}
-.v-theme--soft-mint .v-app-bar .v-btn--icon:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 #286344;
-}
+/* Soft Mint: a softer hover on the primary buttons; the 3D edge comes from --btn-edge. */
 @media (hover: hover) and (pointer: fine) {
-  .v-theme--soft-mint .v-app-bar .v-btn--icon:not(.v-btn--disabled):hover {
-    box-shadow: 0 2px 0 #286344;
-  }
   .v-theme--soft-mint .v-btn.bg-primary:not(.v-btn--disabled):hover {
     background-color: #4e9a70 !important;
     color: #10201f !important; /* white on this lighter green is only 3.4:1 */
   }
 }
-/* Ocean Blue: a darker blue edge under the round top-bar buttons; the primary hover is the palette's primary-hover. */
-.v-theme--ocean-blue .v-app-bar .v-btn--icon {
-  box-shadow: 0 4px 0 #1f4b7a;
-}
-.v-theme--ocean-blue .v-app-bar .v-btn--icon:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 #1f4b7a;
-}
+/* Ocean Blue: the primary hover is the palette's darker blue; the 3D edge comes from --btn-edge. */
 @media (hover: hover) and (pointer: fine) {
-  .v-theme--ocean-blue .v-app-bar .v-btn--icon:not(.v-btn--disabled):hover {
-    box-shadow: 0 2px 0 #1f4b7a;
-  }
   .v-theme--ocean-blue .v-btn.bg-primary:not(.v-btn--disabled):hover {
     background-color: #1f4b7a !important;
     color: #fff !important;
@@ -209,7 +198,7 @@ body {
   color: rgb(var(--v-theme-on-primary)); /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
   margin: 0 3px;
   /* pressed-in look like the main buttons: a darker edge underneath that sinks when pressed */
-  box-shadow: 0 4px 0 #3f8a1f;
+  box-shadow: 0 4px 0 var(--btn-edge);
 }
 .v-app-bar .v-btn--icon .v-icon {
   font-size: 20px;
@@ -224,7 +213,7 @@ body {
   border-radius: 999px !important;
 }
 .v-app-bar .v-btn--icon:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 #3f8a1f;
+  box-shadow: 0 1px 0 var(--btn-edge);
   transform: translateY(3px);
 }
 /*
@@ -242,12 +231,12 @@ body {
   /* green main buttons (Learned, Again, Skip, Start, ...) and the round buttons of the top bar (menu, list) */
   .v-btn.bg-primary:not(.v-btn--disabled):hover,
   .v-app-bar .v-btn--icon:not(.v-btn--disabled):hover {
-    box-shadow: 0 2px 0 #b9e4a0;
+    box-shadow: 0 2px 0 var(--btn-edge-hi);
     transform: translateY(2px);
   }
   .v-btn.bg-primary:not(.v-btn--disabled):hover:active,
   .v-app-bar .v-btn--icon:not(.v-btn--disabled):hover:active {
-    box-shadow: 0 1px 0 #b9e4a0;
+    box-shadow: 0 1px 0 var(--btn-edge-hi);
     transform: translateY(3px);
   }
   /* a different colour while the mouse is over: lighter, livelier green (main buttons), pale mint (round / tonal) */
@@ -261,20 +250,20 @@ body {
   }
   /* pale (tonal) buttons */
   .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover {
-    box-shadow: 0 2px 0 rgba(31, 77, 36, 0.18);
+    box-shadow: 0 2px 0 var(--btn-edge-soft-hi);
     transform: translateY(1px);
   }
   .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover:active {
-    box-shadow: 0 1px 0 rgba(31, 77, 36, 0.18);
+    box-shadow: 0 1px 0 var(--btn-edge-soft-hi);
     transform: translateY(2px);
   }
   /* the small round buttons inside the card (show / hide marks, speaker) */
   .tool3d.v-btn:not(.v-btn--disabled):hover {
-    box-shadow: 0 1px 0 #b9e4a0;
+    box-shadow: 0 1px 0 var(--btn-edge-hi);
     transform: translateY(2px);
   }
   .tool3d.v-btn:not(.v-btn--disabled):hover:active {
-    box-shadow: 0 0 0 #b9e4a0;
+    box-shadow: 0 0 0 var(--btn-edge-hi);
     transform: translateY(3px);
   }
 }
@@ -311,19 +300,19 @@ body {
 .v-btn.bg-primary:not(.v-btn--disabled) {
   color: #fff;
   font-weight: 700;
-  box-shadow: 0 4px 0 #3f8a1f;
+  box-shadow: 0 4px 0 var(--btn-edge);
 }
 .v-btn.bg-primary:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 #3f8a1f;
+  box-shadow: 0 1px 0 var(--btn-edge);
   transform: translateY(3px);
 }
 
 /* Every tonal button (back to decks, close, retry, ...) is pressed-in 3D too. */
 .v-btn.v-btn--variant-tonal:not(.v-btn--disabled) {
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):active {
-  box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 1px 0 var(--btn-edge-soft);
   transform: translateY(2px);
 }
 
@@ -342,10 +331,10 @@ body {
   background: rgb(var(--v-theme-primary)) !important; /* the same green as the Learned button */
   color: rgb(var(--v-theme-on-primary)) !important; /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
   border: 0;
-  box-shadow: 0 3px 0 #3f8a1f;
+  box-shadow: 0 3px 0 var(--btn-edge);
 }
 .tool3d.v-btn:not(.v-btn--disabled):active {
-  box-shadow: 0 0 0 #3f8a1f;
+  box-shadow: 0 0 0 var(--btn-edge);
   transform: translateY(3px);
 }
 
@@ -358,7 +347,7 @@ body {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 72%, #fff); /* a little lighter than the green buttons */
   color: #fff;
   text-shadow: 0 1px 2px rgba(20, 60, 24, 0.95), 0 0 3px rgba(20, 60, 24, 0.7); /* keeps white text readable on the light green */
-  box-shadow: 0 2px 0 #3f8a1f;
+  box-shadow: 0 2px 0 var(--btn-edge);
   font-size: 0.75rem;
   line-height: 1.3;
   pointer-events: none;
@@ -373,7 +362,7 @@ body {
 
 /* The English / Vietnamese switch in Settings. */
 .v-btn-toggle {
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 
 /* A section label with a kanji mark. */

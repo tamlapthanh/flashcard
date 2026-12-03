@@ -45,22 +45,27 @@ const canResume = computed(() => !!props.back && !!activeSession.value && !activ
   height: 34px !important;
   min-width: 0 !important;
 }
-/* orange like the Again button (not the green of the study buttons), 34px like the play button of a deck, 3D like the other buttons */
+/* the active theme's primary colour, 34px like the play button of a deck, 3D like the other buttons */
 .resume.v-btn:not(.v-btn--disabled) {
-  background-color: #ef8a17 !important;
-  color: #10201f !important; /* dark ink: white on this orange is only 2.5:1 */
-  box-shadow: 0 2px 0 #b8600f;
+  background-color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-on-primary)) !important; /* dark ink on the light greens; white on Soft Mint / Ocean Blue */
+  box-shadow: 0 2px 0 var(--btn-edge);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .resume.v-btn:not(.v-btn--disabled):hover {
-    background-color: #f7a94d !important;
-    box-shadow: 0 1px 0 #b8600f;
+    background-color: var(--act-learned-hover) !important; /* the same hover as the Learned button */
+    color: var(--act-learned-ink) !important;
+    box-shadow: 0 1px 0 var(--btn-edge);
     transform: translateY(2px);
   }
 }
+/* Soft Mint: the lighter mint hover needs the dark ink (white on it is only 3.4:1). */
+.v-theme--soft-mint .resume.v-btn:not(.v-btn--disabled):hover {
+  color: #10201f !important;
+}
 .resume.v-btn:not(.v-btn--disabled):active {
-  box-shadow: 0 0 0 #b8600f;
+  box-shadow: 0 0 0 var(--btn-edge);
   transform: translateY(3px);
 }
 </style>

@@ -475,10 +475,10 @@ const prompt = computed(() => (finished.value ? (mistakes.value === 0 ? t('pract
 .ctl {
   background: var(--paper) !important;
   border: 1px solid var(--paper-edge);
-  box-shadow: 0 3px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
 .ctl:active {
-  box-shadow: 0 1px 0 rgba(31, 77, 36, 0.35);
+  box-shadow: 0 1px 0 var(--btn-edge-soft);
   transform: translateY(2px);
 }
 .count {
