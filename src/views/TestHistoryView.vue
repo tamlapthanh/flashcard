@@ -144,6 +144,8 @@ async function removePaper(): Promise<void> {
   try {
     await api.deletePaper(paper.paperId);
     papers.value = papers.value.filter((x) => x.paperId !== paper.paperId);
+    // the server deleted every attempt of it (done or open, of every user): drop them here too, without waiting for a reload
+    sessions.value = sessions.value.filter((s) => s.paperId !== paper.paperId);
   } catch {
     papersFailed.value = true;
   }
