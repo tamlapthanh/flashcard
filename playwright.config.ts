@@ -3,10 +3,14 @@ import { defineConfig, devices } from '@playwright/test';
 /*
  * End-to-end tests against the REAL server (no mocks): the config starts the server in local mode
  * (AUTH=local, progress in memory, no Google Sheet / ElevenLabs) on its own ports, then the Vite client.
- * Data comes from ../server/data-local/*.sqlite (copies of LCT's dictionaries).
+ * Data comes from ../server/data-local/*.sqlite (copies of LCT's dictionaries), the JA built-in dictionary by default.
  */
 const API_PORT = 8799;
 const WEB_PORT = 5199;
+// E2E fixtures, not the server's own DICT_PATH: inheriting a developer's DICT_PATH could silently
+// point the tests at another copy. Override with E2E_* only when testing different data on purpose.
+const USER_DICT_PATH = process.env.E2E_USER_DICT_PATH ?? './data-local/user-dict.sqlite';
+const DICT_PATH = process.env.E2E_DICT_PATH ?? './data-local/vianiq-dict-ja.sqlite';
 export const API_URL = `http://localhost:${API_PORT}`;
 export const USERS = { alice: 'pw1', bob: 'pw2' } as const;
 
@@ -40,8 +44,8 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         PORT: String(API_PORT),
-        USER_DICT_PATH: './data-local/user-dict.sqlite',
-        DICT_PATH: './data-local/vianiq-dict.sqlite',
+        USER_DICT_PATH,
+        DICT_PATH,
         CORS_ORIGIN: '*',
         AUTH: 'local',
         AUTH_SECRET: 'e2e-secret-at-least-16-chars',
