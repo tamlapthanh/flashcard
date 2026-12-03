@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL } from '../playwright.config';
-import { apiLogin, deckCard, openSignedIn, richestDeck, test, expect, type DeckInfo, type User } from './fixtures';
+import { apiLogin, apiPutSettings, deckCard, openSignedIn, richestDeck, smallDeck, test, expect, type DeckInfo, type User } from './fixtures';
 
 /*
  * The test screens, end to end against the real local server: the Test button of a deck (TestSheet), /test and /tests.
@@ -146,5 +146,28 @@ test.describe('Test screens', () => {
     await end.getByRole('button', { name: 'End the test' }).click();
     await expect(page.locator('.bigscore')).toHaveText('0 / 0');
     await expect(page.locator('.scorecard')).toContainText('not done');
+  });
+
+  test('the feedback of a kanji word carries the Hán Việt → On hint', async ({ page, request }) => {
+    const deck = await smallDeck(request, 'alice', 4);
+    test.skip(!deck || deck.total < 4, 'needs a deck with at least four cards');
+    await apiPutSettings(request, 'alice', { showHanViet: true });
+    await openSignedIn(page, request, 'alice');
+
+    const total = await startTest(page, deck!, ['meaning']);
+    for (let i = 1; i <= total; i++) {
+      const word = page.locator('.qword');
+      await expect(word).toBeVisible();
+      const hasKanji = /[㐀-鿿]/.test(await word.innerText());
+      await page.getByRole('button', { name: 'Skip' }).click();
+      const feedback = page.locator('.feedback');
+      await expect(feedback).toBeVisible();
+      if (hasKanji) {
+        await expect(feedback.locator('.hvon')).toBeVisible({ timeout: 15_000 });
+        return;
+      }
+      await feedback.getByRole('button').last().click();
+    }
+    test.skip(true, 'no kanji word in this test');
   });
 });

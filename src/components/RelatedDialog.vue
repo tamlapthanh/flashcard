@@ -4,12 +4,15 @@ import { VBottomSheet, VMenu } from 'vuetify/components';
 import { api, ApiError } from '../api';
 import { t } from '../i18n';
 import { parseNote } from '../lib/note';
+import { hanVietOnRows } from '../lib/hanvietOn';
+import { loadKanji } from '../lib/kanjiLookup';
 import { canSpeak, speakJapanese } from '../lib/speech';
 import { STATUS_COLOR, STATUS_ICON, statusStyle } from '../lib/status';
 import { cardTextVars } from '../cardText';
 import { settings } from '../settings';
 import { radicalGroups } from '../lib/radicals';
 import type { KanjiInfo, LookupResult, StudyResult, StudyStatus } from '../types';
+import HanVietOnHint from './HanVietOnHint.vue';
 import KanjiPopup from './KanjiPopup.vue';
 import PitchLine from './PitchLine.vue';
 import ReadingText from './ReadingText.vue';
@@ -94,7 +97,7 @@ watch(
     wordKanji.value = [];
     if (!chars) return;
     try {
-      const records = await api.kanji(chars);
+      const records = await loadKanji(chars);
       if (kanjiChars.value === chars) wordKanji.value = records;
     } catch {
       /* no radical list: the popup is complete without it */
@@ -103,6 +106,24 @@ watch(
   { immediate: true }
 );
 const radicals = computed(() => radicalGroups(wordKanji.value));
+/* The lookup's own kanji list has no On readings: the hint reads the full records for the word's characters (shared, cached). */
+const hintChars = computed(() => [...new Set((result.value?.kanji ?? []).map((k) => k.literal))].join(''));
+const hintKanji = ref<KanjiInfo[]>([]);
+watch(
+  hintChars,
+  async (chars) => {
+    hintKanji.value = [];
+    if (!chars) return;
+    try {
+      const records = await loadKanji(chars);
+      if (hintChars.value === chars) hintKanji.value = records;
+    } catch {
+      /* no hint: the popup is complete without it */
+    }
+  },
+  { immediate: true }
+);
+const hintRows = computed(() => hanVietOnRows(hintKanji.value));
 /* A character of a radical list opens its own kanji in the small popup (as in the kanji sheet). */
 const partLit = ref<string | null>(null);
 
@@ -189,6 +210,14 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
         <div v-if="posText" class="item">
           <v-icon icon="mdi-tag-outline" color="warning" />
           <div><div class="label">{{ t('detail.pos') }}</div><span class="posv">{{ posText }}</span></div>
+        </div>
+
+        <div v-if="hintRows.length" class="item">
+          <v-icon icon="mdi-lightbulb-on-outline" color="teal" />
+          <div class="grow">
+            <div class="label">{{ t('detail.onHint') }}</div>
+            <HanVietOnHint :kanji="hintKanji" :headword="result?.headword ?? headword" :reading="result?.reading ?? reading" :ruby="result?.ruby ?? null" />
+          </div>
         </div>
 
         <div v-if="result?.example" class="item">

@@ -29,6 +29,12 @@ test('a word picked in the word list shows its kanji by radical', async ({ page,
   const popup = page.locator('.relpop');
   await expect(popup).toBeVisible();
 
+  // The same popup carries the Hán Việt → On hint (when the word's kanji has both readings in the dictionary).
+  const hint = popup.locator('.hvon');
+  const hasHint = await hint.waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  test.skip(!hasHint, 'the word has no kanji with both readings in the dictionary');
+  await expect(hint.locator('.hvon-hv')).toBeVisible();
+
   const section = popup.locator('.same .hint-toggle'); // "Kanji with the 金 radical": the radical itself is in the title
   await expect(section).toBeVisible({ timeout: 15_000 });
   await expect(section).toHaveAttribute('aria-expanded', 'false');

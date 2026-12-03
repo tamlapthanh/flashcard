@@ -6,6 +6,7 @@ import { cardTextVars } from '../cardText';
 import { vFitLine } from '../lib/fitLine';
 import ReadingText from '../components/ReadingText.vue';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
+import HanVietOnHint from '../components/HanVietOnHint.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
 import { buildQuiz, meaningLabel, restoreQuestion, spoken, type QuizKind, type QuizQuestion } from '../lib/quiz';
@@ -424,6 +425,7 @@ void load();
         <div class="fword jp">{{ question.card.headword }}</div>
         <div v-if="question.card.reading" class="freading jp">{{ question.card.reading }}</div>
         <div class="fmeaning">{{ question.card.meaning }}</div>
+        <HanVietOnHint v-if="settings.showHanViet" :headword="question.card.headword" :reading="question.card.reading" :ruby="question.card.furigana" compact class="fhvon" />
         <v-btn block color="primary" size="large" class="mt-3" :append-icon="isLast ? 'mdi-flag-checkered' : 'mdi-arrow-right'" @click="next">{{ isLast ? t('test.finish') : t('test.next') }}</v-btn>
       </div>
     </template>
@@ -912,5 +914,8 @@ void load();
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+}
+.fhvon {
+  margin-top: 8px;
 }
 </style>

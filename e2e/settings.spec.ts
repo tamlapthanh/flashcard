@@ -99,6 +99,22 @@ test.describe('settings sync in the app', () => {
     await page.locator('.ced .save').click(); // nothing is sent until Save
     await expect.poll(async () => ((await apiSettings(request, 'bob')).settings?.cardText as any)?.word?.size, { timeout: 10_000 }).toBeCloseTo(before + 1, 1);
   });
+
+  test('the Hán Việt → On hint texts are editable on the Back preview', async ({ page, request }) => {
+    await openSignedIn(page, request, 'bob');
+    await page.goto('/#/settings');
+    await page.locator('.sechead').filter({ hasText: 'Card Style' }).click();
+    await page.locator('.ced .chips .chip').filter({ hasText: 'Front' }).click(); // turns the sample to its Back (details)
+
+    const on = page.locator('.ced .ed').filter({ hasText: 'ガク' }).first();
+    await expect(on).toBeVisible();
+    await on.click();
+    const size = page.locator('.ced .bar input.num');
+    const before = Number(await size.inputValue());
+    await page.getByRole('button', { name: '+', exact: true }).click();
+    await page.locator('.ced .save').click();
+    await expect.poll(async () => ((await apiSettings(request, 'bob')).settings?.cardText as any)?.hvonOn?.size, { timeout: 10_000 }).toBeCloseTo(before + 1, 1);
+  });
 });
 
 test.describe('voice: save voice files', () => {
@@ -300,7 +316,7 @@ test.describe('card text size and colour editor', () => {
     await expect(page.locator('.ced .abtn')).toBeVisible();
     await expect(page.locator('.ced .tools .mk')).toHaveText(['あ', '漢', 'V', 'E']);
     await page.locator('.ced .chips .chip').first().click(); // Front -> Back
-    await expect(page.locator('.ced .detail .lbl')).toHaveCount(8); // Sino-Viet, part of speech, Vietnamese, English, example, pitch, notes, related
+    await expect(page.locator('.ced .detail .lbl')).toHaveCount(9); // Sino-Viet, part of speech, Hán Việt → On, Vietnamese, English, example, pitch, notes, related
     await expect(page.locator('.ced .detail .lbl').filter({ hasText: 'Vietnamese' })).toHaveCount(1);
     await page.locator('.ced .chips .chip', { hasText: 'Furigana' }).click(); // furigana on: the Sino-Vietnamese sits under the kanji
     await expect(page.locator('.ced .detail .back-head .hvr').first()).toHaveText('HƯƠNG');

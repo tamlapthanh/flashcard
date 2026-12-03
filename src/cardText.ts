@@ -57,6 +57,11 @@ export const CARD_TEXTS: CardTextDef[] = [
   { key: 'pitchLabel', group: 'back', en: 'Pitch accent text', vi: 'Chữ ghi giọng (pitch)', size: 14.72, light: TEXT_L, dark: TEXT_D },
   { key: 'notes', group: 'back', en: 'Notes', vi: 'Ghi chú', size: 14.72, light: TEXT_L, dark: TEXT_D },
   { key: 'related', group: 'back', en: 'Related words (link)', vi: 'Từ liên quan (liên kết)', size: 14.72, light: FOREST_L, dark: FOREST_D },
+  { key: 'hvonLiteral', group: 'back', en: 'Hán Việt → On: the kanji', vi: 'Hán Việt → On: chữ kanji', size: 16, light: HEAD_L, dark: HEAD_D },
+  { key: 'hvonHanviet', group: 'back', en: 'Hán Việt → On: the Hán Việt sound', vi: 'Hán Việt → On: âm Hán Việt', size: 14, light: HV_L, dark: HV_D },
+  { key: 'hvonOn', group: 'back', en: 'Hán Việt → On: the On reading', vi: 'Hán Việt → On: âm On', size: 14, light: RD_L, dark: RD_D },
+  { key: 'hvonRule', group: 'back', en: 'Hán Việt → On: the rule', vi: 'Hán Việt → On: quy tắc', size: 10.56, light: LEAF_L, dark: LEAF_D },
+  { key: 'hvonExample', group: 'back', en: 'Hán Việt → On: the example', vi: 'Hán Việt → On: ví dụ', size: 12, light: TEXT_L, dark: TEXT_D },
 
   { key: 'kGlyph', group: 'kanji', en: 'Kanji sheet: the kanji', vi: 'Bảng Kanji: chữ kanji', size: 41.6, light: HEAD_L, dark: HEAD_D },
   { key: 'kHanviet', group: 'kanji', en: 'Kanji sheet: Sino-Vietnamese', vi: 'Bảng Kanji: Hán Việt', size: 14, light: HV_L, dark: HV_D },

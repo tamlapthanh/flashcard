@@ -32,6 +32,32 @@ test.describe('details: Sino-Vietnamese kanji rows', () => {
   });
 });
 
+/* The Details also carry the Hán Việt → On hint; a kanji popup carries the same bridge on one line. */
+test.describe('details: Hán Việt → On hint', () => {
+  test('the pair, its rule and the compact bridge in the kanji popup', async ({ page, request }) => {
+    const deck = await richestDeck(request, 'alice');
+    test.skip(!deck || deck.counts.new + deck.counts.learning === 0, 'no new/learning cards in the local data');
+    await openSignedIn(page, request, 'alice');
+    await startStudy(page, deck!);
+
+    const hint = page.locator('.detail .hvon').filter({ has: page.locator('.hvon-rule') }).first();
+    let found = false;
+    for (let i = 0; i < 30 && !found; i++) {
+      await page.keyboard.press('ArrowUp');
+      found = await hint.waitFor({ timeout: 1500 }).then(() => true, () => false);
+      if (!found) await page.keyboard.press('ArrowRight');
+    }
+    test.skip(!found, 'no card with both a Hán Việt and an On reading in the first 30 cards');
+
+    await expect(hint.locator('.hvon-hv').first()).toBeVisible();
+    await expect(hint.locator('.hvon-on').first()).toBeVisible();
+    await expect(hint.locator('.hvon-rule').first()).toBeVisible();
+
+    await page.locator('.hvp button.k').first().click();
+    await expect(page.locator('.kanji .hvon.compact')).toBeVisible({ timeout: 15_000 });
+  });
+});
+
 /* On a phone (touch) the Notes are folded but open by themselves when the screen has room; the Memory hint of the kanji sheet is always folded at first. */
 test.describe('auto-open of Notes when there is room, Memory hint folded at first', () => {
   const TALL = { width: 412, height: 1600 };

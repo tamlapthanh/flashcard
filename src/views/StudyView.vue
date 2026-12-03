@@ -5,6 +5,7 @@ import { api, pendingResults, serverInfo, submitResult } from '../api';
 import { auth } from '../auth';
 import { t } from '../i18n';
 import Hanko from '../components/Hanko.vue';
+import HanVietOnHint from '../components/HanVietOnHint.vue';
 import ContextButton from '../components/ContextButton.vue';
 import KanjiSheet from '../components/KanjiSheet.vue';
 import PitchLine from '../components/PitchLine.vue';
@@ -243,6 +244,25 @@ function kanjiMeaning(k: KanjiInfo): string {
   const list = k.MeaningsVi.length ? k.MeaningsVi : k.MeaningsEn;
   return list.slice(0, 2).join('; ');
 }
+
+/* A few other words of this run that contain one of this card's kanji, as examples for the Hán Việt → On hint. */
+const hvOnExamples = computed(() => {
+  const current = card.value;
+  if (!current || !current.kanji.length) return [];
+  const literals = new Set(current.kanji.map((k) => k.Literal));
+  const seen = new Set<string>();
+  const out: { word: string; reading: string | null; meaning: string | null }[] = [];
+  for (const other of s.cards) {
+    if (other.id === current.id || seen.has(other.headword)) continue;
+    if (![...literals].some((ch) => other.headword.includes(ch))) continue;
+    seen.add(other.headword);
+    out.push({ word: other.headword, reading: other.reading, meaning: other.meaning });
+    if (out.length >= 4) break;
+  }
+  return out;
+});
+/* The hint has something to show only when a kanji has both a Sino-Vietnamese sound and an On reading. */
+const hasOnHint = computed(() => (card.value?.kanji ?? []).some((k) => !!k.HanViet?.trim() && k.Onyomi.length > 0));
 
 /* Step 3 (the "Chi tiết" sheet) only exists when the card has something beyond the word and its meaning. */
 const hasDetail = computed(() => {
@@ -894,6 +914,14 @@ onUnmounted(() => {
             <div v-if="card.pos" class="item">
               <v-icon icon="mdi-tag-outline" color="warning" />
               <div><div class="label">{{ t('detail.pos') }}</div><span class="posv">{{ card.pos }}</span></div>
+            </div>
+          </div>
+
+          <div v-if="hasOnHint" class="item">
+            <v-icon icon="mdi-lightbulb-on-outline" color="teal" />
+            <div class="grow">
+              <div class="label">{{ t('detail.onHint') }}</div>
+              <HanVietOnHint :kanji="card.kanji" :ruby="card.ruby" :reading="card.reading" :examples="hvOnExamples" />
             </div>
           </div>
 

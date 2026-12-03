@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { t } from '../i18n';
 import type { KanjiInfo } from '../types';
 import { compoundsOf, hintBesideCompounds, mnemonicOf } from '../lib/kanjiNotes';
+import HanVietOnHint from './HanVietOnHint.vue';
 import KanjiTree from './KanjiTree.vue';
 import RelatedDialog from './RelatedDialog.vue';
 import KanjiPopup from './KanjiPopup.vue';
@@ -104,6 +105,8 @@ function toggleHint(): void {
         <div v-if="radical"><div class="label flabel nocaps">{{ t('kanji.radical') }}</div><span class="jp krad">{{ radical }}</span></div>
       </div>
     </div>
+
+    <HanVietOnHint v-if="kanji.HanViet && kanji.Onyomi.length" :kanji="kanji" compact class="onbridge" />
 
     <div class="pair" :class="{ sbs: sideBySide && hintBesideCompounds(kanji), hopen: hintOpen }">
     <!-- Memory hint: the kanji as the sum of its parts. Every part is a same-size tile holding only the character; its sound
@@ -476,5 +479,9 @@ function toggleHint(): void {
   font-size: var(--s-kResult, 16px);
   font-style: var(--i-kResult, normal);
   color: var(--c-kResult, var(--jp));
+}
+.onbridge {
+  margin-top: 6px;
+  padding: 2px 0;
 }
 </style>

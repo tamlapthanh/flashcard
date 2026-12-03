@@ -300,3 +300,19 @@ test.describe('the same margins on every screen', () => {
     if (await info.count()) expect(await left('.infodeck')).toBeCloseTo(12, 0);
   });
 });
+
+test.describe('the Hán Việt → On hint on a wide screen', () => {
+  test('the Details show the pair and its rule', async ({ page }) => {
+    await startStudy(page, deck);
+    const hint = page.locator('.detail .hvon').filter({ has: page.locator('.hvon-rule') }).first();
+    let found = false;
+    for (let i = 0; i < 40 && !found; i++) {
+      await page.keyboard.press('ArrowUp');
+      found = await hint.waitFor({ timeout: 1200 }).then(() => true, () => false);
+      if (!found) await page.keyboard.press('ArrowRight');
+    }
+    test.skip(!found, 'no card with both a Hán Việt and an On reading in the first 40 cards');
+    await expect(hint).toBeVisible();
+    await expect(hint.locator('.hvon-rule').first()).toBeVisible();
+  });
+});

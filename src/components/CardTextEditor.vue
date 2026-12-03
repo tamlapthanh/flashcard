@@ -235,6 +235,24 @@ function resetAll(): void {
             </div>
           </div>
           <div class="item">
+            <v-icon icon="mdi-lightbulb-on-outline" color="teal" />
+            <div class="grow">
+              <EdText k="label" block nobar :sel="sel" :name="labelName" align="left" class="lbl" @pick="pick">{{ t('detail.onHint') }}</EdText>
+              <div class="hvonrow">
+                <EdText k="hvonLiteral" :sel="sel" :name="vi('Hán Việt → On: chữ kanji', 'Hán Việt → On: the kanji')" align="left" class="jp" @pick="pick">学</EdText>
+                <EdText k="hvonHanviet" :sel="sel" :name="vi('Hán Việt → On: âm Hán Việt', 'Hán Việt → On: the Hán Việt sound')" align="left" class="bold" @pick="pick">HỌC</EdText>
+                <span class="hvonarrow">→</span>
+                <EdText k="hvonOn" :sel="sel" :name="vi('Hán Việt → On: âm On', 'Hán Việt → On: the On reading')" align="left" class="jp" @pick="pick">ガク</EdText>
+                <EdText k="hvonRule" :sel="sel" :name="vi('Hán Việt → On: quy tắc', 'Hán Việt → On: the rule')" align="left" @pick="pick">h → g · -oc → -ku</EdText>
+              </div>
+              <div class="hvonrow">
+                <span class="hvonlbl">{{ t('hvOn.examples') }}</span>
+                <EdText k="hvonExample" :sel="sel" :name="vi('Hán Việt → On: ví dụ', 'Hán Việt → On: the example')" align="left" class="jp" @pick="pick">学生 がくせい</EdText>
+                <EdText k="hvonExample" nobar :sel="sel" :name="vi('Hán Việt → On: ví dụ', 'Hán Việt → On: the example')" align="left" @pick="pick">học sinh</EdText>
+              </div>
+            </div>
+          </div>
+          <div class="item">
             <v-icon icon="mdi-format-quote-open-outline" color="secondary" />
             <div class="grow">
               <EdText k="label" block nobar :sel="sel" :name="labelName" align="left" class="lbl" @pick="pick">{{ t('detail.example') }}</EdText>
@@ -311,6 +329,13 @@ function resetAll(): void {
                 <EdText k="kRadical" :sel="sel" :name="vi('Bảng Kanji: bộ thủ', 'Kanji sheet: radical')" align="left" class="jp" @pick="pick">香 HƯƠNG</EdText>
               </div>
             </div>
+          </div>
+
+          <div class="khvon">
+            <EdText k="hvonHanviet" :sel="sel" :name="vi('Hán Việt → On: âm Hán Việt', 'Hán Việt → On: the Hán Việt sound')" align="left" class="bold" @pick="pick">HỌC</EdText>
+            <span class="hvonarrow">→</span>
+            <EdText k="hvonOn" :sel="sel" :name="vi('Hán Việt → On: âm On', 'Hán Việt → On: the On reading')" align="left" class="jp" @pick="pick">ガク</EdText>
+            <EdText k="hvonRule" :sel="sel" :name="vi('Hán Việt → On: quy tắc', 'Hán Việt → On: the rule')" align="left" @pick="pick">h → g · -oc → -ku</EdText>
           </div>
 
           <div class="ksec">
@@ -889,5 +914,26 @@ function resetAll(): void {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
+}
+.hvonrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+.hvonarrow {
+  opacity: 0.5;
+}
+.hvonlbl {
+  opacity: 0.7;
+}
+.khvon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 2px 0;
 }
 </style>

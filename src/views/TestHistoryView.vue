@@ -153,25 +153,30 @@ async function removePaper(): Promise<void> {
 
 const missedIds = computed(() => answers.value.filter((a) => a.answered && !a.correct && a.word).map((a) => a.word!.id));
 
-/* Unfinished tests first (they can be continued), then the assigned ones, then the finished ones. */
+/* Unfinished tests first (they can be continued), then the assigned ones, then the finished ones: those split into the attempts at
+   assigned tests and the tests the user made themselves. */
 interface Group {
-  key: 'open' | 'papers' | 'done';
+  key: 'open' | 'papers' | 'done-assigned' | 'done-own';
   icon: string;
   title: string;
   items: TestSessionInfo[]; // empty for the assigned tests: they are in `papers`
 }
 /* A user has one unfinished attempt at an assigned test at a time: it shows on the assigned test's own card (Continue), not twice. */
-const paperIds = computed(() => new Set(papers.value.map((p) => p.paperId)));
+const papersById = computed(() => new Map(papers.value.map((p) => [p.paperId, p] as const)));
+/* The admin who made the paper an attempt comes from; null when the paper is not in the list (the user made the test). */
+const creatorOf = (s: TestSessionInfo): string | null => (s.paperId ? papersById.value.get(s.paperId)?.createdBy ?? null : null);
 const openOf = (p: PaperInfo): TestSessionInfo | undefined => sessions.value.find((s) => s.status === 'open' && s.paperId === p.paperId);
-const groups = computed<Group[]>(() =>
-  (
+const groups = computed<Group[]>(() => {
+  const done = sessions.value.filter((s) => s.status === 'done');
+  return (
     [
-      { key: 'open', icon: 'mdi-play-circle-outline', title: t('tests.secOpen'), items: sessions.value.filter((s) => s.status === 'open' && !(s.paperId && paperIds.value.has(s.paperId))) },
+      { key: 'open', icon: 'mdi-play-circle-outline', title: t('tests.secOpen'), items: sessions.value.filter((s) => s.status === 'open' && !(s.paperId && papersById.value.has(s.paperId))) },
       { key: 'papers', icon: 'mdi-clipboard-text-outline', title: t('tests.secAssigned'), items: [] },
-      { key: 'done', icon: 'mdi-history', title: t('tests.secDone'), items: sessions.value.filter((s) => s.status === 'done') }
+      { key: 'done-assigned', icon: 'mdi-clipboard-check-outline', title: t('tests.secDoneAssigned'), items: done.filter((s) => !!s.paperId) },
+      { key: 'done-own', icon: 'mdi-history', title: t('tests.secDoneOwn'), items: done.filter((s) => !s.paperId) }
     ] as Group[]
-  ).filter((g) => (g.key === 'papers' ? papers.value.length > 0 : g.items.length > 0))
-);
+  ).filter((g) => (g.key === 'papers' ? papers.value.length > 0 : g.items.length > 0));
+});
 
 /* Goes on with an unfinished test: the screen of the test gets its questions back from the server, from the first one not done. */
 function resume(s: TestSessionInfo): void {
@@ -292,7 +297,7 @@ onMounted(() => {
             <span v-if="s.status === 'open'" class="scoreline openline">{{ s.answered }}/{{ s.total }}</span>
             <span v-else class="scoreline doneline" :class="{ perfect: s.answered > 0 && s.correct === s.answered }">{{ s.correct }}/{{ s.answered }}</span>
           </div>
-          <div class="text-caption text-medium-emphasis">{{ when(s.at) }}<span v-if="s.tags.length"> · {{ s.tags.join(', ') }}</span></div>
+          <div class="text-caption text-medium-emphasis">{{ when(s.at) }}<span v-if="s.tags.length"> · {{ s.tags.join(', ') }}</span><span v-if="creatorOf(s)"> · {{ t('papers.by', { user: creatorOf(s)! }) }}</span></div>
           <div class="kindline text-caption">
             <span v-if="s.nListen"><v-icon icon="mdi-volume-high" size="12" /> {{ t('test.shortListen') }} {{ t('test.score', { correct: s.correctListen, total: s.answeredListen }) }}<span class="of">/{{ s.nListen }}</span></span>
             <span v-if="s.nMeaning"><v-icon icon="mdi-translate" size="12" /> {{ t('test.shortMeaning') }} {{ t('test.score', { correct: s.correctMeaning, total: s.answeredMeaning }) }}<span class="of">/{{ s.nMeaning }}</span></span>
@@ -344,7 +349,7 @@ onMounted(() => {
       <div class="sbody pa-4 pt-1">
         <div v-if="current" class="head">
           <div class="jp deck">{{ current.paperTitle || current.deckName }}</div>
-          <div class="text-caption text-medium-emphasis">{{ when(current.at) }} · {{ t('test.score', { correct: current.correct, total: current.answered }) }}<span v-if="current.answered < current.total"> · {{ t('test.notDone', { n: current.total - current.answered }) }}</span></div>
+          <div class="text-caption text-medium-emphasis">{{ when(current.at) }} · {{ t('test.score', { correct: current.correct, total: current.answered }) }}<span v-if="current.answered < current.total"> · {{ t('test.notDone', { n: current.total - current.answered }) }}</span><span v-if="creatorOf(current)"> · {{ t('papers.by', { user: creatorOf(current)! }) }}</span></div>
         </div>
         <v-progress-linear v-if="detailLoading" indeterminate color="primary" class="my-2" />
         <v-alert v-if="detailFailed" type="error" variant="tonal" density="compact" class="my-2">{{ t('test.historyError') }}</v-alert>
@@ -380,6 +385,10 @@ onMounted(() => {
 .v-theme--dark .histpage .kindline,
 .v-theme--dark .histpage .doneline {
   color: var(--leaf);
+}
+/* the done-own heading is a small bold line: the darker purple is hard to read on the dark page */
+.v-theme--dark .histpage .s-done-own {
+  --sc: #c9a0f0;
 }
 .v-theme--dark .histpage .doneline.perfect {
   color: rgb(var(--v-theme-primary));
@@ -527,7 +536,8 @@ onMounted(() => {
 }
 .s-open { --sc: #ef8a17; }
 .s-papers { --sc: #1e88e5; }
-.s-done { --sc: #8e4ec6; }
+.s-done-assigned { --sc: #1e88e5; }
+.s-done-own { --sc: #8e4ec6; }
 .paperrow {
   cursor: default;
 }
