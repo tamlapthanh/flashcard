@@ -271,6 +271,32 @@ export interface HanVietOnGuidePair {
   rule: string | null;
 }
 
+export interface HanVietOnRuleExample {
+  literal: string;
+  hanviet: string;
+  on: string;
+  /** A word that really uses this On, when the dictionary has one. */
+  word: string | null;
+  reading: string | null;
+  meaning: string | null;
+}
+
+export interface HanVietOnOnsetRule {
+  onset: string;
+  initials: readonly string[];
+}
+
+export interface HanVietOnFinalRule {
+  key: string;
+  display: string;
+  endings: readonly HanVietOnGuideEnding[];
+}
+
+export interface HanVietOnRules {
+  onsets: readonly HanVietOnOnsetRule[];
+  finals: readonly HanVietOnFinalRule[];
+}
+
 export interface HanVietOnGuide {
   /** The sound as stored, e.g. "học". */
   hanviet: string;
@@ -332,6 +358,35 @@ export function hanVietOnGuide(hanviet: string, ons: readonly HanVietOnGuideOn[]
     possibleEndings,
     pairs
   };
+}
+
+/**
+ * The rule tables as plain data, for the "all rules" reference. The private tables stay private: every array is
+ * a copy, so a caller cannot change the rules the hint uses. `q` is left out because `splitHanViet` always reads
+ * "qu" (q never stands alone in Vietnamese); all other onsets are usable.
+ */
+export type HanVietOnCoda = 'c' | 'p' | 't' | 'mn' | 'ng' | 'vowel';
+
+/** The coda family of a final key, for grouping the full reference by the last sound. */
+export function hanVietOnCoda(key: string): HanVietOnCoda {
+  if (key.endsWith('ch') || key.endsWith('c')) return 'c';
+  if (key.endsWith('p')) return 'p';
+  if (key.endsWith('t')) return 't';
+  if (key.endsWith('ng') || key.endsWith('nh')) return 'ng';
+  if (key.endsWith('m') || key.endsWith('n')) return 'mn';
+  return 'vowel';
+}
+
+export function hanVietOnRules(): HanVietOnRules {
+  const onsets = Object.entries(INITIAL_RULES)
+    .filter(([onset]) => onset !== 'q')
+    .map(([onset, initials]) => ({ onset, initials: [...initials] }));
+  const finals = Object.entries(FINAL_RULES).map(([key, morae]) => ({
+    key,
+    display: `-${key}`,
+    endings: morae.map((mora) => ({ mora, roman: MORA_ROMAN[mora] ?? null }))
+  }));
+  return { onsets, finals };
 }
 
 /** Kana that lose their voicing mark; used to see through rendaku (ざい → さい) without inventing an On. */

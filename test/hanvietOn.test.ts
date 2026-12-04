@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { explainHanVietOn, hanCharsOf, hanVietOnGuide, hanVietOnRows, rubyMatchesOn, splitHanViet, stripTones, toHiragana, usedOnsInWord } from '../src/lib/hanvietOn';
+import { explainHanVietOn, hanCharsOf, hanVietOnCoda, hanVietOnGuide, hanVietOnRows, hanVietOnRules, rubyMatchesOn, splitHanViet, stripTones, toHiragana, usedOnsInWord } from '../src/lib/hanvietOn';
+import { COMMON_FINAL_KEYS, COMMON_ONSET_GROUPS, FINAL_EXAMPLES, MEMORABLE_PAIRS, ON_GROUPS, ONSET_EXAMPLES } from '../src/lib/hanvietOnExamples';
 import type { KanjiInfo } from '../src/types';
 
 const kanji = (over: Partial<KanjiInfo> & Pick<KanjiInfo, 'Literal'>): KanjiInfo => ({
@@ -173,6 +174,69 @@ describe('hanVietOnGuide', () => {
     expect(guide.pairs.map((p) => p.used)).toEqual([true, false, false]);
     expect(guide.pairs[0]!.rule).toBe(explainHanVietOn('thực', 'ショク'));
     expect(guide.pairs[1]!.rule).toBe(explainHanVietOn('thực', 'ジキ'));
+  });
+});
+
+describe('hanVietOnRules and reference data', () => {
+  it('exposes every usable rule, with q left out', () => {
+    const rules = hanVietOnRules();
+    expect(rules.onsets).toHaveLength(25);
+    expect(rules.finals).toHaveLength(80);
+    expect(rules.onsets.map((r) => r.onset)).not.toContain('q');
+    expect(rules.onsets.find((r) => r.onset === 'h')!.initials).toEqual(['k', 'g', 'gy', 'w']);
+    expect(rules.finals.find((r) => r.key === 'oc')!.endings.map((e) => e.roman)).toEqual(['ku', 'ki', 'tsu', 'chi']);
+  });
+
+  it('returns copies, so a caller cannot change the rules the hint uses', () => {
+    const first = hanVietOnRules();
+    (first.onsets[0]!.initials as string[]).push('zz');
+    expect(hanVietOnRules().onsets[0]!.initials).not.toContain('zz');
+  });
+
+  it('groups every final by one coda family', () => {
+    const rules = hanVietOnRules();
+    const groups = rules.finals.map((r) => hanVietOnCoda(r.key));
+    expect(groups.every((g) => ['c', 'p', 't', 'mn', 'ng', 'vowel'].includes(g))).toBe(true);
+    expect(groups).toHaveLength(rules.finals.length);
+    expect(hanVietOnCoda('ach')).toBe('c');
+    expect(hanVietOnCoda('ap')).toBe('p');
+    expect(hanVietOnCoda('at')).toBe('t');
+    expect(hanVietOnCoda('an')).toBe('mn');
+    expect(hanVietOnCoda('ang')).toBe('ng');
+    expect(hanVietOnCoda('a')).toBe('vowel');
+  });
+
+  it('keeps every example inside a real rule and describes a real pair', () => {
+    const rules = hanVietOnRules();
+    const onsets = new Set(rules.onsets.map((r) => r.onset));
+    const finals = new Set(rules.finals.map((r) => r.key));
+    for (const key of Object.keys(ONSET_EXAMPLES)) expect(onsets.has(key)).toBe(true);
+    for (const key of Object.keys(FINAL_EXAMPLES)) expect(finals.has(key)).toBe(true);
+    for (const example of [...Object.values(ONSET_EXAMPLES), ...Object.values(FINAL_EXAMPLES)]) {
+      expect(example.literal).not.toBe('');
+      expect(example.hanviet).not.toBe('');
+      expect(example.on).not.toBe('');
+      expect(explainHanVietOn(example.hanviet, example.on)).not.toBeNull();
+      if (example.word) {
+        expect(example.word).toContain(example.literal);
+        expect(example.reading).toBeTruthy();
+      }
+    }
+    expect(ONSET_EXAMPLES['h']).toMatchObject({ literal: '会', on: 'カイ' });
+    expect(FINAL_EXAMPLES['oc']).toMatchObject({ literal: '学', on: 'ガク' });
+    expect(FINAL_EXAMPLES['ât']).toMatchObject({ literal: '日', on: 'ニチ' });
+  });
+
+  it('curates common lists that exist in the rule tables', () => {
+    const rules = hanVietOnRules();
+    const onsets = new Set(rules.onsets.map((r) => r.onset));
+    const finals = new Set(rules.finals.map((r) => r.key));
+    for (const group of COMMON_ONSET_GROUPS) for (const key of group.keys) expect(onsets.has(key)).toBe(true);
+    for (const key of COMMON_FINAL_KEYS) expect(finals.has(key)).toBe(true);
+    expect(MEMORABLE_PAIRS).toHaveLength(14);
+    expect(ON_GROUPS).toHaveLength(2);
+    expect(ON_GROUPS.find((g) => g.on === 'シン')!.chars.map((c) => c.literal)).toEqual(['心', '新', '身', '神', '進']);
+    expect(ON_GROUPS.find((g) => g.on === 'カ')!.chars.map((c) => c.literal)).toEqual(['火', '化', '家', '可']);
   });
 });
 

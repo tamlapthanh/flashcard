@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
-import { api, fetchVoicePreview, me, pendingResults, serverInfo, type VoiceConfig, type VoiceMode, type VoiceOption, type VoiceOptions, type VoiceProvider } from '../api';
-import AccessPanel from '../components/AccessPanel.vue';
+import { computed, reactive, ref } from 'vue';
+import { me, pendingResults, type VoiceMode } from '../api';
 import Flag from '../components/Flag.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
@@ -11,7 +10,7 @@ import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
 import { AUTO_MAX_SEC, AUTO_MIN_SEC, settings, type ChosenVoice } from '../settings';
 
 /* The three groups of settings fold away: tap a heading to show or hide it (all folded at first, each with a one-line summary). */
-const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, access: false, voice: false, eleven: false, google: false });
+const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, voice: false });
 
 /* Auto play times: whole seconds, within the limits of the settings. */
 function bump(key: 'autoFrontSec' | 'autoBackSec' | 'listAutoSec', delta: number): void {
@@ -28,55 +27,7 @@ async function copySamples(): Promise<void> {
     /* the browser did not allow the clipboard */
   }
 }
-/* Admin only: how much of the ElevenLabs credits is used. Read (free) the first time the ElevenLabs Voice section is opened, and again on "Refresh". */
-type VoiceUsage = { used: number; limit: number; percent: number; resetAt: string | null; tier: string | null };
-const usage = ref<VoiceUsage | null>(null);
-const usageState = ref<'idle' | 'loading' | 'error'>('idle');
-
-/* Admin only: the Google characters counted by the server this month (Google itself has no usage API). */
-type GoogleUsage = { used: number; limit: number; percent: number; month: string; stored: boolean; error: string | null };
-const googleUsage = ref<GoogleUsage | null>(null);
-const googleState = ref<'idle' | 'loading' | 'error'>('idle');
-async function loadGoogleUsage(): Promise<void> {
-  googleState.value = 'loading';
-  try {
-    googleUsage.value = await api.voiceUsage();
-    googleState.value = 'idle';
-  } catch {
-    googleState.value = 'error';
-  }
-}
-
-/* Admin only: which provider reads the words. Changing it makes the server keep a new cache version, so the browser drops its copies. */
-const switching = ref<VoiceMode | null>(null);
-const voiceError = ref('');
 const voiceName = (p: VoiceMode): string => (p === 'device' ? t('set.voiceDevice') : p === 'google' ? t('set.voiceGoogle') : t('set.voiceElevenlabs'));
-/* The tab of the provider in use carries "(Selected)" in its name, so the two service tabs are told apart without opening them. */
-const voiceTabName = (p: VoiceMode, label: string): string => (me.voiceProvider === p ? `${label} (${t('set.voiceSelected')})` : label);
-/* Once Google's monthly characters reach the limit the server stops paying for it (and moves everybody to ElevenLabs), so the choice is refused here first. */
-const googleText = computed(() => (googleUsage.value ? { used: googleUsage.value.used.toLocaleString(), limit: googleUsage.value.limit.toLocaleString() } : null));
-const googleLimitReached = computed(() => !!googleUsage.value && googleUsage.value.limit > 0 && googleUsage.value.used >= googleUsage.value.limit);
-async function switchVoice(provider: unknown): Promise<void> {
-  if (typeof provider !== 'string' || switching.value || provider === me.voiceProvider) return;
-  if (provider === 'google' && googleLimitReached.value && googleText.value) {
-    voiceError.value = t('set.voiceGoogleLimitReached', googleText.value);
-    return;
-  }
-  const picked = provider as VoiceMode;
-  switching.value = picked;
-  voiceError.value = '';
-  try {
-    const saved = await api.setVoiceProvider(picked);
-    me.voiceProvider = saved.provider;
-    me.voiceVersion = saved.updatedAt;
-    await clearSpeechCaches(); // the files made by the other voice must never play again
-  } catch {
-    voiceError.value = picked === 'google' ? t('set.voiceGoogleCheckFail') : t('set.voiceSwitchFail');
-  } finally {
-    switching.value = null;
-  }
-}
-
 /* A user the admin lets pick a voice: between the voices on their list (settings.voice, synced like the rest). It only
    changes what plays for this user; the provider engines keep the admin's voice/model/speed for each service. */
 const mySwitching = ref(false);
@@ -92,190 +43,6 @@ async function switchMyVoice(provider: unknown): Promise<void> {
   }
 }
 
-/* The voice itself: the list comes from the providers (metadata only, no characters spent), and a change rebuilds the
-   server's engines with the new voice/model/speed. The form is saved per provider; the sample is synthesized once per
-   settings and then cached by the engine. */
-const voiceOptions = ref<VoiceOptions | null>(null);
-const voiceOptionsState = ref<'idle' | 'loading' | 'error'>('idle');
-const voiceForm = ref<VoiceConfig | null>(null);
-const voiceSaving = reactive({ elevenlabs: false, google: false });
-const voiceSaved = reactive({ elevenlabs: false, google: false });
-const previewing = reactive({ elevenlabs: false, google: false });
-const voiceFormError = ref<'' | 'elevenlabs' | 'google'>('');
-const voiceFormErrorText = ref('');
-let previewAudio: HTMLAudioElement | null = null;
-let previewUrl = '';
-
-const cloneVoice = (config: VoiceConfig): VoiceConfig => ({ ...config, elevenlabs: { ...config.elevenlabs }, google: { ...config.google } });
-
-async function loadVoiceOptions(): Promise<void> {
-  voiceOptionsState.value = 'loading';
-  voiceFormError.value = '';
-  try {
-    const options = await api.voiceOptions();
-    voiceOptions.value = options;
-    voiceForm.value = cloneVoice(options.current);
-    voiceOptionsState.value = 'idle';
-  } catch {
-    voiceOptionsState.value = 'error';
-  }
-}
-
-const elevenDirty = computed(() => {
-  const current = voiceOptions.value?.current;
-  const form = voiceForm.value;
-  if (!current || !form) return false;
-  return (
-    current.elevenlabs.voice !== form.elevenlabs.voice || current.elevenlabs.model !== form.elevenlabs.model || current.elevenlabs.speed !== form.elevenlabs.speed
-  );
-});
-const googleDirty = computed(() => {
-  const current = voiceOptions.value?.current;
-  const form = voiceForm.value;
-  return !!current && !!form && current.google.voice !== form.google.voice;
-});
-
-async function saveVoice(provider: VoiceProvider): Promise<boolean> {
-  const form = voiceForm.value;
-  if (!form || voiceSaving[provider]) return false;
-  voiceSaving[provider] = true;
-  voiceSaved[provider] = false;
-  voiceFormError.value = '';
-  const before = me.voiceVersion;
-  try {
-    const saved = await api.updateVoice(provider === 'elevenlabs' ? { elevenlabs: { ...form.elevenlabs } } : { google: { ...form.google } });
-    me.voiceProvider = saved.provider;
-    me.voiceVersion = saved.updatedAt;
-    if (voiceOptions.value) voiceOptions.value.current = saved;
-    // Keep edits made in the other tab (they are not saved by this request).
-    const nextForm = cloneVoice(saved);
-    if (provider === 'elevenlabs') nextForm.google = { ...form.google };
-    else nextForm.elevenlabs = { ...form.elevenlabs };
-    voiceForm.value = nextForm;
-    // Only the voice that plays matters for the browser's cache: editing the other provider leaves it alone.
-    if (saved.updatedAt !== before) await clearSpeechCaches();
-    voiceSaved[provider] = true;
-    setTimeout(() => (voiceSaved[provider] = false), 2000);
-    return true;
-  } catch {
-    voiceFormError.value = provider;
-    voiceFormErrorText.value = t('set.voiceSettingsFail');
-    return false;
-  } finally {
-    voiceSaving[provider] = false;
-  }
-}
-
-function stopPreview(): void {
-  previewAudio?.pause();
-  previewAudio = null;
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = '';
-}
-
-async function previewVoice(provider: VoiceProvider): Promise<void> {
-  const form = voiceForm.value;
-  if (!form || previewing[provider]) return;
-  previewing[provider] = true;
-  voiceFormError.value = '';
-  try {
-    // The sample uses the form of that tab, saved or not; it does not change the service that plays the words.
-    const input = provider === 'elevenlabs'
-      ? { provider, voice: form.elevenlabs.voice, model: form.elevenlabs.model, speed: form.elevenlabs.speed }
-      : { provider, voice: form.google.voice };
-    const blob = await fetchVoicePreview(input);
-    stopPreview();
-    previewUrl = URL.createObjectURL(blob);
-    previewAudio = new Audio(previewUrl);
-    previewAudio.onended = stopPreview;
-    await previewAudio.play();
-  } catch {
-    voiceFormError.value = provider;
-    voiceFormErrorText.value = t('set.voicePreviewFail');
-  } finally {
-    previewing[provider] = false;
-    if (provider === 'google') void loadGoogleUsage(); // the sample is a paid Google call: show the new total
-  }
-}
-
-const voiceItemProps = (item: VoiceOption): { subtitle?: string } => {
-  const parts: string[] = [];
-  if (item.mine) parts.push(t('set.voiceMine'));
-  if (item.detail === 'current') parts.push(t('set.voiceCurrent'));
-  else if (item.detail) parts.push(item.detail);
-  return { subtitle: parts.join(' · ') || undefined };
-};
-watch(
-  () => me.admin && open.voice,
-  (show) => {
-    if (show && !voiceOptions.value && voiceOptionsState.value !== 'loading') void loadVoiceOptions();
-  }
-);
-onBeforeUnmount(stopPreview);
-watch(
-  () => open.voice || open.eleven || open.google,
-  (anyOpen) => {
-    if (!anyOpen) stopPreview();
-  }
-);
-watch(
-  () => open.eleven,
-  (elevenOpen, wasOpen) => {
-    if (wasOpen && !elevenOpen) stopPreview();
-  }
-);
-watch(
-  () => open.google,
-  (googleOpen, wasOpen) => {
-    if (wasOpen && !googleOpen) stopPreview();
-  }
-);
-async function loadUsage(): Promise<void> {
-  usageState.value = 'loading';
-  try {
-    usage.value = await api.speechUsage();
-    usageState.value = 'idle';
-  } catch {
-    usageState.value = 'error';
-  }
-}
-watch(
-  () => open.eleven && me.admin && me.voiceAvailable.includes('elevenlabs'),
-  (show) => {
-    if (show && usageState.value !== 'loading') void loadUsage(); // fresh every time it opens
-  }
-);
-watch(
-  () => open.google && me.admin && me.voiceAvailable.includes('google'),
-  (show) => {
-    if (show && googleState.value !== 'loading') void loadGoogleUsage();
-  }
-);
-/* The Google count decides whether its radio can be picked, so it is read as soon as Choose Voice opens, not only when the Google tab does. */
-watch(
-  () => open.voice && me.admin && me.voiceAvailable.includes('google'),
-  (show) => {
-    if (show && googleState.value !== 'loading') void loadGoogleUsage();
-  }
-);
-const usageReset = computed(() => (usage.value?.resetAt ? new Date(usage.value.resetAt).toLocaleDateString() : ''));
-const usageDays = computed(() => (usage.value?.resetAt ? Math.max(0, Math.ceil((new Date(usage.value.resetAt).getTime() - Date.now()) / 86_400_000)) : 0));
-/* Google counts by calendar month, so its reset day is the first of the next one; shown in the same shape as the ElevenLabs line. */
-const googleReset = computed(() => {
-  const month = googleUsage.value?.month;
-  const parts = month ? /^(\d{4})-(\d{2})$/.exec(month) : null;
-  if (!parts) return null;
-  const reset = new Date(Number(parts[1]), Number(parts[2]), 1); // month is 1-based, so this is the first day of the following month
-  return { date: reset.toLocaleDateString(), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
-});
-/* How far through the period we are. The account only says when it resets, so the period is taken as a month (30 days): about right for a monthly plan. */
-const PERIOD_DAYS = 30;
-const timePct = computed(() => Math.min(100, Math.max(0, ((PERIOD_DAYS - usageDays.value) / PERIOD_DAYS) * 100)));
-const usageColor = computed(() => colorFor(usage.value?.percent ?? 0));
-/** Green, then orange from 70%, red from 90%. */
-function colorFor(percent: number): string {
-  return percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'primary';
-}
 const directionSummary = computed(() => (settings.direction === 'forward' ? t('deck.dirForward') : t('deck.dirReverse')));
 </script>
 
@@ -311,6 +78,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 <style scoped>
 /* The page keeps the full width of the window, like the other screens; only the controls that would
    otherwise stretch (theme buttons, strictness toggle, the voice selects) are capped below. */
+/* The admin voice editor rendered inline on the Users screen: show only the voice section. */
 .settings-page {
   width: 100%;
 }
@@ -341,19 +109,6 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .warm .hint {
   color: #6b5a4a !important;
   opacity: 1;
-}
-/* the ElevenLabs speed slider: label on the left, value on the right */
-.speedrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.speedval {
-  min-width: 34px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 /* Phones have no mouse, hence no tooltips: the tooltip switch is hidden there. */
 @media not all and (hover: hover) and (pointer: fine) {
@@ -443,27 +198,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 .voicechoices .v-radio {
   min-height: 34px;
 }
-/* the child sections inside Choose Voice use the same bar as the headings outside, stacked vertically */
-.sechead.subvoice {
-  margin: 4px 0 8px;
-}
-/* Admin-only sections (Handwriting, Voice): a violet bar instead of the green one, so they stand apart. */
-.usage-title {
-  margin-bottom: 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--forest);
-}
-.warm .usage-title {
-  color: #4e342e;
-}
-.v-theme--dark .usage-title {
-  color: #eef8e4;
-}
-/* the per-user access panel inside Settings: the cards bring their own background, so only the gap is needed */
-.accesswrap {
-  margin: 0 0 8px;
-}
+/* Admin-only sections (Handwriting): a violet bar instead of the green one, so they stand apart. */
 .sechead.admin {
   background: color-mix(in srgb, #8e4ec6 20%, var(--paper));
   border-color: color-mix(in srgb, #8e4ec6 42%, var(--paper-edge));
@@ -498,24 +233,6 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 }
 .v-theme--dark .sechead.admin {
   color: #f0e4fb;
-}
-/* The service in use: its tab takes the app's main green (the round menu button's colour) instead of the admin violet. */
-.sechead.admin.subvoice.on,
-.sechead.admin.subvoice.on[aria-expanded='true'],
-.warm .sechead.admin.subvoice.on,
-.warm .sechead.admin.subvoice.on[aria-expanded='true'] {
-  background: rgb(var(--v-theme-primary));
-  border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
-}
-.sechead.admin.subvoice.on .glyph,
-.warm .sechead.admin.subvoice.on .glyph {
-  background: color-mix(in srgb, rgb(var(--v-theme-on-primary)) 20%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-  .sechead.admin.subvoice.on:hover {
-    border-color: rgb(var(--v-theme-primary)); /* the green edge stays while the pointer is over it (the violet hover rule would take it back) */
-  }
 }
 .sechead .sum {
   flex: 1;
@@ -617,77 +334,6 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   white-space: normal; /* the explanation may take two lines instead of being cut */
   -webkit-line-clamp: unset;
 }
-.usagehead {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end; /* only the refresh button, at the right */
-  margin-bottom: 4px;
-}
-.usagebody {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap; /* a narrow phone puts the numbers under the ring */
-}
-.usagepct {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1;
-}
-.usagepct small {
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.usagenums {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.usageused b {
-  font-size: 1.5rem;
-}
-.usageused span,
-.usageleft,
-.usagereset {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-.usageleft {
-  font-weight: 600;
-  opacity: 1;
-}
-.usagetime {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--paper-edge);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.usagebar {
-  display: grid;
-  grid-template-columns: 64px 1fr 40px;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.8rem;
-}
-.usagebar .n {
-  text-align: right;
-  font-weight: 700;
-}
-.usagepace {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-.usagepace.fast {
-  color: rgb(var(--v-theme-warning));
-  font-weight: 600;
-  opacity: 1;
-}
-.usagereset .v-icon {
-  vertical-align: -3px;
-}
 .samplesrow {
   display: flex;
   align-items: center;
@@ -711,9 +357,8 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
     max-width: 820px; /* four short buttons at the left; the page itself is still full width */
   }
 }
-/* The strictness buttons and the voice dropdowns would otherwise run across the whole window. */
-.strictness,
-.voicefield {
+/* The strictness buttons would otherwise run across the whole window. */
+.strictness {
   max-width: 520px;
 }
 /* Each theme button shows its own theme's colours, whatever theme is active: the chosen one is a solid
@@ -774,7 +419,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
 <template>
   <TopBar :title="t('set.title')" back />
 
-  <v-container fluid class="settings-page px-3 pt-1" :class="{ warm: settings.theme === 'light' }">
+  <v-container fluid class="px-3 pt-1" :class="{ 'settings-page': true, warm: settings.theme === 'light' }">
     <button type="button" class="sechead" :data-tip="t('tip.section')" :aria-expanded="open.size" @click="open.size = !open.size">
       <span class="glyph">字</span><span class="name">{{ t('set.fontSize') }}</span><span class="sum" />
       <v-icon :icon="open.size ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
@@ -927,17 +572,6 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
     </v-list>
     </v-expand-transition>
 
-    <!-- admin only: what each user may use (decks, functions, voices); the same panel as /tests/access -->
-    <template v-if="me.admin">
-    <button type="button" class="sechead admin" :data-tip="t('tip.section')" :aria-expanded="open.access" data-testid="access-section" @click="open.access = !open.access">
-      <span class="glyph">権</span><span class="name">{{ t('access.title') }}</span><span class="sum">{{ t('access.sectionSub') }}</span>
-      <v-icon :icon="open.access ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
-    </button>
-    <v-expand-transition>
-      <div v-show="open.access" class="accesswrap"><AccessPanel v-if="open.access" /></div>
-    </v-expand-transition>
-    </template>
-
     <!-- admin only: handwriting practice and the samples kept on this device -->
     <template v-if="me.admin">
     <button type="button" class="sechead admin" :data-tip="t('tip.section')" :aria-expanded="open.write" @click="open.write = !open.write">
@@ -969,170 +603,18 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
     <!-- a user the admin lets pick their own voice: only the voices on that list -->
     <template v-if="!me.admin && me.voiceChoose">
       <button type="button" class="sechead" :data-tip="t('tip.section')" :aria-expanded="open.voice" data-testid="my-voice-section" @click="open.voice = !open.voice">
-        <span class="glyph">声</span><span class="name">{{ t('set.voiceTitle') }}</span><span class="sum" />
+        <span class="glyph">声</span><span class="name">{{ t('set.voiceMyTitle') }}</span><span class="sum" />
         <v-icon :icon="open.voice ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
       </button>
       <v-expand-transition>
       <div v-show="open.voice" class="soft-card pa-4 mb-3" data-testid="choose-voice">
-        <v-list-item :title="t('set.voiceProvider')" :subtitle="t('set.voiceChooseSub')" class="wrapsub pa-0" />
+        <v-list-item :title="t('set.voiceProvider')" :subtitle="t('set.voiceMySub')" class="wrapsub pa-0" />
         <v-radio-group :model-value="me.voiceProvider" :disabled="mySwitching" class="voicechoices px-4 pt-2" hide-details data-testid="my-voice-provider" @update:model-value="switchMyVoice">
           <v-radio v-for="p in me.voiceChoices" :key="p" :value="p" :label="voiceName(p)" color="primary" :data-testid="'my-voice-' + p" />
         </v-radio-group>
+        <div v-if="settings.voice == null" class="hint mt-2">{{ t('set.voiceCurrentDefault', { voice: voiceName(me.voiceProvider) }) }}</div>
         <div v-if="me.voiceProvider === 'device'" class="hint mt-2">{{ t('set.voiceDeviceNote') }}</div>
         <div v-else class="hint mt-2">{{ t('set.voiceChooseNote') }}</div>
-      </div>
-      </v-expand-transition>
-    </template>
-
-    <!-- admin only: which service plays the words; each service's settings are child tabs inside it -->
-    <template v-if="me.admin">
-      <button type="button" class="sechead admin" :data-tip="t('tip.section')" :aria-expanded="open.voice" data-testid="voice-section" @click="open.voice = !open.voice">
-        <span class="glyph">声</span><span class="name">{{ t('set.voiceTitle') }}</span><span class="sum" />
-        <v-icon :icon="open.voice ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
-      </button>
-      <v-expand-transition>
-      <div v-show="open.voice" class="soft-card pa-4 mb-3" data-testid="choose-voice">
-        <v-list-item :title="t('set.voiceProvider')" :subtitle="t('set.voiceProviderSub')" class="wrapsub pa-0" />
-        <v-radio-group :model-value="me.voiceProvider" :disabled="!!switching" class="voicechoices px-4 pt-2" hide-details data-testid="voice-provider" @update:model-value="switchVoice">
-          <v-radio
-            v-for="p in me.voiceAvailable"
-            :key="p"
-            :value="p"
-            :label="voiceName(p)"
-            color="primary"
-            :disabled="p === 'google' && (googleLimitReached || googleState === 'loading')"
-            :data-testid="p === 'google' ? 'voice-provider-google' : undefined"
-          />
-        </v-radio-group>
-        <!-- the Google count passed its monthly limit: the server will not pay for Google any more, so its radio cannot be picked -->
-        <v-alert v-if="googleLimitReached && googleText" type="warning" variant="tonal" density="compact" icon="mdi-alert-outline" class="mt-2" data-testid="google-limit">
-          {{ t('set.voiceGoogleLimitReached', googleText) }}
-        </v-alert>
-        <div v-if="voiceError" class="hint">{{ voiceError }}</div>
-        <div v-if="me.voiceProvider === 'device'" class="hint mt-2">{{ t('set.voiceDeviceNote') }}</div>
-
-        <!-- the server's side of the voice: keeping the spoken words as files (only a local run with SPEECH_SAVE_DIR saves anything, so it is hidden elsewhere) -->
-        <template v-if="serverInfo.saveVoice">
-          <v-divider class="my-2" />
-          <v-list-item class="pa-0" :title="t('set.autoSaveVoice')" :subtitle="t('set.autoSaveVoiceSub')" lines="three">
-            <template #append><v-switch v-model="settings.autoSaveVoice" color="primary" hide-details density="compact" :aria-label="t('set.autoSaveVoice')" data-testid="auto-save-voice" /></template>
-          </v-list-item>
-        </template>
-
-        <!-- admin test option, this device only: every read asks the provider, no cache of any kind; it sits above the services -->
-        <template v-if="me.voiceProvider !== 'device'">
-          <v-divider class="my-2" />
-          <v-list-item class="pa-0" :title="t('set.skipVoiceCache')" :subtitle="t('set.skipVoiceCacheSub')" lines="three">
-            <template #append><v-switch v-model="settings.skipVoiceCache" color="primary" hide-details density="compact" :aria-label="t('set.skipVoiceCache')" data-testid="skip-voice-cache" /></template>
-          </v-list-item>
-        </template>
-
-        <!-- child tabs: the voice, sample and usage of each service -->
-        <template v-if="me.voiceAvailable.includes('elevenlabs')">
-          <v-divider class="my-2" />
-          <button type="button" class="sechead admin subvoice" :class="{ on: me.voiceProvider === 'elevenlabs' }" :aria-expanded="open.eleven" data-testid="elevenlabs-section" @click="open.eleven = !open.eleven">
-            <span class="glyph">E</span><span class="name">{{ voiceTabName('elevenlabs', 'ElevenLabs') }}</span><span class="sum" /><v-icon :icon="open.eleven ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
-          </button>
-          <v-expand-transition>
-          <div v-show="open.eleven" class="pb-4 px-3" data-testid="elevenlabs-settings">
-            <div v-if="voiceOptionsState === 'loading'" class="hint">{{ t('set.voiceOptionsLoading') }}</div>
-            <div v-else-if="voiceOptionsState === 'error'" class="hint">
-              {{ t('set.voiceOptionsError') }}
-              <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
-            </div>
-            <template v-else-if="voiceForm && voiceOptions">
-              <v-select v-model="voiceForm.elevenlabs.voice" :items="voiceOptions.elevenlabs.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="mb-2 voicefield" data-testid="voice-elevenlabs" />
-              <v-select v-if="voiceOptions.elevenlabs.models.length" v-model="voiceForm.elevenlabs.model" :items="voiceOptions.elevenlabs.models" item-title="name" item-value="id" :label="t('set.voiceModel')" density="compact" variant="outlined" hide-details class="mb-2 voicefield" data-testid="voice-model" />
-              <div class="speedrow">
-                <span>{{ t('set.voiceSpeed') }}</span>
-                <v-slider v-model="voiceForm.elevenlabs.speed" :min="0.7" :max="1.2" :step="0.05" hide-details density="compact" color="primary" class="flex-grow-1 mx-2" />
-                <span class="speedval">{{ voiceForm.elevenlabs.speed.toFixed(2) }}</span>
-              </div>
-              <div class="d-flex ga-2 mt-2">
-                <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :disabled="!elevenDirty" :loading="voiceSaving.elevenlabs" @click="saveVoice('elevenlabs')">{{ voiceSaved.elevenlabs ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
-                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-play" :loading="previewing.elevenlabs" @click="previewVoice('elevenlabs')">{{ t('set.voiceListen') }}</v-btn>
-              </div>
-              <div v-if="voiceFormError === 'elevenlabs'" class="hint mt-2">{{ voiceFormErrorText }}</div>
-              <div class="hint mt-2">{{ t('set.voicePreviewNote') }}</div>
-            </template>
-            <v-divider class="my-3" />
-            <div class="usage-title">{{ t('set.voiceUsageElevenlabs') }}</div>
-            <div class="usagehead">
-              <v-btn icon="mdi-refresh" variant="text" size="small" :loading="usageState === 'loading'" :aria-label="t('set.voiceUsageRefresh')" @click="loadUsage" />
-            </div>
-            <div v-if="usage" class="usagebody">
-              <v-progress-circular :model-value="usage.percent" :color="usageColor" :size="104" :width="11" class="usagering">
-                <span class="usagepct">{{ Math.round(usage.percent) }}<small>%</small></span>
-              </v-progress-circular>
-              <div class="usagenums">
-                <div class="usageused"><b>{{ usage.used.toLocaleString() }}</b> <span>/ {{ usage.limit.toLocaleString() }} credits</span></div>
-                <div class="usageleft">{{ t('set.voiceLeft', { n: Math.max(0, usage.limit - usage.used).toLocaleString() }) }}</div>
-                <div v-if="usageReset" class="usagereset"><v-icon icon="mdi-calendar-refresh-outline" size="16" /> {{ t('set.voiceUsageReset', { date: usageReset, days: usageDays }) }}</div>
-              </div>
-            </div>
-            <div v-if="usage && usageReset" class="usagetime" data-testid="voice-time">
-              <div class="usagebar">
-                <span>{{ t('set.voiceBarCredit') }}</span>
-                <v-progress-linear :model-value="usage.percent" :color="usageColor" height="8" rounded />
-                <span class="n">{{ Math.round(usage.percent) }}%</span>
-              </div>
-              <div class="usagebar">
-                <span>{{ t('set.voiceBarTime') }}</span>
-                <v-progress-linear :model-value="timePct" color="blue-grey" height="8" rounded />
-                <span class="n">{{ Math.round(timePct) }}%</span>
-              </div>
-              <div class="usagepace" :class="{ fast: usage.percent > timePct + 5 }">{{ usage.percent > timePct + 5 ? t('set.voicePaceFast') : t('set.voicePaceOk') }}</div>
-            </div>
-            <div v-else-if="usageState === 'error'" class="hint">{{ t('set.voiceUsageError') }}</div>
-            <div v-else class="hint">{{ t('set.voiceUsageLoading') }}</div>
-          </div>
-          </v-expand-transition>
-        </template>
-
-        <template v-if="me.voiceAvailable.includes('google')">
-          <v-divider class="my-2" />
-          <button type="button" class="sechead admin subvoice" :class="{ on: me.voiceProvider === 'google' }" :aria-expanded="open.google" data-testid="google-section" @click="open.google = !open.google">
-            <span class="glyph">G</span><span class="name">{{ voiceTabName('google', 'Google Cloud TTS') }}</span><span class="sum" /><v-icon :icon="open.google ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20" />
-          </button>
-          <v-expand-transition>
-          <div v-show="open.google" class="pb-4 px-3" data-testid="google-settings">
-            <div v-if="voiceOptionsState === 'loading'" class="hint">{{ t('set.voiceOptionsLoading') }}</div>
-            <div v-else-if="voiceOptionsState === 'error'" class="hint">
-              {{ t('set.voiceOptionsError') }}
-              <v-btn variant="tonal" size="small" class="ml-2" prepend-icon="mdi-refresh" @click="loadVoiceOptions">{{ t('deck.retry') }}</v-btn>
-            </div>
-            <template v-else-if="voiceForm && voiceOptions">
-              <v-select v-model="voiceForm.google.voice" :items="voiceOptions.google.voices" :item-props="voiceItemProps" item-title="name" item-value="id" :label="t('set.voiceVoice')" density="compact" variant="outlined" hide-details class="voicefield" data-testid="voice-google" />
-              <div class="d-flex ga-2 mt-2">
-                <v-btn size="small" color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :disabled="!googleDirty" :loading="voiceSaving.google" @click="saveVoice('google')">{{ voiceSaved.google ? t('set.voiceSaved') : t('set.voiceSave') }}</v-btn>
-                <v-btn size="small" variant="tonal" color="primary" prepend-icon="mdi-play" :loading="previewing.google" @click="previewVoice('google')">{{ t('set.voiceListen') }}</v-btn>
-              </div>
-              <div v-if="voiceFormError === 'google'" class="hint mt-2">{{ voiceFormErrorText }}</div>
-              <div class="hint mt-2">{{ t('set.voicePreviewNote') }}</div>
-            </template>
-            <v-divider class="my-3" />
-            <div class="usage-title">{{ t('set.voiceUsageGoogle') }}</div>
-            <div class="usagehead">
-              <v-btn icon="mdi-refresh" variant="text" size="small" :loading="googleState === 'loading'" :aria-label="t('set.voiceUsageRefresh')" @click="loadGoogleUsage" />
-            </div>
-            <div v-if="googleUsage" class="usagebody" data-testid="voice-google-usage">
-              <v-progress-circular :model-value="googleUsage.percent" :color="colorFor(googleUsage.percent)" :size="104" :width="11" class="usagering">
-                <span class="usagepct">{{ Math.round(googleUsage.percent) }}<small>%</small></span>
-              </v-progress-circular>
-              <div class="usagenums">
-                <div class="usageused"><b>{{ googleUsage.used.toLocaleString() }}</b> <span>/ {{ t('set.voiceGoogleChars', { n: googleUsage.limit.toLocaleString() }) }}</span></div>
-                <div class="usageleft">{{ t('set.voiceGoogleLeft', { n: Math.max(0, googleUsage.limit - googleUsage.used).toLocaleString() }) }}</div>
-                <div class="usagereset"><v-icon icon="mdi-calendar-month-outline" size="16" /> {{ googleReset ? t('set.voiceUsageReset', googleReset) : t('set.voiceGoogleMonth', { month: googleUsage.month }) }}</div>
-                <div v-if="!googleUsage.stored" class="hint mt-1">{{ t('set.voiceGoogleMemoryOnly') }}</div>
-                <div v-else-if="googleUsage.error" class="hint mt-1">{{ t('set.voiceGoogleStoreError', { error: googleUsage.error }) }}</div>
-              </div>
-            </div>
-            <div v-else-if="googleState === 'error'" class="hint">{{ t('set.voiceGoogleUsageError') }}</div>
-            <div v-else class="hint">{{ t('set.voiceGoogleUsageLoading') }}</div>
-            <div class="hint mt-2">{{ t('set.voiceGoogleNote') }}</div>
-          </div>
-          </v-expand-transition>
-        </template>
       </div>
       </v-expand-transition>
     </template>

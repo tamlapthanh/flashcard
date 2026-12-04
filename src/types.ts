@@ -188,26 +188,58 @@ export interface TestSessionInfo {
 
 export type AccessVoice = 'elevenlabs' | 'google' | 'device';
 
-/** One user on the admin's access screen. decks null: every deck (never limited); admin: always every deck, never limited. */
+/** Switches stored with a user's access; defaultDecksOff = global default decks removed for this user. */
+export interface UserAccessFeatures {
+  chooseVoice?: boolean;
+  /** The admin's default voice for this person (one of their allowed voices, or device); absent = the app default. */
+  defaultVoice?: AccessVoice;
+  defaultDecksOff?: string[];
+}
+
+/** One user on the admin's access screen. decks null: every deck (never limited); otherwise the EXTRA decks on top of the
+    global defaultDecks. admin: always every deck, never limited. */
 export interface UserAccessUser {
   user: string;
   admin: boolean;
   decks: string[] | null;
-  features: { chooseVoice?: boolean };
+  features: UserAccessFeatures;
   voices: AccessVoice[];
 }
 
 export interface UserAccessInfo {
   decks: { id: string; name: string }[];
+  /** The decks every normal user gets unless their own row takes them away; may be absent from an older server. */
+  defaultDecks?: string[];
   voices: AccessVoice[];
   users: UserAccessUser[];
 }
 
-/** What the admin sends for one user (decks null = every deck; voices = the modes that user may pick). */
+/** What the admin sends for one user (decks null = every deck; otherwise extra decks; voices = the modes that user may pick). */
 export interface UserAccessBody {
   decks: string[] | null;
-  features: { chooseVoice?: boolean };
+  features: UserAccessFeatures;
   voices: AccessVoice[];
+}
+
+/* ---- users: normal logins an admin manages (admins stay in the server's environment) ---- */
+
+export interface ManagedUser {
+  user: string;
+  locked: boolean;
+  /** ISO time of the last successful login, or null. */
+  lastLoginAt: string | null;
+}
+
+export interface UsersInfo {
+  users: ManagedUser[];
+  admins: string[];
+}
+
+/** What an admin sends to change one user: a new name, a new password, and/or the lock. */
+export interface UserPatch {
+  user?: string;
+  password?: string;
+  locked?: boolean;
 }
 
 /* ---- papers: tests an admin makes, the same for every user ---- */

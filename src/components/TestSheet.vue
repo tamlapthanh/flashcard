@@ -16,7 +16,7 @@ const props = defineProps<{ deck: Deck | null; tags: string[] }>();
 const open = defineModel<boolean>({ required: true });
 const router = useRouter();
 
-const count = ref(ALL); // the default: every word that matches (up to MAX_QUESTIONS)
+const count = ref(10); // the default: 10 questions
 const kinds = ref<QuizKind[]>([...ALL_KINDS]); // any choice of the three kinds
 /* Tapping a kind toggles it; at least one stays picked. */
 const kindChips = computed<string[]>({
@@ -26,7 +26,7 @@ const kindChips = computed<string[]>({
     if (picked.length > 0) kinds.value = picked;
   }
 });
-const statuses = ref<StudyStatus[]>([]); // none ticked: every word of the deck
+const statuses = ref<StudyStatus[]>([...STATUS_ORDER]); // all four ticked by default: every word of the deck
 const COUNTS = [10, 20, 50, ALL];
 const statusLabel = (s: StudyStatus): string => t(`status.${s}`);
 

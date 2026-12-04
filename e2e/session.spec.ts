@@ -49,7 +49,7 @@ test.describe('study screen without a run', () => {
     await openSignedIn(page, request, 'bob');
     await expect(page.locator('.deck').first()).toBeVisible(); // deck screen loaded
     await page.evaluate(() => (location.hash = '#/study'));
-    const finished = page.getByText('Every word of this deck is learned.');
+    const finished = page.getByText('Every word in all your decks is learned.');
     const info = page.locator('.infodeck');
     await expect(info.or(page.getByText('Deck finished'))).toBeVisible();
     if (await info.isVisible()) {

@@ -29,3 +29,35 @@ export function sameChoice(a: DeckChoice, b: DeckChoice): boolean {
   const set = new Set(a);
   return b.every((id) => set.has(id));
 }
+
+/** The deck names a user may use: null = every deck, [] = none; an id that is no longer in the dictionary stays as the id. */
+export function deckAccessNames(decks: DeckChoice, names: Map<string, string>): string[] | null {
+  return decks === null ? null : decks.map((id) => names.get(id) ?? id);
+}
+
+/** The decks a user may use: the global defaults minus the ones taken away, plus the extras. null = every deck. */
+export function effectiveDeckIds(allIds: string[], defaults: string[], decks: DeckChoice, off: string[]): string[] | null {
+  if (decks === null) return null;
+  const excluded = new Set(off);
+  const chosen = new Set([...defaults, ...decks]);
+  const known = allIds.filter((id) => chosen.has(id) && !excluded.has(id));
+  // an id that is no longer in the dictionary stays visible, as it did before (it never matches a real deck)
+  const stale = [...chosen].filter((id) => !allIds.includes(id) && !excluded.has(id));
+  return [...known, ...stale];
+}
+
+/** The chips ticked in the editor: the defaults not taken away, plus the extras (null = every deck). */
+export function selectedDeckIds(allIds: string[], defaults: string[], decks: DeckChoice, off: string[]): string[] {
+  if (decks === null) return [...allIds];
+  const excluded = new Set(off);
+  return allIds.filter((id) => (defaults.includes(id) ? !excluded.has(id) : decks.includes(id)));
+}
+
+/** Turns the ticked chips into what is stored: extra decks (null = every deck) and the defaults taken away. */
+export function splitSelection(selected: string[], defaults: string[], allIds: string[]): { decks: DeckChoice; defaultDecksOff: string[] } {
+  const chosen = new Set(selected);
+  if (allIds.length > 0 && allIds.every((id) => chosen.has(id))) return { decks: null, defaultDecksOff: [] };
+  const extras = allIds.filter((id) => chosen.has(id) && !defaults.includes(id));
+  for (const id of chosen) if (!allIds.includes(id) && !defaults.includes(id)) extras.push(id); // an old id, kept as before
+  return { decks: extras, defaultDecksOff: defaults.filter((id) => !chosen.has(id)) };
+}

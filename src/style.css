@@ -13,7 +13,7 @@
   --forest: #1f4d24;
   --leaf: #3f7a26;
   --gold: #e0a21a;
-  --paper: #fffcf0; /* warm cream: the inside of every card */
+  --paper: #ffffff; /* white: the inside of every card in the light themes */
   --paper-edge: #e6e2bd;
   --grid: #d9d6a8;
   --grid-soft: #eceac9;
@@ -44,7 +44,7 @@
 }
 /* Midnight Teal (dark mode): page #101F20, cards #172D2D, kanji panel #1C3532, mint accents #79C99E,
    labels #A1DDB5, body #E5F2EC; the kanji stays coral. */
-/* Soft Mint (a second light theme): page #F2F8F2, white cards, paper #EAF4E9, headings #286344, text #20372B. */
+/* Soft Mint (a second light theme): page #F2F8F2, white cards and paper, headings #286344, text #20372B. */
 .v-theme--soft-mint {
   --jp: #20372b;
   --reading: #2b7bb9;
@@ -57,7 +57,7 @@
   --leaf: #286344;
   --gold: #e0a21a;
   --gloss: #5a6f61; /* darker than the palette's #64796C: small secondary text reaches AA on the paper */
-  --paper: #eaf4e9;
+  --paper: #ffffff;
   --paper-edge: #d1e3d4;
   --grid: #cfe3d3;
   --grid-soft: #e1eee3;
@@ -69,7 +69,7 @@
   --btn-edge-soft: rgba(40, 99, 68, 0.35); --btn-edge-soft-hi: rgba(40, 99, 68, 0.18);
 }
 
-/* Ocean Blue (a light theme): blue gradient page, white cards, paper #EAF2FA, headings #285B91, text #1B2E42. */
+/* Ocean Blue (a light theme): blue gradient page, white cards and paper, headings #285B91, text #1B2E42. */
 .v-theme--ocean-blue {
   --jp: #1b2e42;
   --reading: #2b7bb9;
@@ -82,7 +82,7 @@
   --leaf: #285b91;
   --gold: #e0a21a;
   --gloss: #52667e; /* darker than the palette's #5D718A: small secondary text reaches AA on the paper */
-  --paper: #eaf2fa;
+  --paper: #ffffff;
   --paper-edge: #d5e2f0;
   --grid: #cfe0f2;
   --grid-soft: #e2edf9;

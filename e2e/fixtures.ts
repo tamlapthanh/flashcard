@@ -14,6 +14,21 @@ export interface DeckInfo {
 /* The server limits /api/login to 10 per minute, so each user logs in once per run and the token is reused. */
 const tokens = new Map<User, string>();
 
+/* A user with no access row gets the global default decks; the e2e server has no defaults and no rows. Give bob every deck
+   once, like an admin would in the Users screen, so the study/UI specs have a deck to work with. */
+let accessGranted: Promise<void> | null = null;
+async function grantEveryDeck(request: APIRequestContext): Promise<void> {
+  accessGranted ??= (async () => {
+    const admin = await apiLogin(request, 'alice');
+    const res = await request.put(`${API_URL}/api/access/bob`, {
+      headers: { authorization: `Bearer ${admin}` },
+      data: { decks: null, features: {}, voices: [] }
+    });
+    expect(res.ok(), `granting bob every deck answered ${res.status()}`).toBeTruthy();
+  })();
+  return accessGranted;
+}
+
 /** Logs in through the API (faster than the form; the form has its own spec). */
 export async function apiLogin(request: APIRequestContext, user: User): Promise<string> {
   const cached = tokens.get(user);
@@ -22,6 +37,7 @@ export async function apiLogin(request: APIRequestContext, user: User): Promise<
   expect(res.ok(), `login of ${user} answered ${res.status()}`).toBeTruthy();
   const token = ((await res.json()) as { token: string }).token;
   tokens.set(user, token);
+  if (user !== 'alice') await grantEveryDeck(request);
   return token;
 }
 

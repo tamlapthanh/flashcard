@@ -1,0 +1,133 @@
+/*
+ * AUTO-GENERATED from server/data/vianiq-dict-ja.sqlite.
+ * Only illustrative examples for the "all rules" guide: they are not lookup data and never change the dictionary.
+ * Regenerate when the dictionary changes; the app works without an example for a rule.
+ */
+import type { HanVietOnRuleExample } from './hanvietOn';
+
+export const HANVIET_ON_EXAMPLE_META = { built: "2026-12-03T15:14:39.4152296+00:00", source: "JMdict/KANJIDIC2/KRADFILE (EDRDG, jmdict-simplified 3.6.2+20261019180022); KanjiVG r20260714; Kanjium accents 9ebca45; thichhoc-dict v0.9.0" } as const;
+
+export const ONSET_EXAMPLES: Record<string, HanVietOnRuleExample> = {
+  "b": { literal: "本", hanviet: "bản", on: "ホン", word: "本", reading: "ほん", meaning: "sách" },
+  "ph": { literal: "分", hanviet: "phân", on: "ブン", word: null, reading: null, meaning: "phần" },
+  "v": { literal: "問", hanviet: "vấn", on: "モン", word: null, reading: null, meaning: "câu hỏi" },
+  "m": { literal: "米", hanviet: "mễ", on: "ベイ", word: null, reading: null, meaning: "gạo" },
+  "d": { literal: "用", hanviet: "dụng", on: "ヨウ", word: null, reading: null, meaning: "dùng" },
+  "đ": { literal: "大", hanviet: "đại", on: "ダイ", word: null, reading: null, meaning: "lớn" },
+  "t": { literal: "三", hanviet: "tam", on: "サン", word: null, reading: null, meaning: "ba" },
+  "th": { literal: "十", hanviet: "thập", on: "ジュウ", word: "十", reading: "とお／じゅう", meaning: "mười" },
+  "tr": { literal: "中", hanviet: "trung", on: "チュウ", word: null, reading: null, meaning: "trung" },
+  "ch": { literal: "政", hanviet: "chánh", on: "セイ", word: null, reading: null, meaning: "chính trị" },
+  "s": { literal: "生", hanviet: "sinh", on: "セイ", word: null, reading: null, meaning: "sinh" },
+  "x": { literal: "出", hanviet: "xuất", on: "シュツ", word: null, reading: null, meaning: "ra" },
+  "gi": { literal: "間", hanviet: "gian", on: "カン", word: null, reading: null, meaning: "khoảng cách" },
+  "k": { literal: "見", hanviet: "kiến", on: "ケン", word: null, reading: null, meaning: "nhìn" },
+  "c": { literal: "九", hanviet: "cửu", on: "キュウ", word: null, reading: null, meaning: "chín" },
+  "qu": { literal: "国", hanviet: "quốc", on: "コク", word: null, reading: null, meaning: "quốc gia" },
+  "kh": { literal: "開", hanviet: "khai", on: "カイ", word: null, reading: null, meaning: "mở" },
+  "h": { literal: "会", hanviet: "hội", on: "カイ", word: null, reading: null, meaning: "hội họp" },
+  "l": { literal: "連", hanviet: "liên", on: "レン", word: null, reading: null, meaning: "kết nối" },
+  "nh": { literal: "日", hanviet: "nhật", on: "ニチ", word: null, reading: null, meaning: "ngày" },
+  "ng": { literal: "月", hanviet: "nguyệt", on: "ゲツ", word: null, reading: null, meaning: "tháng" },
+  "ngh": { literal: "議", hanviet: "nghị", on: "ギ", word: null, reading: null, meaning: "bàn bạc" },
+  "n": { literal: "年", hanviet: "niên", on: "ネン", word: null, reading: null, meaning: "năm" },
+};
+
+export const FINAL_EXAMPLES: Record<string, HanVietOnRuleExample> = {
+  "a": { literal: "野", hanviet: "dã", on: "ヤ", word: null, reading: null, meaning: "đồng bằng" },
+  "ac": { literal: "作", hanviet: "tác", on: "サク", word: null, reading: null, meaning: "làm" },
+  "ach": { literal: "百", hanviet: "bách", on: "ヒャク", word: "百", reading: "ひゃく", meaning: "100" },
+  "ai": { literal: "大", hanviet: "đại", on: "ダイ", word: null, reading: null, meaning: "lớn" },
+  "am": { literal: "三", hanviet: "tam", on: "サン", word: null, reading: null, meaning: "ba" },
+  "an": { literal: "本", hanviet: "bản", on: "ホン", word: "本", reading: "ほん", meaning: "sách" },
+  "ang": { literal: "党", hanviet: "đảng", on: "トウ", word: null, reading: null, meaning: "đảng phái" },
+  "anh": { literal: "政", hanviet: "chánh", on: "セイ", word: null, reading: null, meaning: "chính trị" },
+  "ao": { literal: "高", hanviet: "cao", on: "コウ", word: null, reading: null, meaning: "cao" },
+  "ap": { literal: "法", hanviet: "pháp", on: "ホウ", word: null, reading: null, meaning: "pháp luật" },
+  "at": { literal: "発", hanviet: "phát", on: "ハツ", word: null, reading: null, meaning: "khởi hành" },
+  "âm": { literal: "心", hanviet: "tâm", on: "シン", word: null, reading: null, meaning: "tim" },
+  "ân": { literal: "人", hanviet: "nhân", on: "ジン", word: null, reading: null, meaning: "người" },
+  "âp": { literal: "十", hanviet: "thập", on: "ジュウ", word: "十", reading: "とお／じゅう", meaning: "mười" },
+  "ât": { literal: "日", hanviet: "nhật", on: "ニチ", word: null, reading: null, meaning: "ngày" },
+  "âu": { literal: "後", hanviet: "hậu", on: "コウ", word: null, reading: null, meaning: "phía sau" },
+  "ê": { literal: "米", hanviet: "mễ", on: "ベイ", word: null, reading: null, meaning: "gạo" },
+  "êt": { literal: "結", hanviet: "kết", on: "ケツ", word: null, reading: null, meaning: "kết" },
+  "i": { literal: "以", hanviet: "dĩ", on: "イ", word: null, reading: null, meaning: "bởi" },
+  "ich": { literal: "的", hanviet: "đích", on: "テキ", word: null, reading: null, meaning: "mục tiêu" },
+  "iêm": { literal: "点", hanviet: "điểm", on: "テン", word: null, reading: null, meaning: "điểm" },
+  "iên": { literal: "年", hanviet: "niên", on: "ネン", word: null, reading: null, meaning: "năm" },
+  "iêp": { literal: "業", hanviet: "nghiệp", on: "ギョウ", word: null, reading: null, meaning: "công việc" },
+  "iêt": { literal: "設", hanviet: "thiết", on: "セツ", word: null, reading: null, meaning: "thiết lập" },
+  "iêu": { literal: "表", hanviet: "biểu", on: "ヒョウ", word: null, reading: null, meaning: "bề mặt" },
+  "im": { literal: "今", hanviet: "kim", on: "コン", word: null, reading: null, meaning: "bây giờ" },
+  "in": { literal: "信", hanviet: "tín", on: "シン", word: null, reading: null, meaning: "tín nhiệm" },
+  "inh": { literal: "生", hanviet: "sinh", on: "セイ", word: null, reading: null, meaning: "sinh" },
+  "oc": { literal: "学", hanviet: "học", on: "ガク", word: null, reading: null, meaning: "học" },
+  "ong": { literal: "重", hanviet: "trọng", on: "ジュウ", word: null, reading: null, meaning: "trọng" },
+  "ô": { literal: "汚", hanviet: "ô", on: "オ", word: null, reading: null, meaning: "bẩn" },
+  "ôc": { literal: "国", hanviet: "quốc", on: "コク", word: null, reading: null, meaning: "quốc gia" },
+  "ôi": { literal: "会", hanviet: "hội", on: "カイ", word: null, reading: null, meaning: "hội họp" },
+  "ôn": { literal: "言", hanviet: "ngôn", on: "ゲン", word: null, reading: null, meaning: "nói" },
+  "ông": { literal: "同", hanviet: "đồng", on: "ドウ", word: null, reading: null, meaning: "giống nhau" },
+  "ôt": { literal: "突", hanviet: "đột", on: "トツ", word: null, reading: null, meaning: "đâm" },
+  "ơi": { literal: "界", hanviet: "giới", on: "カイ", word: null, reading: null, meaning: "giới" },
+  "ơn": { literal: "山", hanviet: "sơn", on: "サン", word: null, reading: null, meaning: "núi" },
+  "ơp": { literal: "合", hanviet: "hợp", on: "ゴウ", word: null, reading: null, meaning: "phù hợp" },
+  "u": { literal: "主", hanviet: "chủ", on: "シュウ", word: null, reading: null, meaning: "chủ" },
+  "uc": { literal: "目", hanviet: "mục", on: "モク", word: null, reading: null, meaning: "mắt" },
+  "ung": { literal: "中", hanviet: "trung", on: "チュウ", word: null, reading: null, meaning: "trung" },
+  "uôc": { literal: "属", hanviet: "thuộc", on: "ゾク", word: null, reading: null, meaning: "thuộc về" },
+  "uôi": { literal: "妹", hanviet: "muội", on: "マイ", word: null, reading: null, meaning: "em gái" },
+  "uông": { literal: "況", hanviet: "huống", on: "キョウ", word: null, reading: null, meaning: "tình trạng" },
+  "uy": { literal: "委", hanviet: "ủy", on: "イ", word: null, reading: null, meaning: "ủy" },
+  "uyên": { literal: "選", hanviet: "tuyển", on: "セン", word: null, reading: null, meaning: "lựa chọn" },
+  "uyêt": { literal: "月", hanviet: "nguyệt", on: "ゲツ", word: null, reading: null, meaning: "tháng" },
+  "ư": { literal: "女", hanviet: "nữ", on: "ニョウ", word: null, reading: null, meaning: "phụ nữ" },
+  "ưc": { literal: "力", hanviet: "lực", on: "リョク", word: null, reading: null, meaning: "lực" },
+  "ưng": { literal: "応", hanviet: "ứng", on: "オウ", word: null, reading: null, meaning: "ứng" },
+  "ươc": { literal: "約", hanviet: "ước", on: "ヤク", word: null, reading: null, meaning: "lời hứa" },
+  "ương": { literal: "長", hanviet: "trường", on: "チョウ", word: null, reading: null, meaning: "dài" },
+  "ưu": { literal: "九", hanviet: "cửu", on: "キュウ", word: null, reading: null, meaning: "chín" },
+  "y": { literal: "意", hanviet: "ý", on: "イ", word: null, reading: null, meaning: "ý nghĩ" },
+};
+
+export const COMMON_ONSET_GROUPS: readonly { keys: readonly string[]; label: string }[] = [
+  { keys: ["h"], label: "h" },
+  { keys: ["t"], label: "t" },
+  { keys: ["l"], label: "l" },
+  { keys: ["đ"], label: "đ" },
+  { keys: ["b"], label: "b" },
+  { keys: ["m"], label: "m" },
+  { keys: ["s","x"], label: "s · x" },
+  { keys: ["n","nh"], label: "n · nh" },
+  { keys: ["tr"], label: "tr" },
+  { keys: ["d"], label: "d" },
+  { keys: ["c","k","qu","kh","gi"], label: "c · k · qu · kh · gi" },
+  { keys: ["ph"], label: "ph" },
+  { keys: ["ng","ngh"], label: "ng · ngh" },
+  { keys: ["v"], label: "v" },
+];
+
+export const COMMON_FINAL_KEYS: readonly string[] = ["ang","ông","inh","iên","oc","ôc","âm","ât"];
+
+export const MEMORABLE_PAIRS: readonly { literal: string; hanviet: string; on: string }[] = [
+  { literal: "国", hanviet: "quốc", on: "コク" },
+  { literal: "学", hanviet: "học", on: "ガク" },
+  { literal: "生", hanviet: "sinh", on: "セイ" },
+  { literal: "明", hanviet: "minh", on: "メイ" },
+  { literal: "天", hanviet: "thiên", on: "テン" },
+  { literal: "地", hanviet: "địa", on: "チ" },
+  { literal: "人", hanviet: "nhân", on: "ジン" },
+  { literal: "心", hanviet: "tâm", on: "シン" },
+  { literal: "時", hanviet: "thời", on: "ジ" },
+  { literal: "電", hanviet: "điện", on: "デン" },
+  { literal: "月", hanviet: "nguyệt", on: "ゲツ" },
+  { literal: "山", hanviet: "sơn", on: "サン" },
+  { literal: "水", hanviet: "thủy", on: "スイ" },
+  { literal: "火", hanviet: "hỏa", on: "カ" },
+];
+
+export const ON_GROUPS: readonly { on: string; chars: readonly { literal: string; hanviet: string }[] }[] = [
+  { on: "シン", chars: [{ literal: "心", hanviet: "tâm" }, { literal: "新", hanviet: "tân" }, { literal: "身", hanviet: "thân" }, { literal: "神", hanviet: "thần" }, { literal: "進", hanviet: "tiến" }] },
+  { on: "カ", chars: [{ literal: "火", hanviet: "hỏa" }, { literal: "化", hanviet: "hóa" }, { literal: "家", hanviet: "gia" }, { literal: "可", hanviet: "khả" }] },
+];

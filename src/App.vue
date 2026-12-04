@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTheme } from 'vuetify';
-import { flushResults, flushTests, loadMe, loadServerInfo } from './api';
+import { flushResults, flushTests, loadMe, loadServerInfo, me } from './api';
 import { auth, clearSession, loginRequired } from './auth';
 import Hanko from './components/Hanko.vue';
 import { t } from './i18n';
@@ -12,15 +12,26 @@ import { menuOpen } from './store';
 const theme = useTheme();
 watch(() => settings.theme, (name) => (theme.global.name.value = name), { immediate: true });
 
+/* The login / sign-up screen is the front door: use the default look, not the theme of the last signed-in user. The
+   person's own theme comes back from loadSettingsForCurrentUser() when they sign in. */
+if (loginRequired && !auth.token) settings.theme = 'light';
+
 const route = useRoute();
 const router = useRouter();
 
-const items = computed(() => [
-  { path: '/', title: t('nav.decks'), glyph: '札', color: 'success' },
-  { path: '/study', title: t('nav.study'), glyph: '学', color: 'info' },
-  { path: '/tests', title: t('nav.tests'), glyph: '試', color: 'error' }, // one screen: being taken, assigned, finished
-  { path: '/settings', title: t('nav.settings'), glyph: '設', color: 'warning' }
-]);
+type NavItem = { path: string; title: string; glyph: string; color?: string; bg?: string; testid?: string };
+
+const items = computed<NavItem[]>(() => {
+  const list: NavItem[] = [
+    { path: '/', title: t('nav.decks'), glyph: '札', color: 'success' },
+    { path: '/study', title: t('nav.study'), glyph: '学', color: 'info' },
+    { path: '/tests', title: t('nav.tests'), glyph: '試', color: 'error' }, // one screen: being taken, assigned, finished
+    { path: '/settings', title: t('nav.settings'), glyph: '設', color: 'warning' }
+  ];
+  // Admin-only, and only when the server has a user store (D1 or the local memory one).
+  if (me.ready && me.admin && me.manageUsers) list.splice(3, 0, { path: '/users', title: t('nav.users'), glyph: '人', bg: '#8e4ec6', testid: 'nav-users' });
+  return list;
+});
 const current = computed(() => items.value.find((i) => (i.path === '/' ? route.path === '/' : route.path.startsWith(i.path)))?.path ?? '/');
 
 /* Signing out (or a session the server no longer accepts) always lands on the login screen. */
@@ -31,7 +42,10 @@ function logout(): void {
 watch(
   () => auth.token,
   (token) => {
-    if (!token && loginRequired && route.name !== 'login') void router.replace('/login');
+    if (!token) {
+      if (loginRequired) settings.theme = 'light'; // the sign-in / sign-up screen keeps the default look
+      if (loginRequired && route.name !== 'login') void router.replace('/login');
+    }
     void loadMe(); // signed in (or out): who is an admin changes with the user
   }
 );
@@ -75,9 +89,10 @@ onUnmounted(() => {
           :active="current === i.path"
           color="primary"
           rounded="lg"
+          :data-testid="i.testid"
           @click="go(i.path)"
         >
-          <template #prepend><div class="nav-tile" :style="{ background: `rgb(var(--v-theme-${i.color}))` }" aria-hidden="true">{{ i.glyph }}</div></template>
+          <template #prepend><div class="nav-tile" :style="{ background: i.bg ?? `rgb(var(--v-theme-${i.color}))` }" aria-hidden="true">{{ i.glyph }}</div></template>
         </v-list-item>
       </v-list>
       <template v-if="loginRequired && auth.user" #append>

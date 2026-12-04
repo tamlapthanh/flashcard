@@ -633,11 +633,14 @@ const onResize = (): void => void fitNotes(); // a rotated or resized screen may
 /* No run in memory (opened from the menu, the page was reloaded, or the picked deck had nothing left to study): instead of an
    empty screen show the deck that was picked last - its progress and counts - with the way to the deck screen. */
 const infoDeck = ref<Deck | null>(null);
+/** Every deck the person can study, for the totals on the empty screen. */
+const infoDecks = ref<Deck[]>([]);
 const infoLoading = ref(false);
 async function loadInfoDeck(): Promise<void> {
   infoLoading.value = true;
   try {
     const decks = await api.decks();
+    infoDecks.value = decks;
     let id: unknown = null;
     try {
       id = (JSON.parse(localStorage.getItem(`flashmobile.deckPick.${auth.user ?? ''}`) ?? 'null') as { deckId?: unknown } | null)?.deckId;
@@ -652,7 +655,21 @@ async function loadInfoDeck(): Promise<void> {
     infoLoading.value = false;
   }
 }
-const infoLearnedPercent = computed(() => (infoDeck.value && infoDeck.value.total ? Math.round((100 * infoDeck.value.counts.learned) / infoDeck.value.total) : 0));
+/** The four counts and the total, added up over every deck. */
+const infoSummary = computed(() => {
+  const counts = { new: 0, learning: 0, learned: 0, skipped: 0 };
+  let total = 0;
+  for (const d of infoDecks.value) {
+    total += d.total;
+    counts.new += d.counts.new;
+    counts.learning += d.counts.learning;
+    counts.learned += d.counts.learned;
+    counts.skipped += d.counts.skipped;
+  }
+  return { total, counts };
+});
+const infoLearnedPercent = computed(() => (infoSummary.value.total ? Math.round((100 * infoSummary.value.counts.learned) / infoSummary.value.total) : 0));
+const infoSummaryAllLearned = computed(() => infoSummary.value.total > 0 && infoSummary.value.counts.new + infoSummary.value.counts.learning === 0);
 const infoAllLearned = computed(() => !!infoDeck.value && (finishedDeckId !== '' || infoDeck.value.total === 0 || infoDeck.value.counts.new + infoDeck.value.counts.learning === 0));
 if (!hasSession) void loadInfoDeck();
 
@@ -696,17 +713,30 @@ onUnmounted(() => {
       <div class="text-h6 mt-5">{{ t('study.none') }}</div>
       <div class="text-body-2 text-medium-emphasis mt-1">{{ t('study.noneHint') }}</div>
       <!-- the deck picked last: its progress, so this screen is never an empty page -->
-      <div v-if="infoDeck" class="paper-card infodeck mt-6">
-        <div class="text-subtitle-1 font-weight-medium">{{ infoDeck.name }}</div>
-        <div class="text-caption text-medium-emphasis">{{ t('study.infoLearned', { a: infoDeck.counts.learned, b: infoDeck.total }) }}</div>
-        <v-progress-linear :model-value="infoLearnedPercent" height="6" rounded color="primary" bg-color="surface-variant" class="mt-3" />
-        <div class="d-flex justify-space-between mt-3 text-center">
-          <div v-for="k in STATUS_ORDER" :key="k" :style="statusStyle(k)" class="stcount">
-            <div class="text-h6">{{ infoDeck.counts[k] }}</div>
-            <div class="text-caption"><v-icon :icon="STATUS_ICON[k]" size="14" /> {{ t(`status.${k}`) }}</div>
+      <div v-if="infoDecks.length" class="paper-card infodeck mt-6">
+        <div class="infohead">
+          <v-progress-circular
+            :model-value="infoLearnedPercent"
+            :size="76"
+            :width="8"
+            color="primary"
+            bg-color="surface-variant"
+            class="inforing"
+          >
+            <span class="ringpct">{{ infoLearnedPercent }}<small>%</small></span>
+          </v-progress-circular>
+          <div class="infotext">
+            <div class="infoname">{{ t('study.infoAllDecks') }} <span class="infodeckcount">({{ infoDecks.length }})</span></div>
+            <div class="infoline">{{ t('study.infoLearned', { a: infoSummary.counts.learned, b: infoSummary.total }) }}</div>
           </div>
         </div>
-        <div v-if="infoAllLearned" class="text-body-2 mt-3"><v-icon icon="mdi-check-circle" color="primary" size="18" class="mr-1" />{{ t('study.infoAllDone') }}</div>
+        <div class="infogrid">
+          <div v-for="k in STATUS_ORDER" :key="k" :style="statusStyle(k)" class="infostat">
+            <div class="infonum">{{ infoSummary.counts[k] }}</div>
+            <div class="infolabel"><v-icon :icon="STATUS_ICON[k]" size="14" /> {{ t(`status.${k}`) }}</div>
+          </div>
+        </div>
+        <div v-if="infoSummaryAllLearned" class="infoall"><v-icon icon="mdi-check-circle" color="primary" size="18" class="mr-1" />{{ t('study.infoAllDone') }}</div>
       </div>
       <v-progress-linear v-else-if="infoLoading" indeterminate class="mt-6" color="primary" />
       <v-btn color="primary" size="large" prepend-icon="mdi-cards-outline" class="mt-6" :data-tip="t('tip.choose')" @click="router.replace('/')">{{ t('study.choose') }}</v-btn>
@@ -1959,14 +1989,108 @@ onUnmounted(() => {
 .related:hover {
   border-color: var(--leaf);
 }
+/* The deck picked last, on the empty study screen: a progress ring and four coloured status tiles instead of a raw row of numbers. */
+.infodeck {
+  padding: 16px 18px;
+  text-align: left;
+}
+.infohead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 700px;
+  margin-inline: auto;
+}
+.inforing {
+  flex: 0 0 auto;
+}
+.ringpct {
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+.ringpct small {
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.infotext {
+  min-width: 0;
+}
+.infoname {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--jp);
+}
+.infodeckcount {
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.infoline {
+  margin-top: 3px;
+  font-size: 0.82rem;
+  color: var(--forest);
+}
+.infogrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 700px;
+  margin: 14px auto 0;
+}
+.infostat {
+  padding: 8px 6px 7px;
+  border-radius: 12px;
+  text-align: center;
+  color: var(--stc);
+  background: color-mix(in srgb, var(--stc) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--stc) 24%, transparent);
+}
+.infonum {
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.infolabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 1px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.infoall {
+  max-width: 700px;
+  margin: 12px auto 0;
+  font-size: 0.85rem;
+  color: var(--leaf);
+  text-align: center;
+}
+.v-theme--dark .infostat {
+  color: color-mix(in srgb, var(--stc) 55%, #fff);
+  background: color-mix(in srgb, var(--stc) 18%, transparent);
+  border-color: color-mix(in srgb, var(--stc) 38%, transparent);
+}
+@media (max-width: 560px) {
+  .infodeck {
+    padding: 14px;
+  }
+  .infohead {
+    gap: 12px;
+  }
+  .infoname {
+    font-size: 1rem;
+  }
+  .infogrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .stat {
   border-radius: 8px;
   padding: 10px 0;
   color: var(--stc);
   background: color-mix(in srgb, var(--stc) 14%, transparent); /* each status has its own colour (lib/status.ts) */
-}
-.stcount {
-  color: var(--stc);
 }
 .stat .n {
   font-size: 1.6rem;

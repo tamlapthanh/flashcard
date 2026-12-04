@@ -42,6 +42,11 @@ test('a word picked in the word list shows its kanji by radical', async ({ page,
   const guide = page.locator('.hvg');
   await expect(guide).toBeVisible();
   await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+  await guide.getByRole('button', { name: /Learn all sound rules/i }).click();
+  await expect(guide.locator('.hvg-rules')).toBeVisible();
+  await guide.locator('.hvg-back').click();
+  await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+  await expect(guide.locator('.hvg-rules')).toHaveCount(0);
   await guide.getByRole('button', { name: 'Close' }).click();
   await expect(guide).toBeHidden();
   await expect(popup).toBeVisible();

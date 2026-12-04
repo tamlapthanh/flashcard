@@ -21,7 +21,7 @@ const vuetify = createVuetify({
         dark: false,
         colors: {
           background: '#EAF6D3',
-          surface: '#FFFCF0',
+          surface: '#FFFFFF',
           'surface-variant': '#DCEFC0',
           primary: '#5DB82F', // leaf green: main buttons
           'on-primary': '#1C2E1D', // dark ink: white on this green is only 2.5:1
@@ -31,7 +31,11 @@ const vuetify = createVuetify({
           error: '#E5533D',
           info: '#3DA5D9',
           teal: '#2BB3A3',
-          pink: '#E56B9B'
+          pink: '#E56B9B',
+          // The decks every user gets by default (admin accent): kept apart from primary so a default deck and a deck
+          // granted to one person do not look the same.
+          defaultdeck: '#8e4ec6',
+          'on-defaultdeck': '#FFFFFF'
         }
       },
       dark: {
@@ -49,7 +53,9 @@ const vuetify = createVuetify({
           error: '#FF7A66',
           info: '#6CC3EE',
           teal: '#55D6C6',
-          pink: '#F58FB7'
+          pink: '#F58FB7',
+          defaultdeck: '#C9A6EE',
+          'on-defaultdeck': '#10201F'
         }
       },
       // A second light theme: the Soft Mint palette (the same layout, softer greens).
@@ -67,7 +73,9 @@ const vuetify = createVuetify({
           error: '#E5533D',
           info: '#3DA5D9',
           teal: '#2BB3A3',
-          pink: '#E56B9B'
+          pink: '#E56B9B',
+          defaultdeck: '#8e4ec6',
+          'on-defaultdeck': '#FFFFFF'
         }
       },
       // A third light theme: Ocean Blue (blue page, white cards, blue accents, the kanji still coral).
@@ -85,7 +93,9 @@ const vuetify = createVuetify({
           error: '#E5533D',
           info: '#3DA5D9',
           teal: '#168FAE',
-          pink: '#E56B9B'
+          pink: '#E56B9B',
+          defaultdeck: '#8e4ec6',
+          'on-defaultdeck': '#FFFFFF'
         }
       }
     }

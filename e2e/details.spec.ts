@@ -62,6 +62,44 @@ test.describe('details: Hán Việt → On hint', () => {
     await expect(guide).toBeVisible();
     await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
     await expect(guide).toContainText('Go-on and Kan-on');
+
+    // The full reference: 3 steps, common tables, easy pairs, On groups, and the folded full tables.
+    await guide.getByRole('button', { name: /Learn all sound rules/i }).click();
+    await expect(guide.locator('.hvg-rules')).toBeVisible();
+    await expect(guide.locator('.hvg-onrow')).toHaveCount(0);
+    await expect(guide.locator('.hvr-steps li')).toHaveCount(3);
+    await expect(guide.locator('.hvr-pairs .hvr-pair')).toHaveCount(14);
+    await expect(guide.locator('.hvr-ongroup')).toHaveCount(2);
+    await expect(guide).toContainText('ガク');
+    await expect(guide).toContainText('コク');
+    await expect(guide).toContainText('シン');
+    await expect(guide).toContainText('カ');
+
+    const fullOnsets = guide.locator('.hvr-toggle').first();
+    await expect(fullOnsets).toHaveAttribute('aria-expanded', 'false');
+    await fullOnsets.click();
+    await expect(fullOnsets).toHaveAttribute('aria-expanded', 'true');
+    await expect(guide.locator('.hvr-rows .hvr-row')).toHaveCount(25);
+    await fullOnsets.click();
+    await expect(guide.locator('.hvr-rows .hvr-row')).toHaveCount(0);
+
+    const fullFinals = guide.locator('.hvr-toggle').nth(1);
+    await fullFinals.click();
+    await expect(fullFinals).toHaveAttribute('aria-expanded', 'true');
+    await expect(guide.locator('.hvr-finalgroup')).toHaveCount(6);
+    await expect(guide.locator('.hvr-rows .hvr-row')).toHaveCount(80);
+
+    await guide.locator('.hvg-back').click();
+    await expect(guide.locator('.hvg-rules')).toHaveCount(0);
+    await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+    await expect(guide.locator('.hvg-more')).toBeFocused();
+    await guide.getByRole('button', { name: 'Close' }).click();
+    await expect(guide).toBeHidden();
+
+    // Reopening starts on the character view again, not on the reference.
+    await guideBtn.click();
+    await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+    await expect(guide.locator('.hvg-rules')).toHaveCount(0);
     await guide.getByRole('button', { name: 'Close' }).click();
     await expect(guide).toBeHidden();
 

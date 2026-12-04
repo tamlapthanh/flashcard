@@ -1,20 +1,26 @@
 import { expect, openSignedIn, test } from './fixtures';
 
 /*
- * The admin's user-access screen, with the server's answers replaced by routes: the list itself comes from the real server in
- * production, and changing a real user in the shared e2e server would follow every later spec. What is checked here is the
- * screen: the admin's row is only read, the chips say which decks and which voices a person has, saving sends the whole
- * choice, and a regular user only gets the lock note.
+ * User access on the users screen: the key button opens the slide-over (a bottom sheet on a phone, a right drawer on a wide
+ * screen). The list and the access are stubbed so the shared e2e users are not changed. What is checked: the current choices,
+ * saving the whole choice, and the "discard the changes?" guard.
  */
 test.describe('user access (admin only)', () => {
-  test('picks the decks, the functions and the voices of a person, and saves them', async ({ page, request }) => {
-    await openSignedIn(page, request, 'alice');
+  test.setTimeout(120_000); // the first test of a run compiles the new screens on a cold Vite
 
-    const users = [
-      { user: 'alice', admin: true, decks: null, features: {}, voices: [] },
-      { user: 'bob', admin: false, decks: ['mnn'], features: {}, voices: [] },
-      { user: 'carol', admin: false, decks: null, features: { chooseVoice: true }, voices: ['google'] }
-    ];
+  test('opens from a row and saves the decks, functions and voices', async ({ page, request }) => {
+    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'alice', admin: true, manageUsers: true } }));
+    await page.route('**/api/users', (route) =>
+      route.fulfill({
+        json: {
+          users: [
+            { user: 'bob', locked: false, lastLoginAt: null },
+            { user: 'carol', locked: false, lastLoginAt: null }
+          ],
+          admins: ['alice']
+        }
+      })
+    );
     const sent: { decks: string[] | null; features: { chooseVoice?: boolean }; voices: string[] }[] = [];
     await page.route('**/api/access', (route) =>
       route.fulfill({
@@ -23,8 +29,13 @@ test.describe('user access (admin only)', () => {
             { id: 'mnn', name: 'Minna' },
             { id: 'n4', name: 'N4' }
           ],
+          defaultDecks: [],
           voices: ['elevenlabs', 'google', 'device'],
-          users
+          users: [
+            { user: 'alice', admin: true, decks: null, features: {}, voices: [] },
+            { user: 'bob', admin: false, decks: ['mnn'], features: {}, voices: [] },
+            { user: 'carol', admin: false, decks: [], features: { chooseVoice: true }, voices: ['google'] }
+          ]
         }
       })
     );
@@ -35,50 +46,196 @@ test.describe('user access (admin only)', () => {
       await route.fulfill({ json: { user, access: body } });
     });
 
-    // it is a section of Settings now (admin only), opened in place; /#/tests/access still works as a direct link
-    await page.goto('/#/settings');
-    await page.getByTestId('access-section').click();
-    await expect(page.locator('.ucard').first()).toBeVisible();
-    const bob = page.locator('.ucard').filter({ hasText: 'bob' });
-    const carol = page.locator('.ucard').filter({ hasText: 'carol' });
-    const alice = page.locator('.ucard').filter({ hasText: 'alice' });
-    const chip = (card: typeof bob, name: string) => card.locator('.deckchips .v-chip').filter({ hasText: name });
-    const voiceChip = (card: typeof bob, name: string) => card.locator('.voicechips .v-chip').filter({ hasText: name });
+    await openSignedIn(page, request, 'alice');
+    await page.goto('/#/users');
+    await page.getByTestId('user-access-bob').click();
 
-    // the admin row has no chips at all
-    await expect(alice.getByText('An admin always sees every deck.')).toBeVisible();
-    await expect(alice.locator('.deckchips')).toHaveCount(0);
-    await expect(alice.locator('.voicechips')).toHaveCount(0);
+    // the phone uses the bottom sheet; the editor shows bob's current choice
+    await expect(page.getByTestId('access-sheet')).toBeVisible();
+    await expect(page.locator('.euser')).toHaveText('bob');
+    await expect(page.getByTestId('access-all-decks')).not.toHaveClass(/all-on/);
+    const deckChip = (name: string) => page.getByTestId('access-decks').locator('.v-chip').filter({ hasText: name });
+    await expect(deckChip('Minna')).toHaveClass(/chosen/);
+    await expect(deckChip('N4')).not.toHaveClass(/chosen/);
+    const voiceChip = (name: string) => page.locator('.voicechips .v-chip').filter({ hasText: name });
+    await expect(page.locator('.voicechips .v-chip')).toHaveCount(3); // ElevenLabs, Google, Device
+    await expect(voiceChip('Device')).toHaveClass(/voice-on/); // selected by default
+    await expect(voiceChip('ElevenLabs')).not.toHaveClass(/voice-on/);
+    await expect(voiceChip('Google')).not.toHaveClass(/voice-on/);
+    await expect(page.getByText(/The device voice is always available/)).toBeVisible();
 
-    // bob: one deck of two, no function; carol: no deck limit, may pick a voice, Google ticked
-    await expect(bob.locator('.ustate')).toHaveText('1 deck');
-    await expect(chip(bob, 'Minna')).toHaveClass(/v-chip--selected/);
-    await expect(chip(bob, 'N4')).not.toHaveClass(/v-chip--selected/);
-    await expect(bob.locator('.voicechips')).toHaveCount(0);
-    await expect(carol.locator('.ustate')).toHaveText('Every deck');
-    await expect(carol.locator('.allchip')).toHaveClass(/all-on/);
-    await expect(voiceChip(carol, 'Google')).toHaveClass(/voice-on/);
-
-    // bob: tick the second deck (the two of them are every deck, so "not limited"), and let him choose a voice
-    await chip(bob, 'N4').click();
-    await expect(bob.locator('.ustate')).toHaveText('Every deck');
-    await bob.getByRole('checkbox', { name: 'Choose a voice' }).click({ force: true }); // every voice starts ticked
-    await expect(bob.locator('.voicechips .v-chip')).toHaveCount(3);
-    await bob.getByRole('button', { name: 'Save' }).click();
+    // tick the second deck (together they are every deck) and grant ElevenLabs + Google; device stays
+    await deckChip('N4').click();
+    await expect(page.getByTestId('access-all-decks')).toHaveClass(/all-on/);
+    await voiceChip('ElevenLabs').click();
+    await voiceChip('Google').click();
+    await expect(page.locator('.voicechips .v-chip.voice-on')).toHaveCount(3);
+    await page.getByTestId('access-save').click();
     await expect.poll(() => sent).toEqual([{ decks: null, features: { chooseVoice: true }, voices: ['elevenlabs', 'google', 'device'] }]);
-    await expect(bob.getByText('Saved')).toBeVisible();
+    await expect(page.getByTestId('access-sheet').getByText('Saved')).toBeVisible();
 
-    // carol: one more voice, save the explicit list
-    await voiceChip(carol, 'ElevenLabs').click();
-    await expect(voiceChip(carol, 'ElevenLabs')).toHaveClass(/voice-on/);
-    await carol.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(() => sent.at(-1)).toEqual({ decks: null, features: { chooseVoice: true }, voices: ['google', 'elevenlabs'] });
+    // the "All decks" chip toggles: a second tap clears every deck; another one selects them all again
+    await page.getByTestId('access-all-decks').click();
+    await expect(page.getByTestId('access-all-decks')).not.toHaveClass(/all-on/);
+    await expect(page.locator('.allrow .state')).toHaveText('No deck');
+    await page.getByTestId('access-all-decks').click();
+    await expect(page.getByTestId('access-all-decks')).toHaveClass(/all-on/);
+    await expect(page.locator('.allrow .state')).toHaveText('Every deck');
+
+    // a new change, then close: the panel asks before dropping it
+    await deckChip('N4').click(); // deselect N4: only Minna remains
+    await page.getByTestId('access-close').click();
+    await expect(page.locator('.confirm')).toContainText('Discard the changes?');
+    await page.locator('.confirm').getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('.confirm')).toHaveCount(0);
+    await page.getByTestId('access-save').click();
+    await expect.poll(() => sent.at(-1)).toEqual({ decks: ['mnn'], features: { chooseVoice: true }, voices: ['elevenlabs', 'google', 'device'] });
+    await page.getByTestId('access-close').click();
+    await expect(page.getByTestId('access-sheet')).not.toBeVisible();
+
+    // the default of a user with no deck: the panel opens with nothing chosen
+    await page.getByTestId('user-access-carol').click();
+    await expect(page.getByTestId('access-sheet')).toBeVisible();
+    await expect(page.locator('.allrow .state')).toHaveText('No deck');
+    await expect(deckChip('Minna')).not.toHaveClass(/chosen/);
+    await expect(deckChip('N4')).not.toHaveClass(/chosen/);
+    await page.getByTestId('access-close').click();
+    await expect(page.getByTestId('access-sheet')).not.toBeVisible();
   });
 
-  test('a regular user only gets the lock note', async ({ page, request }) => {
+  test('sets a default voice for one person, and clears it when that voice is removed', async ({ page, request }) => {
+    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'alice', admin: true, manageUsers: true } }));
+    await page.route('**/api/users', (route) =>
+      route.fulfill({
+        json: {
+          users: [{ user: 'bob', locked: false, lastLoginAt: null }],
+          admins: ['alice']
+        }
+      })
+    );
+    await page.route('**/api/access', (route) =>
+      route.fulfill({
+        json: {
+          decks: [
+            { id: 'mnn', name: 'Minna' },
+            { id: 'n4', name: 'N4' }
+          ],
+          defaultDecks: [],
+          voices: ['elevenlabs', 'google', 'device'],
+          users: [
+            { user: 'alice', admin: true, decks: null, features: {}, voices: [] },
+            { user: 'bob', admin: false, decks: [], features: { defaultVoice: 'google' }, voices: ['google'] }
+          ]
+        }
+      })
+    );
+    const sent: { decks: string[] | null; features: { chooseVoice?: boolean; defaultVoice?: string }; voices: string[] }[] = [];
+    await page.route('**/api/access/*', async (route) => {
+      const body = route.request().postDataJSON() as { decks: string[] | null; features: { chooseVoice?: boolean; defaultVoice?: string }; voices: string[] };
+      sent.push(body);
+      return route.fulfill({ json: { user: 'bob', access: body } });
+    });
+
+    await openSignedIn(page, request, 'alice');
+    await page.goto('/#/users');
+    await page.getByTestId('user-access-bob').click();
+    await expect(page.getByTestId('access-default-google')).toHaveClass(/chosen/);
+    await expect(page.getByTestId('access-default-app')).not.toHaveClass(/chosen/);
+
+    // removing the granted provider clears the per-person default back to "use the app default"
+    await page.locator('.voicechips .v-chip').filter({ hasText: 'Google' }).click();
+    await expect(page.getByTestId('access-default-app')).toHaveClass(/chosen/);
+    await page.getByTestId('access-save').click();
+    await expect.poll(() => sent.at(-1)).toEqual({ decks: [], features: { chooseVoice: true }, voices: ['device'] });
+  });
+
+  test('the default decks: one can be taken away for one person', async ({ page, request }) => {
+    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'alice', admin: true, manageUsers: true } }));
+    await page.route('**/api/users', (route) =>
+      route.fulfill({
+        json: {
+          users: [
+            { user: 'bob', locked: false, lastLoginAt: null },
+            { user: 'carol', locked: false, lastLoginAt: null }
+          ],
+          admins: ['alice']
+        }
+      })
+    );
+    await page.route('**/api/access', (route) =>
+      route.fulfill({
+        json: {
+          decks: [
+            { id: 'mnn', name: 'Minna' },
+            { id: 'n4', name: 'N4' }
+          ],
+          defaultDecks: ['mnn'],
+          voices: ['elevenlabs', 'google', 'device'],
+          users: [
+            { user: 'alice', admin: true, decks: null, features: {}, voices: [] },
+            { user: 'bob', admin: false, decks: [], features: {}, voices: [] },
+            { user: 'carol', admin: false, decks: [], features: { defaultDecksOff: ['mnn'] }, voices: [] }
+          ]
+        }
+      })
+    );
+    const sent: { decks: string[] | null; features: { chooseVoice?: boolean; defaultDecksOff?: string[] }; voices: string[] }[] = [];
+    await page.route('**/api/access/*', async (route) => {
+      const url = new URL(route.request().url());
+      const body = route.request().postDataJSON() as { decks: string[] | null; features: { chooseVoice?: boolean; defaultDecksOff?: string[] }; voices: string[] };
+      sent.push(body);
+      return route.fulfill({ json: { user: url.pathname.split('/').pop()!, access: body } });
+    });
+
+    await openSignedIn(page, request, 'alice');
+    await page.goto('/#/users');
+    await page.getByTestId('user-access-bob').click();
+    const deckChip = (name: string) => page.getByTestId('access-decks').locator('.v-chip').filter({ hasText: name });
+
+    // the default starts ticked and marked; the other deck is extra
+    await expect(deckChip('Minna')).toHaveClass(/chosen/);
+    await expect(deckChip('Minna')).toHaveClass(/defaultdeck/);
+    await expect(deckChip('N4')).not.toHaveClass(/chosen/);
+    await expect(page.locator('.allrow .state')).toHaveText('1 deck');
+
+    // take the default away for this person, and give another deck instead
+    await deckChip('Minna').click();
+    await expect(page.locator('.allrow .state')).toHaveText('No deck');
+    await deckChip('N4').click();
+    await expect(page.locator('.allrow .state')).toHaveText('1 deck');
+    await page.getByTestId('access-save').click();
+    await expect.poll(() => sent.at(-1)).toEqual({
+      decks: ['n4'],
+      features: { chooseVoice: true, defaultDecksOff: ['mnn'] },
+      voices: ['device']
+    });
+
+    // back to the defaults, then the explicit every-deck mode
+    await page.getByTestId('access-use-defaults').click();
+    await expect(page.locator('.allrow .state')).toHaveText('1 deck');
+    await expect(deckChip('Minna')).toHaveClass(/chosen/);
+    await page.getByTestId('access-save').click();
+    await expect.poll(() => sent.at(-1)).toEqual({ decks: [], features: { chooseVoice: true }, voices: ['device'] });
+
+    await page.getByTestId('access-all-decks').click();
+    await expect(page.locator('.allrow .state')).toHaveText('Every deck');
+    await page.getByTestId('access-save').click();
+    await expect.poll(() => sent.at(-1)).toEqual({ decks: null, features: { chooseVoice: true }, voices: ['device'] });
+
+    // another person who took the default away sees no deck
+    await page.getByTestId('access-close').click();
+    await page.getByTestId('user-access-carol').click();
+    await expect(page.locator('.allrow .state')).toHaveText('No deck');
+    await expect(deckChip('Minna')).not.toHaveClass(/chosen/);
+    await expect(deckChip('N4')).not.toHaveClass(/chosen/);
+    await page.getByTestId('access-close').click();
+  });
+
+  test('a regular user is sent to the users screen, which only shows the admin alert', async ({ page, request }) => {
     await openSignedIn(page, request, 'bob');
     await page.goto('/#/tests/access');
+    await expect(page).toHaveURL(/#\/users$/);
     await expect(page.getByText('Only an admin can see the results.')).toBeVisible();
-    await expect(page.locator('.ucard')).toHaveCount(0);
+    await expect(page.getByTestId('user-access-bob')).toHaveCount(0);
   });
 });

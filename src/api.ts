@@ -7,7 +7,7 @@ import { reactive } from 'vue';
 import { auth, clearSession, setSession } from './auth';
 import { t } from './i18n';
 import { isOfflineFailure, readCached, withCache, writeCached } from './lib/apiCache';
-import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, UserAccessBody, UserAccessInfo, WordTestStat } from './types';
+import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, UserAccessBody, UserAccessInfo, UserPatch, UsersInfo, WordTestStat } from './types';
 
 /** The user's calendar day (the server schedules by it, so a review at night is not pushed to the next night). */
 export function localDay(now = new Date()): string {
@@ -111,6 +111,13 @@ export const api = {
     setSession(r.token, r.user);
     return r.user;
   },
+  /** Creates a normal account from the login screen and signs it in. It has no access row: the default decks/voice only. */
+  register: async (username: string, password: string): Promise<string> => {
+    const r = await request<{ token: string; user: string }>('/api/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+    if (auth.user && auth.user !== r.user) writeQueue([]);
+    setSession(r.token, r.user);
+    return r.user;
+  },
   // localDay in the URL: the "due today" counts are right on the first load of a new day (the cached copy is only for offline)
   decks: () => cached('decks', () => request<{ decks: Deck[] }>(`/api/decks?today=${localDay()}`)).then((r) => r.decks),
   cards: (params: { deck: string; tags: string[]; status: string[] }) => cardsFor(params),
@@ -160,13 +167,26 @@ export const api = {
   /** Every question of one test, answered or not. */
   testAnswers: (sessionId: string) => request<{ answers: TestAnswerDetail[] }>(`/api/tests/${encodeURIComponent(sessionId)}`).then((r) => r.answers),
   deleteTest: (sessionId: string) => request<{ ok: boolean }>(`/api/tests/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
-  /** Who is signed in and whether they are an admin (the server checks it again on every admin call). */
-  me: () => request<{ user: string; admin: boolean }>('/api/me'),
+  /** Who is signed in, whether they are an admin, and whether this server can manage normal users (the server checks again on every call). */
+  me: () => request<{ user: string; admin: boolean; manageUsers: boolean }>('/api/me'),
   /** Admin: every user with what they may use (decks, features, voices), plus every deck and voice mode. */
   access: () => request<UserAccessInfo>('/api/access'),
-  /** Admin: sets one user's permissions (decks null = every deck, [] = no deck). The server refuses another user's call. */
+  /** Admin: sets one user's permissions (decks null = every deck, otherwise extra decks; defaultDecksOff removes defaults). */
   setAccess: (user: string, access: UserAccessBody) =>
     request<{ user: string; access: UserAccessBody }>(`/api/access/${encodeURIComponent(user)}`, { method: 'PUT', body: JSON.stringify(access) }),
+  /** Admin: the decks every normal user gets unless their own access row removes them. [] turns the defaults off. */
+  setDefaultDecks: (decks: string[]) =>
+    request<{ defaultDecks: string[] }>('/api/default-decks', { method: 'PUT', body: JSON.stringify({ decks }) }),
+  /** Admin: the normal login users (admins stay in the server's environment) and the admin names, for the note. */
+  users: () => request<UsersInfo>('/api/users'),
+  /** Admin: creates a normal user. */
+  createUser: (user: string, password: string) =>
+    request<{ user: string; locked: boolean }>('/api/users', { method: 'POST', body: JSON.stringify({ user, password }) }),
+  /** Admin: renames, resets the password and/or locks one user. */
+  updateUser: (user: string, patch: UserPatch) =>
+    request<{ user: string; locked: boolean }>(`/api/users/${encodeURIComponent(user)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  /** Admin: removes only the login row (the learning data stays). */
+  deleteUser: (user: string) => request<{ ok: boolean }>(`/api/users/${encodeURIComponent(user)}`, { method: 'DELETE' }),
   /** Every paper (a test an admin made), newest first, with what this user did with it. */
   papers: () => request<{ papers: PaperInfo[] }>('/api/papers').then((r) => r.papers),
   /** Admin: saves a paper whole. */
@@ -218,6 +238,8 @@ export async function loadServerInfo(): Promise<void> {
    (the time the admin last changed the choice), so switching never replays the old voice. Defaults to ElevenLabs until the server answers. */
 export const me = reactive({
   admin: false,
+  /** This server has a user store (D1 or the local one), so the admin's user screen exists. */
+  manageUsers: false,
   ready: false,
   voiceProvider: 'elevenlabs' as VoiceMode,
   voiceVersion: '',
@@ -229,6 +251,7 @@ export const me = reactive({
 export async function loadMe(): Promise<void> {
   if (!auth.token && import.meta.env.VITE_LOGIN !== 'false') {
     me.admin = false;
+    me.manageUsers = false;
     me.voiceChoose = false;
     me.voiceChoices = [];
     me.ready = true;
@@ -237,11 +260,13 @@ export async function loadMe(): Promise<void> {
   // Another user (or nobody) may be signed in while the server answers: no admin screens or voice picker until it says so
   // (a failed call must not keep the previous user's admin rights on this device).
   me.admin = false;
+  me.manageUsers = false;
   me.voiceChoose = false;
   me.voiceChoices = [];
   try {
     const [who, voice] = await Promise.all([api.me(), api.voice().catch(() => null)]);
     me.admin = who.admin === true;
+    me.manageUsers = who.manageUsers === true;
     if (voice) {
       me.voiceProvider = voice.provider;
       me.voiceVersion = voice.updatedAt;

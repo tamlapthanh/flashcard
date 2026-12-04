@@ -314,5 +314,36 @@ test.describe('the Hán Việt → On hint on a wide screen', () => {
     test.skip(!found, 'no card with both a Hán Việt and an On reading in the first 40 cards');
     await expect(hint).toBeVisible();
     await expect(hint.locator('.hvon-rule').first()).toBeVisible();
+
+    // The full reference is wider on a desktop and never scrolls sideways.
+    await hint.locator('.hvon-guidebtn').first().click();
+    const guide = page.locator('.hvg');
+    await expect(guide).toBeVisible();
+    await guide.getByRole('button', { name: /Learn all sound rules/i }).click();
+    await expect(guide.locator('.hvg-rules')).toBeVisible();
+    await expect(guide).toHaveClass(/wide/);
+    expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await guide.locator('.hvg-back').click();
+    await guide.getByRole('button', { name: 'Close' }).click();
+    await expect(guide).toBeHidden();
+  });
+});
+
+test.describe('users on a wide screen', () => {
+  test('the access panel comes up from the bottom, full width', async ({ page }) => {
+    test.setTimeout(120_000); // the first visit to the new screen compiles it on a cold Vite
+    await page.goto('/#/users');
+    await expect(page.getByTestId('users-add')).toBeVisible();
+    await page.getByTestId('user-access-bob').click();
+    const panel = page.locator('.accessdrawer');
+    await expect(panel).toBeVisible();
+    const box = (await panel.boundingBox())!;
+    expect(box.x).toBeLessThan(50);
+    expect(box.width).toBeGreaterThan(1500);
+    expect(box.y).toBeGreaterThan(50);
+    const viewport = page.viewportSize()!;
+    expect(viewport.height - (box.y + box.height)).toBeLessThan(5); // the panel touches the bottom
+    await page.getByTestId('access-close').click();
+    await expect(panel).not.toBeVisible();
   });
 });

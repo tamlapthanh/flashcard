@@ -123,14 +123,14 @@ test.describe('voice: save voice files', () => {
     page.route('**/health', (route) => route.fulfill({ json: { ok: true, saveVoice } }));
   /* The option sits in Choose Voice, which the app shows to admins only, and the e2e server makes nobody an admin: these two tests answer /api/me. */
   const appSaysAdmin = (page: import('@playwright/test').Page) =>
-    page.route('**/api/me', (route) => route.fulfill({ json: { user: 'bob', admin: true } }));
+    page.route('**/api/me', (route) => route.fulfill({ json: { user: 'bob', admin: true, manageUsers: true } }));
 
   test('on a server that cannot save voice files the switch is not shown', async ({ page, request }) => {
     await appSaysAdmin(page);
     await openSignedIn(page, request, 'bob');
-    await page.goto('/#/settings');
-    await page.getByTestId('voice-section').click();
-    await expect(page.getByTestId('voice-section')).toHaveAttribute('aria-expanded', 'true'); // the section is open ...
+    await page.goto('/#/users');
+    await expect(page.getByTestId('voice-section')).toBeVisible(); // the editor is inline on Users, always open ...
+    await expect(page.getByTestId('voice-section')).toContainText('Default voice (everyone)');
     await expect(page.getByRole('checkbox', { name: 'Save voice files' })).toHaveCount(0); // ... and the option is not in it
   });
 
@@ -142,8 +142,7 @@ test.describe('voice: save voice files', () => {
     await openSignedIn(page, request, 'bob');
     await pulled;
     await page.waitForTimeout(300); // the pulled settings are applied right after the response
-    await page.goto('/#/settings');
-    await page.getByTestId('voice-section').click();
+    await page.goto('/#/users');
     const sw = page.getByRole('checkbox', { name: 'Save voice files' });
     await expect(sw).toBeChecked();
     // a click that lands while the section is still opening can be lost: click again until the switch really is off
@@ -156,10 +155,33 @@ test.describe('voice: save voice files', () => {
   });
 });
 
+test.describe('voice: the user’s own picker', () => {
+  test('a normal user sees My voice, the effective default, and can pick the device voice', async ({ page, request }) => {
+    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'bob', admin: false, manageUsers: false } }));
+    await page.route('**/api/voice', (route) =>
+      route.fulfill({ json: { provider: 'google', updatedAt: '', available: ['elevenlabs', 'google', 'device'], choose: true, voices: ['google', 'device'] } })
+    );
+    const pushed: { settings: { voice?: string | null } }[] = [];
+    await page.route('**/api/settings', (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { settings: null, updatedAt: null } });
+      pushed.push(route.request().postDataJSON() as { settings: { voice?: string | null } });
+      return route.fulfill({ json: { updatedAt: new Date().toISOString() } });
+    });
+    await openSignedIn(page, request, 'bob');
+    await page.goto('/#/settings');
+    await page.getByTestId('my-voice-section').click();
+    await expect(page.getByTestId('my-voice-section')).toContainText('My voice');
+    await expect(page.getByRole('radio', { name: 'Google Cloud TTS' })).toBeChecked();
+    await expect(page.getByText('No voice of your own yet: Google Cloud TTS plays.')).toBeVisible();
+    await page.getByRole('radio', { name: 'Device' }).click();
+    await expect.poll(() => pushed.at(-1)?.settings.voice, { timeout: 10_000 }).toBe('device');
+  });
+});
+
 test.describe('voice: Google characters at the monthly limit', () => {
   /* The e2e server has no Google key, so who the user is, which providers exist and the character count are answered here. */
   const googleWithUsage = async (page: import('@playwright/test').Page, used: number, limit: number): Promise<void> => {
-    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'bob', admin: true } }));
+    await page.route('**/api/me', (route) => route.fulfill({ json: { user: 'bob', admin: true, manageUsers: true } }));
     await page.route('**/api/voice', (route) =>
       route.fulfill({ json: { provider: 'elevenlabs', updatedAt: '2026-11-01T00:00:00Z', available: ['elevenlabs', 'google', 'device'] } })
     );
@@ -168,34 +190,34 @@ test.describe('voice: Google characters at the monthly limit', () => {
     );
   };
 
-  test('at the limit the Google radio is off and the warning says why', async ({ page, request }) => {
+  test('at the limit the Google chip is off and the warning says why', async ({ page, request }) => {
     await googleWithUsage(page, 1_000_000, 1_000_000);
     await openSignedIn(page, request, 'bob');
-    await page.goto('/#/settings');
-    await page.getByTestId('voice-section').click();
+    await page.goto('/#/users');
     await expect(page.getByTestId('google-limit')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Google Cloud TTS' })).toBeDisabled();
-    await expect(page.getByRole('radio', { name: 'ElevenLabs' })).toBeEnabled(); // the other provider stays a choice
+    await expect(page.getByTestId('voice-provider-google')).toBeDisabled();
+    await expect(page.getByTestId('voice-provider-elevenlabs')).toBeEnabled(); // the other provider stays a choice
   });
 
   test('below the limit Google can be picked and there is no warning', async ({ page, request }) => {
     await googleWithUsage(page, 10, 1_000_000);
     await openSignedIn(page, request, 'bob');
-    await page.goto('/#/settings');
-    await page.getByTestId('voice-section').click();
-    await expect(page.getByRole('radio', { name: 'Google Cloud TTS' })).toBeEnabled();
+    await page.goto('/#/users');
+    await expect(page.getByTestId('voice-provider-google')).toBeEnabled();
     await expect(page.getByTestId('google-limit')).toHaveCount(0);
   });
 });
 
 test.describe('admin-only settings', () => {
-  test('a regular user does not see Handwriting or User access in Settings', async ({ page, request }) => {
+  test('a regular user does not see Handwriting, and the user screens are not in Settings any more', async ({ page, request }) => {
     await openSignedIn(page, request, 'bob');
     await page.goto('/#/settings');
     await expect(page.locator('.sechead').filter({ hasText: 'Card Style' })).toBeVisible();
     await page.waitForTimeout(800); // let /api/me answer: a failed or stale check must not leave admin rights behind
     await expect(page.locator('.sechead').filter({ hasText: 'Handwriting' })).toHaveCount(0);
+    await expect(page.getByTestId('users-section')).toHaveCount(0);
     await expect(page.getByTestId('access-section')).toHaveCount(0);
+    await expect(page.getByTestId('voice-section')).toHaveCount(0); // the admin voice editor lives on the Users screen now
   });
 });
 
