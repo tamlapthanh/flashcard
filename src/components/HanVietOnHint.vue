@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { t } from '../i18n';
 import { loadKanji } from '../lib/kanjiLookup';
-import { hanCharsOf, hanVietOnRows, type HanVietOnExample, type RubyLike } from '../lib/hanvietOn';
+import { hanCharsOf, hanVietOnGuide, hanVietOnRows, usedOnsInWord, type HanVietOnExample, type HanVietOnRow, type RubyLike } from '../lib/hanvietOn';
 import type { KanjiInfo } from '../types';
+import HanVietOnGuideSheet from './HanVietOnGuide.vue';
 
 /*
  * "Hán Việt → On": the pair the dictionary already has, with a short rule and an example. It never invents an On reading.
@@ -37,6 +38,50 @@ const rows = computed(() =>
     maxExamples: props.compact ? 0 : props.maxExamples
   })
 );
+
+/*
+ * The guide is for one row (one character) and uses every On reading of that character, not the capped pairs
+ * shown in the hint. It is client-only and never invents a reading.
+ */
+const guideLiteral = ref<string | null>(null);
+const guideTrigger = ref<HTMLElement | null>(null);
+const guideRow = computed(() => rows.value.find((r) => r.literal === guideLiteral.value) ?? null);
+const guideRecord = computed(() => records.value.find((r) => r.Literal === guideLiteral.value) ?? null);
+const guide = computed(() => {
+  if (!guideRow.value || !guideRecord.value) return null;
+  const onyomi = guideRecord.value.Onyomi ?? [];
+  const used = usedOnsInWord(guideRecord.value.Literal, onyomi, props.ruby, props.reading);
+  return hanVietOnGuide(
+    guideRow.value.hanviet,
+    onyomi.map((on) => ({ on, used: used.has(on) }))
+  );
+});
+
+function openGuide(row: HanVietOnRow, event: MouseEvent): void {
+  guideLiteral.value = row.literal;
+  guideTrigger.value = (event.currentTarget as HTMLElement | null) ?? null;
+}
+
+function closeGuide(): void {
+  guideLiteral.value = null;
+  const trigger = guideTrigger.value;
+  guideTrigger.value = null;
+  nextTick(() => {
+    if (trigger?.isConnected) trigger.focus();
+  });
+}
+
+/* A new card or word must not leave the previous character's guide open. */
+watch([hintChars, () => props.headword, () => props.reading, () => props.compact], () => {
+  guideLiteral.value = null;
+  guideTrigger.value = null;
+});
+watch([guideRow, guideRecord], ([row, record]) => {
+  if (guideLiteral.value && (!row || !record)) {
+    guideLiteral.value = null;
+    guideTrigger.value = null;
+  }
+});
 
 watch(
   [hintChars, () => props.kanji !== undefined],
@@ -76,6 +121,17 @@ watch(
           <span v-if="pair.rule" class="hvon-rule">{{ pair.rule }}</span>
         </span>
       </span>
+      <button
+        v-if="!compact"
+        type="button"
+        class="hvon-guidebtn"
+        aria-haspopup="dialog"
+        :aria-expanded="guideLiteral === row.literal"
+        :aria-label="t('hvOn.guideOpen', { char: row.literal, sound: row.hanviet.toUpperCase() })"
+        @click.stop="openGuide(row, $event)"
+      >
+        <v-icon icon="mdi-help-circle-outline" size="14" />{{ t('hvOn.guide') }}
+      </button>
       <div v-if="!compact && row.examples.length" class="hvon-ex">
         <span class="hvon-exlabel">{{ t('hvOn.examples') }}</span>
         <span v-for="example in row.examples" :key="example.word" class="hvon-exword">
@@ -86,6 +142,7 @@ watch(
       </div>
     </div>
     <div v-if="!compact" class="hvon-rough">{{ t('hvOn.rough') }}</div>
+    <HanVietOnGuideSheet v-if="!compact" :literal="guideLiteral" :guide="guide" @close="closeGuide" />
   </div>
 </template>
 
@@ -151,6 +208,30 @@ watch(
   font-style: var(--i-hvonRule, normal);
   color: var(--c-hvonRule, var(--leaf));
   opacity: 0.75;
+}
+.hvon-guidebtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 4px;
+  min-height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--s-hvonRule, 10.56px);
+  font-style: var(--i-hvonRule, normal);
+  color: var(--c-hvonRule, var(--leaf));
+  opacity: 0.8;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hvon-guidebtn:hover,
+.hvon-guidebtn:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
 }
 .hvon-ex {
   flex-basis: 100%;

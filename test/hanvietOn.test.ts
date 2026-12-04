@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explainHanVietOn, hanCharsOf, hanVietOnRows, rubyMatchesOn, splitHanViet, stripTones, toHiragana, usedOnsInWord } from '../src/lib/hanvietOn';
+import { explainHanVietOn, hanCharsOf, hanVietOnGuide, hanVietOnRows, rubyMatchesOn, splitHanViet, stripTones, toHiragana, usedOnsInWord } from '../src/lib/hanvietOn';
 import type { KanjiInfo } from '../src/types';
 
 const kanji = (over: Partial<KanjiInfo> & Pick<KanjiInfo, 'Literal'>): KanjiInfo => ({
@@ -69,6 +69,110 @@ describe('explainHanVietOn', () => {
     expect(explainHanVietOn('lục', 'ロク')).toBe('l → r · -uc → -ku');
     expect(explainHanVietOn('vương', 'オウ')).toBe('-ương → -u');
     expect(explainHanVietOn('học', 'サン')).toBeNull();
+  });
+});
+
+describe('hanVietOnGuide', () => {
+  it('splits the Hán Việt sound and lists the On initials/endings the tables allow', () => {
+    const guide = hanVietOnGuide('học', [{ on: 'ガク', used: true }])!;
+    expect(guide.display).toBe('HỌC');
+    expect(guide.onset).toBe('h');
+    expect(guide.final).toBe('oc');
+    expect(guide.displayFinal).toBe('oc');
+    expect(guide.onsetKnown).toBe(true);
+    expect(guide.finalKnown).toBe(true);
+    expect(guide.possibleInitials).toEqual(['k', 'g', 'gy', 'w']);
+    expect(guide.possibleEndings).toEqual([
+      { mora: 'く', roman: 'ku' },
+      { mora: 'き', roman: 'ki' },
+      { mora: 'つ', roman: 'tsu' },
+      { mora: 'ち', roman: 'chi' }
+    ]);
+    expect(guide.pairs[0]).toMatchObject({
+      on: 'ガク',
+      kana: 'がく',
+      used: true,
+      initial: 'g',
+      initialMatched: true,
+      lastMora: 'く',
+      lastRoman: 'ku',
+      finalMatched: true,
+      rule: 'h → g · -oc → -ku'
+    });
+  });
+
+  it('keeps the quality marks of the Hán Việt final', () => {
+    const guide = hanVietOnGuide('quốc', [{ on: 'コク' }])!;
+    expect(guide.onset).toBe('qu');
+    expect(guide.final).toBe('oc');
+    expect(guide.displayFinal).toBe('ôc');
+    expect(guide.possibleInitials).toEqual(['k', 'g', 'ky', 'gy']);
+    expect(guide.pairs[0]).toMatchObject({ initial: 'k', initialMatched: true, finalMatched: true, rule: 'qu → k · -ôc → -ku' });
+  });
+
+  it('explains a pair with no On initial or with no matching ending', () => {
+    const nhat = hanVietOnGuide('nhất', [{ on: 'イチ' }])!;
+    expect(nhat.pairs[0]).toMatchObject({
+      initial: '',
+      initialMatched: false,
+      lastMora: 'ち',
+      lastRoman: 'chi',
+      finalMatched: true,
+      rule: '-ât → -chi'
+    });
+
+    const vuong = hanVietOnGuide('vương', [{ on: 'オウ' }])!;
+    expect(vuong.displayFinal).toBe('ương');
+    expect(vuong.possibleInitials).toEqual(['b', 'm', 'w']);
+    expect(vuong.pairs[0]).toMatchObject({ initial: '', initialMatched: false, lastMora: 'う', lastRoman: 'u', finalMatched: true, rule: '-ương → -u' });
+
+    const none = hanVietOnGuide('học', [{ on: 'サン' }])!;
+    expect(none.pairs[0]).toMatchObject({ initial: 's', initialMatched: false, lastMora: 'ん', lastRoman: 'n', finalMatched: false, rule: null });
+  });
+
+  it('does not throw when the onset or final is not in the tables', () => {
+    const noOnset = hanVietOnGuide('pa', [{ on: 'ハ' }])!;
+    expect(noOnset.onsetKnown).toBe(false);
+    expect(noOnset.possibleInitials).toEqual([]);
+    expect(noOnset.pairs[0]!.initialMatched).toBe(false);
+
+    const noFinal = hanVietOnGuide('xen', [{ on: 'セン' }])!;
+    expect(noFinal.finalKnown).toBe(false);
+    expect(noFinal.possibleEndings).toEqual([]);
+    expect(noFinal.pairs[0]!.rule).toBe('x → s'); // the onset still matches
+  });
+
+  it('handles empty input, empty pairs, uppercase input and a non-kana On', () => {
+    expect(hanVietOnGuide('   ', [])).toBeNull();
+    expect(hanVietOnGuide('học', [])!.pairs).toEqual([]);
+
+    const upper = hanVietOnGuide('HỌC', [{ on: 'ガク' }])!;
+    expect(upper.display).toBe('HỌC');
+    expect(upper.pairs[0]).toMatchObject({ initialMatched: true, finalMatched: true, rule: 'h → g · -oc → -ku' });
+
+    const odd = hanVietOnGuide('học', [{ on: '?' }])!;
+    expect(odd.pairs[0]).toMatchObject({
+      on: '?',
+      kana: '',
+      initial: '',
+      initialMatched: false,
+      lastMora: '',
+      lastRoman: null,
+      finalMatched: false,
+      rule: null
+    });
+  });
+
+  it('keeps every On reading in order, with its used mark', () => {
+    const guide = hanVietOnGuide('thực', [
+      { on: 'ショク', used: true },
+      { on: 'ジキ' },
+      { on: '?' }
+    ])!;
+    expect(guide.pairs.map((p) => p.on)).toEqual(['ショク', 'ジキ', '?']);
+    expect(guide.pairs.map((p) => p.used)).toEqual([true, false, false]);
+    expect(guide.pairs[0]!.rule).toBe(explainHanVietOn('thực', 'ショク'));
+    expect(guide.pairs[1]!.rule).toBe(explainHanVietOn('thực', 'ジキ'));
   });
 });
 

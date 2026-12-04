@@ -164,6 +164,7 @@ test.describe('Test screens', () => {
       await expect(feedback).toBeVisible();
       if (hasKanji) {
         await expect(feedback.locator('.hvon')).toBeVisible({ timeout: 15_000 });
+        await expect(feedback.locator('.hvon-guidebtn')).toHaveCount(0); // compact feedback has no guide button
         return;
       }
       await feedback.getByRole('button').last().click();

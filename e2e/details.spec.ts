@@ -53,8 +53,21 @@ test.describe('details: Hán Việt → On hint', () => {
     await expect(hint.locator('.hvon-on').first()).toBeVisible();
     await expect(hint.locator('.hvon-rule').first()).toBeVisible();
 
+    // The end of the row opens the guide for this character's Hán Việt sound.
+    const guideBtn = hint.locator('.hvon-guidebtn').first();
+    await expect(guideBtn).toBeVisible();
+    await expect(guideBtn).toHaveAttribute('aria-expanded', 'false');
+    await guideBtn.click();
+    const guide = page.locator('.hvg');
+    await expect(guide).toBeVisible();
+    await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+    await expect(guide).toContainText('Go-on and Kan-on');
+    await guide.getByRole('button', { name: 'Close' }).click();
+    await expect(guide).toBeHidden();
+
     await page.locator('.hvp button.k').first().click();
     await expect(page.locator('.kanji .hvon.compact')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.kanji .hvon-guidebtn')).toHaveCount(0); // no guide button in the compact hint
   });
 });
 

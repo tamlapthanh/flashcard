@@ -243,6 +243,97 @@ export function explainHanVietOn(hv: string, on: string): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
+export interface HanVietOnGuideOn {
+  on: string;
+  /** The On reading is the one used under this kanji in the current word. */
+  used?: boolean;
+}
+
+export interface HanVietOnGuideEnding {
+  /** The last mora, in hiragana. */
+  mora: string;
+  /** Its romanisation, when the table has one. */
+  roman: string | null;
+}
+
+export interface HanVietOnGuidePair {
+  on: string;
+  /** Hiragana only; empty for a value that is not kana. */
+  kana: string;
+  used: boolean;
+  /** The On onset in Latin letters; empty for a vowel onset. */
+  initial: string;
+  initialMatched: boolean;
+  /** The last mora of the On reading, in hiragana. */
+  lastMora: string;
+  lastRoman: string | null;
+  finalMatched: boolean;
+  rule: string | null;
+}
+
+export interface HanVietOnGuide {
+  /** The sound as stored, e.g. "học". */
+  hanviet: string;
+  /** The same sound for display, e.g. "HỌC". */
+  display: string;
+  onset: string;
+  final: string;
+  displayFinal: string;
+  onsetKnown: boolean;
+  finalKnown: boolean;
+  /** On onsets the table allows for this Hán Việt onset (a copy, never the private table). */
+  possibleInitials: readonly string[];
+  /** On endings the table allows for this Hán Việt final, romanised. */
+  possibleEndings: readonly HanVietOnGuideEnding[];
+  pairs: HanVietOnGuidePair[];
+}
+
+/**
+ * The structured version of the hint, for the "how it maps" guide. It explains only what the tables and the
+ * dictionary already contain: the Hán Việt sound split into onset and final, the On initials/endings the tables
+ * allow, and every On reading given for the character (not only the first `maxPairs`). Never invents a reading.
+ */
+export function hanVietOnGuide(hanviet: string, ons: readonly HanVietOnGuideOn[]): HanVietOnGuide | null {
+  const sound = hanviet.trim();
+  if (!sound) return null;
+
+  const { onset, final, displayFinal } = splitHanViet(sound);
+  const finals = FINAL_RULES[displayFinal] ?? FINAL_RULES[final] ?? [];
+  const possibleInitials = [...(INITIAL_RULES[onset] ?? [])];
+  const possibleEndings = finals.map((mora) => ({ mora, roman: MORA_ROMAN[mora] ?? null }));
+
+  const pairs = ons.map(({ on, used }) => {
+    const reading = on.trim();
+    const kana = kanaOnly(reading);
+    const initial = onInitial(reading);
+    const lastMora = onLastMora(reading);
+    return {
+      on: reading,
+      kana,
+      used: used ?? false,
+      initial,
+      initialMatched: !!onset && !!initial && (INITIAL_RULES[onset]?.includes(initial) ?? false),
+      lastMora,
+      lastRoman: MORA_ROMAN[lastMora] ?? null,
+      finalMatched: !!lastMora && finals.includes(lastMora),
+      rule: explainHanVietOn(sound, reading)
+    };
+  });
+
+  return {
+    hanviet: sound,
+    display: sound.toUpperCase(),
+    onset,
+    final,
+    displayFinal,
+    onsetKnown: possibleInitials.length > 0,
+    finalKnown: possibleEndings.length > 0,
+    possibleInitials,
+    possibleEndings,
+    pairs
+  };
+}
+
 /** Kana that lose their voicing mark; used to see through rendaku (ざい → さい) without inventing an On. */
 const UNVOICE: Record<string, string> = {
   'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ',

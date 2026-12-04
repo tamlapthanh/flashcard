@@ -35,6 +35,17 @@ test('a word picked in the word list shows its kanji by radical', async ({ page,
   test.skip(!hasHint, 'the word has no kanji with both readings in the dictionary');
   await expect(hint.locator('.hvon-hv')).toBeVisible();
 
+  // The guide opens from the end of a row and closes without taking the word popup down with it.
+  const guideBtn = popup.locator('.hvon-guidebtn').first();
+  await expect(guideBtn).toBeVisible();
+  await guideBtn.click();
+  const guide = page.locator('.hvg');
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('.hvg-onrow').first()).toBeVisible();
+  await guide.getByRole('button', { name: 'Close' }).click();
+  await expect(guide).toBeHidden();
+  await expect(popup).toBeVisible();
+
   const section = popup.locator('.same .hint-toggle'); // "Kanji with the 金 radical": the radical itself is in the title
   await expect(section).toBeVisible({ timeout: 15_000 });
   await expect(section).toHaveAttribute('aria-expanded', 'false');
