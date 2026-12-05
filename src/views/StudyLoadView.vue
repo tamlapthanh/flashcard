@@ -3,8 +3,9 @@ import { onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
+import { api } from '../api';
 import { loadDeckRun } from '../lib/startDeck';
-import { pendingStart } from '../store';
+import { activeSession, pendingStart, setActiveSession } from '../store';
 import StudyView from './StudyView.vue';
 
 /*
@@ -16,14 +17,33 @@ const router = useRouter();
 const job = pendingStart.value; // taken once: a retry reuses it
 pendingStart.value = null;
 
-const ready = ref(!job);
+// A saved run (no new deck asked for) is checked first: its decks may have been taken away since.
+const ready = ref(!job && !activeSession.value);
 const failed = ref(false);
 const waking = ref(false);
 let gone = false;
 onUnmounted(() => (gone = true));
 
+/* A run saved on this device may hold words of a deck the admin has taken away since (or, from an older version of the app,
+   another user's run): it is dropped when one of its decks is no longer in the user's list. Offline, the run stays. */
+async function checkSavedRun(): Promise<void> {
+  const saved = activeSession.value;
+  if (saved) {
+    try {
+      const allowed = new Set((await api.decks()).map((d) => d.id));
+      if (saved.cards.some((c) => c.deckId && !allowed.has(c.deckId))) setActiveSession(null);
+    } catch {
+      /* offline or the server is asleep: keep the run */
+    }
+  }
+  if (!gone) ready.value = true;
+}
+
 async function run(): Promise<void> {
-  if (!job) return;
+  if (!job) {
+    if (!ready.value) await checkSavedRun();
+    return;
+  }
   failed.value = false;
   waking.value = false;
   // A free server sleeps: if it does not answer quickly, say it is waking up instead of looking frozen.
@@ -32,7 +52,7 @@ async function run(): Promise<void> {
     const outcome = await loadDeckRun(job);
     if (gone) return;
     // nothing due any more ("Review today" from a deck screen that was out of date): back to the decks, which now show the right count
-    if (outcome === 'finished') await router.replace(job.review ? { path: '/' } : { path: '/study', query: { finished: job.deckId } });
+    if (outcome === 'finished') await router.replace(job.review || job.hard ? { path: '/' } : { path: '/study', query: { finished: job.deckId } });
     if (!gone) ready.value = true;
   } catch {
     if (!gone) failed.value = true;
@@ -51,7 +71,7 @@ void run();
     <div class="loadscreen" role="status" aria-live="polite">
       <template v-if="!failed">
         <v-progress-circular indeterminate size="56" width="5" color="primary" />
-        <div class="jp name">{{ job?.deckName }}</div>
+        <div class="jp name">{{ job?.deckName ?? activeSession?.deckName }}</div>
         <div class="text-body-2 text-medium-emphasis">{{ waking ? t('deck.waking') : t('study.loading') }}</div>
       </template>
       <template v-else>

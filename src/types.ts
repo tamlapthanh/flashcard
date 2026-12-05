@@ -115,6 +115,7 @@ export interface Deck {
   counts: Record<StudyStatus, number>;
   tags: { tag: string; count: number }[];
   due?: number; // words whose SRS review is due today (older servers do not send it)
+  hard?: number; // "hard words": forgotten again and again (server hard.ts; older servers do not send it)
   isDefault?: boolean; // the dictionary LCT marks as default (listed first)
 }
 
@@ -336,4 +337,34 @@ export interface WordTestStat {
   answered: number;
   correct: number;
   skipped: number;
+}
+
+/** One day of the study log (the device's own clock): how many answers of each kind. */
+export interface StatsDay {
+  day: string;
+  again: number;
+  learned: number;
+  skip: number;
+}
+/** One user in GET /api/stats/users (admin only): their log per day over the last 90 days, the streak and the reviews due today. */
+export interface StatsUser {
+  user: string;
+  admin: boolean;
+  locked: boolean;
+  lastLoginAt: string | null;
+  days: StatsDay[];
+  streak: { current: number; best: number };
+  due: number;
+}
+/** GET /api/stats: the log per day (oldest first), the streak of days in a row and the reviews due on each of the next 7 days (today includes the overdue ones). */
+export interface StatsInfo {
+  user: string;
+  today: string;
+  days: StatsDay[];
+  streak: { current: number; best: number };
+  forecast: { day: string; count: number }[];
+  /** Learned per deck, for the decks that user may study. */
+  decks: { id: string; name: string; total: number; learned: number; isDefault: boolean }[];
+  /** The ten hardest words: how often forgotten (Again) and remembered (Learned). Older servers do not send it. */
+  hard?: { id: string; headword: string; reading: string | null; meaning: string; again: number; learned: number }[];
 }

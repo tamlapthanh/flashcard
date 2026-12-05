@@ -25,6 +25,25 @@ The schedule is kept even while the switch is off, so turning it on later has da
 counts line, orange) and starting a dictionary puts the due words first — including due words that are already Learned, even when the
 status filter leaves Learned out. The reset dialog has "Also forget the review schedule (SRS)". Reordering is the pure function in
 `src/lib/dueOrder.ts`; the day sent to the server is the device's local day (`localDay()` in `api.ts`).
+Statistics (menu > Statistics, `/stats`, `StatsView.vue`): the streak of days studied in a row (and the best), the cards answered
+today / in 7 days / in 30 days with the share Learned, a 16-week activity grid (one square a day, Monday at the top, four greens by the
+share of the busiest day), the SRS reviews of the next 7 days (shown with SRS on) and the share Learned per deck. An admin has two
+tabs: **Mine** and **Everybody** (`StatsOverview.vue`: one line per user over the last 90 days, last day studied, streak, cards today / 7 /
+30 days, share Learned, reviews due; sort by idle longest, busiest week or name). A line of that table, or the chart button of a row on
+the Users screen, opens that user's statistics in a sheet from the bottom (`UserStatsSheet.vue`, same overlay as the access panel);
+the body is the shared `StatsPanel.vue`. `/stats?user=<name>` still opens one user directly. Online only
+(`GET /api/stats`, days on the device's clock); the sums and the grid are pure functions in `src/lib/stats.ts`.
+
+"Hard words" (any SRS setting): a red card under "Review today" when some words are forgotten again and again (server rule:
+Again at least 3 times and at least once per two Learned) starts one run with them, hardest first (`GET /api/hard`, `PendingStart.hard`).
+The Statistics screen lists the ten hardest with a "Study hard words" button.
+
+Daily goal (Settings > Display, Off / 10 / 20 / 30 / 50 / 100 cards, `settings.dailyGoal`, synced): the deck screen shows a bar
+"today N / goal" (from `GET /api/stats`, online only), green when reached; the Statistics "Today" tile says "of N".
+
+A study run saved on the device is per user and reloaded when the user changes without a page reload; a saved run with a word of
+a deck the user may no longer use is dropped when the study screen opens (`StudyLoadView`, offline it stays).
+
 "Review today" (SRS on, something due): a card at the top of the deck list ("N due · from M decks", orange tile) starts one run with
 the due words of every deck the user may use (`GET /api/srs/today`, earliest due first, at most 200). It is online only (the server works
 out the due list); grading is the same as in a deck run. A run that mixes decks has no Test button. If nothing is due any more when it

@@ -60,3 +60,13 @@ describe('stroke strictness', () => {
     expect(STROKE_TOLERANCE.loose).toBeGreaterThan(1);
   });
 });
+
+describe('daily goal', () => {
+  it('is off by default, keeps one of the offered goals, and is synced with the user', () => {
+    expect(norm({}).dailyGoal).toBe(0);
+    expect(norm({ dailyGoal: 30 }).dailyGoal).toBe(30);
+    expect(norm({ dailyGoal: 37 }).dailyGoal).toBe(0); // not one of the choices
+    expect(norm({ dailyGoal: '30' }).dailyGoal).toBe(0);
+    expect(syncPayload(norm({ dailyGoal: 50 }))).toHaveProperty('dailyGoal', 50);
+  });
+});

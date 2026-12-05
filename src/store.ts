@@ -1,5 +1,5 @@
 /* State that outlives a route change. */
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, watch } from 'vue';
 import { auth } from './auth';
 import { StudySession, type RunSnapshot } from './session';
 import type { QuizKind, QuizMode } from './lib/quiz';
@@ -10,9 +10,10 @@ import type { StudyStatus } from './types';
  * reload of the page - or the browser closing - brings the same run back (the "Deck finished" screen included), as it
  * already does on a phone that keeps the app in memory.
  */
-const RUN_KEY = (): string => `flashmobile.run.${auth.user}`;
+const RUN_KEY = (user = auth.user): string => `flashmobile.run.${user}`;
 
 function loadRun(): StudySession | null {
+  if (!auth.user) return null;
   try {
     const snap = JSON.parse(localStorage.getItem(RUN_KEY()) ?? 'null') as RunSnapshot | null;
     return snap && snap.v === 1 && Array.isArray(snap.cards) && Array.isArray(snap.queue) ? StudySession.fromSnapshot(snap) : null;
@@ -24,17 +25,21 @@ function loadRun(): StudySession | null {
 export const activeSession = shallowRef<StudySession | null>(loadRun());
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-/* Writes the current run (a moment after the last change). Too big for the storage, or no storage: the run simply is not kept. */
+/* Writes the current run (a moment after the last change). Too big for the storage, or no storage: the run simply is not kept.
+   The key is taken now, so a write still waiting when the user changes goes to the user it belongs to. */
 export function saveRun(): void {
   clearTimeout(saveTimer);
+  const key = RUN_KEY();
+  if (!auth.user) return;
   saveTimer = setTimeout(() => {
     try {
       const run = activeSession.value;
-      if (run) localStorage.setItem(RUN_KEY(), JSON.stringify(run.snapshot()));
-      else localStorage.removeItem(RUN_KEY());
+      if (run) localStorage.setItem(key, JSON.stringify(run.snapshot()));
+      else localStorage.removeItem(key);
     } catch {
       /* not remembered */
     }
+    saveTimer = undefined;
   }, 300);
 }
 
@@ -48,6 +53,8 @@ export interface PendingStart {
   wordIds?: string[];
   /** "Review today": the due words of every deck (deckId is then empty; tags, statuses and wordIds are ignored). */
   review?: boolean;
+  /** "Hard words": the words of every deck the user keeps forgetting (same as `review` otherwise). */
+  hard?: boolean;
 }
 export const pendingStart = shallowRef<PendingStart | null>(null);
 
@@ -66,6 +73,26 @@ export interface PendingTest {
   wordIds?: string[];
 }
 export const pendingTest = shallowRef<PendingTest | null>(null);
+
+/* Another user signs in (or the user signs out) without the page reloading: the run shown is that user's own saved run, never
+   the previous user's. A write of the old user's run still waiting is done now, under the old user's key. */
+watch(
+  () => auth.user,
+  (_user, previous) => {
+    if (saveTimer !== undefined && previous) {
+      clearTimeout(saveTimer);
+      try {
+        const run = activeSession.value;
+        if (run) localStorage.setItem(RUN_KEY(previous), JSON.stringify(run.snapshot()));
+        else localStorage.removeItem(RUN_KEY(previous));
+      } catch {
+        /* not remembered */
+      }
+    }
+    saveTimer = undefined;
+    activeSession.value = loadRun();
+  }
+);
 
 export function setActiveSession(run: StudySession | null): void {
   activeSession.value = run;

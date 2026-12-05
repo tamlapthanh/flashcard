@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import CardTextEditor from '../components/CardTextEditor.vue';
 import { clearSpeechCaches } from '../lib/speech';
 import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
-import { AUTO_MAX_SEC, AUTO_MIN_SEC, settings, type ChosenVoice } from '../settings';
+import { AUTO_MAX_SEC, AUTO_MIN_SEC, DAILY_GOALS, settings, type ChosenVoice } from '../settings';
 
 /* The three groups of settings fold away: tap a heading to show or hide it (all folded at first, each with a one-line summary). */
 const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, voice: false });
@@ -480,6 +480,16 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         <template #prepend><v-avatar color="success" variant="tonal" size="38"><v-icon icon="mdi-calendar-clock" /></v-avatar></template>
         <template #append><v-switch v-model="settings.srsEnabled" color="primary" hide-details density="compact" /></template>
       </v-list-item>
+      <v-divider />
+      <!-- the choices on a row of their own under the text, like the stroke strictness -->
+      <v-list-item :title="t('set.goal')" :subtitle="t('set.goalSub')" class="wrapsub">
+        <template #prepend><v-avatar color="success" variant="tonal" size="38"><v-icon icon="mdi-flag-checkered" /></v-avatar></template>
+      </v-list-item>
+      <div class="px-4 pb-3">
+        <v-btn-toggle v-model="settings.dailyGoal" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100 strictness" data-testid="daily-goal">
+          <v-btn v-for="g in DAILY_GOALS" :key="g" :value="g" size="small" class="flex-grow-1">{{ g === 0 ? t('set.goalOff') : g }}</v-btn>
+        </v-btn-toggle>
+      </div>
       <v-divider />
       <v-list-item :title="t('set.showMeaning')" :subtitle="t('set.showMeaningSub')">
         <template #prepend><v-avatar color="primary" variant="tonal" size="38"><v-icon icon="mdi-translate" /></v-avatar></template>

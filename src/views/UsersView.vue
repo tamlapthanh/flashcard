@@ -7,6 +7,7 @@ import DefaultVoiceCard from '../components/DefaultVoiceCard.vue';
 import EditAccountDialog from '../components/EditAccountDialog.vue';
 import TopBar from '../components/TopBar.vue';
 import UserAccessSheet from '../components/UserAccessSheet.vue';
+import UserStatsSheet from '../components/UserStatsSheet.vue';
 import VoiceUsageWidget from '../components/VoiceUsageWidget.vue';
 import { t } from '../i18n';
 import { effectiveDeckIds } from '../lib/access';
@@ -177,6 +178,14 @@ watch(
     if (data.value) openFromQuery();
   }
 );
+
+/* The study statistics of a user: a sheet from the bottom, like the access panel (the list stays where it was). */
+const statsUser = ref<string | null>(null);
+const statsOpen = ref(false);
+function openStats(user: ManagedUser): void {
+  statsUser.value = user.user;
+  statsOpen.value = true;
+}
 
 function openAccess(user: ManagedUser): void {
   accessUser.value = user;
@@ -352,6 +361,7 @@ function onAccountDeleted(): void {
                 >{{ voiceName(mode) }}</v-chip>
               </div>
               <div class="ucell uacts">
+                <v-btn icon="mdi-chart-box-outline" variant="tonal" size="small" :data-tip="t('users.stats')" :aria-label="t('users.stats')" :data-testid="`user-stats-${u.user}`" @click="openStats(u)" />
                 <v-btn icon="mdi-pencil-outline" variant="tonal" size="small" :data-tip="t('users.edit')" :data-testid="`user-edit-${u.user}`" @click="edit(u)" />
                 <v-btn icon="mdi-cog-outline" variant="tonal" size="small" :data-tip="t('access.title')" :data-testid="`user-access-${u.user}`" @click="openAccess(u)" />
               </div>
@@ -369,6 +379,7 @@ function onAccountDeleted(): void {
       </div>
     </template>
 
+    <UserStatsSheet v-model="statsOpen" :user="statsUser" />
     <UserAccessSheet :model-value="accessOpen" :user="accessUser" @update:model-value="setAccessOpen" @saved="loadAccess" />
     <EditAccountDialog v-model="accountOpen" :user="accountUser" @saved="onAccountSaved" @deleted="onAccountDeleted" @changed="load" />
   </v-container>

@@ -8,6 +8,9 @@ export type ChosenVoice = 'elevenlabs' | 'google' | 'device';
 /** The four looks of the app: the original light theme, Midnight Teal (dark), Soft Mint and Ocean Blue (two more light themes). */
 export type Theme = 'light' | 'dark' | 'soft-mint' | 'ocean-blue';
 
+/** The daily goals offered in Settings (cards a day); 0 = no goal. */
+export const DAILY_GOALS = [0, 10, 20, 30, 50, 100];
+
 export interface Settings {
   cardText: CardTextStyles; // size (px) and colour of every text on the card (see cardText.ts); an old fontScale is migrated once
   showReading: boolean; // show the reading on the front by default
@@ -20,6 +23,7 @@ export interface Settings {
   direction: 'forward' | 'reverse'; // forward = Japanese -> Vietnamese, reverse = Vietnamese -> Japanese
   studyInOrder: boolean; // false = a run is in random order, true = in the order of the word list (see lib/cardOrder.ts)
   srsEnabled: boolean; // spaced repetition: due words come first and the deck shows how many are due (the schedule is kept either way)
+  dailyGoal: number; // cards to answer each day (0 = no goal); the deck screen shows today's progress towards it
   autoFrontSec: number; // auto play: seconds the front of a card stays
   autoBackSec: number; // auto play: seconds the answer side stays
   listAutoSec: number; // auto play in the word list's kanji grid: seconds each word's popup stays before the next word
@@ -46,7 +50,7 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   // English is the default everywhere; a person can switch to Vietnamese in Settings or on the login screen.
-  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
+  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, dailyGoal: 0, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
@@ -73,6 +77,7 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
     direction: raw.direction === 'reverse' ? 'reverse' : 'forward',
     studyInOrder: typeof raw.studyInOrder === 'boolean' ? raw.studyInOrder : base.studyInOrder,
     srsEnabled: typeof raw.srsEnabled === 'boolean' ? raw.srsEnabled : base.srsEnabled,
+    dailyGoal: DAILY_GOALS.includes(raw.dailyGoal as number) ? (raw.dailyGoal as number) : base.dailyGoal,
     autoFrontSec: autoSec(raw.autoFrontSec, base.autoFrontSec),
     autoBackSec: autoSec(raw.autoBackSec, base.autoBackSec),
     listAutoSec: autoSec(raw.listAutoSec, base.listAutoSec),

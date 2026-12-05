@@ -26,10 +26,11 @@ const items = computed<NavItem[]>(() => {
     { path: '/', title: t('nav.decks'), glyph: '札', color: 'success' },
     { path: '/study', title: t('nav.study'), glyph: '学', color: 'info' },
     { path: '/tests', title: t('nav.tests'), glyph: '試', color: 'error' }, // one screen: being taken, assigned, finished
+    { path: '/stats', title: t('nav.stats'), glyph: '績', bg: '#00897b', testid: 'nav-stats' },
     { path: '/settings', title: t('nav.settings'), glyph: '設', color: 'warning' }
   ];
   // Admin-only, and only when the server has a user store (D1 or the local memory one).
-  if (me.ready && me.admin && me.manageUsers) list.splice(3, 0, { path: '/users', title: t('nav.users'), glyph: '人', bg: '#8e4ec6', testid: 'nav-users' });
+  if (me.ready && me.admin && me.manageUsers) list.splice(4, 0, { path: '/users', title: t('nav.users'), glyph: '人', bg: '#8e4ec6', testid: 'nav-users' });
   return list;
 });
 const current = computed(() => items.value.find((i) => (i.path === '/' ? route.path === '/' : route.path.startsWith(i.path)))?.path ?? '/');

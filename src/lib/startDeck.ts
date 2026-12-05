@@ -27,6 +27,7 @@ async function keepForOffline(deckId: string, ids: string[]): Promise<void> {
  */
 export async function loadDeckRun(p: PendingStart): Promise<'run' | 'finished'> {
   if (p.review) return loadReviewRun(p);
+  if (p.hard) return loadHardRun(p);
   // SRS on: the words of this deck whose review is due today. A due word is usually Learned already, so it joins the run even
   // when the status filter leaves "learned" out (the server's due list already leaves out New and Skipped words).
   const due = new Map<string, string>();
@@ -74,5 +75,19 @@ async function loadReviewRun(p: PendingStart): Promise<'run' | 'finished'> {
   await ensureDetails(ordered.slice(0, 7).map((c) => c.id));
   setActiveSession(new StudySession(ordered, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: [] }));
   void prefetchDetails(ordered.map((c) => c.id)).catch(() => undefined);
+  return 'run';
+}
+
+/* "Hard words": one run with the words the user keeps forgetting, hardest first (the server's order). Online only. */
+async function loadHardRun(p: PendingStart): Promise<'run' | 'finished'> {
+  const { cards } = await api.hardWords();
+  if (cards.length === 0) {
+    setActiveSession(null);
+    return 'finished';
+  }
+  clearDetails();
+  await ensureDetails(cards.slice(0, 7).map((c) => c.id));
+  setActiveSession(new StudySession(cards, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: [] }));
+  void prefetchDetails(cards.map((c) => c.id)).catch(() => undefined);
   return 'run';
 }

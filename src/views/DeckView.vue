@@ -10,6 +10,7 @@ import TopBar from '../components/TopBar.vue';
 import RelatedDialog from '../components/RelatedDialog.vue';
 import WordListSheet from '../components/WordListSheet.vue';
 import { tileColor, tileMark } from '../lib/deckMark';
+import { periodSum } from '../lib/stats';
 import { STATUS_ICON, STATUS_ORDER, statusStyle } from '../lib/status';
 import { tagStyle } from '../lib/tagColor';
 import { StudySession } from '../session';
@@ -149,6 +150,7 @@ async function load(): Promise<void> {
   const wakeTimer = setTimeout(() => (waking.value = true), 2500);
   try {
     decks.value = await api.decks();
+    void loadGoal();
     restorePick();
     restored = true;
     savePick();
@@ -168,6 +170,26 @@ async function load(): Promise<void> {
 const totalDue = computed(() => decks.value.reduce((n, d) => n + (d.due ?? 0), 0));
 const dueDecks = computed(() => decks.value.filter((d) => (d.due ?? 0) > 0).length);
 const showReview = computed(() => settings.srsEnabled && totalDue.value > 0);
+/* The daily goal (Settings): today's answers from the statistics (online only; without them the bar is not shown). */
+const todayCards = ref<number | null>(null);
+async function loadGoal(): Promise<void> {
+  if (!settings.dailyGoal) return;
+  try {
+    const s = await api.stats();
+    todayCards.value = periodSum(s.days, s.today, 1).cards;
+  } catch {
+    todayCards.value = null;
+  }
+}
+watch(() => settings.dailyGoal, () => void loadGoal());
+const goalDone = computed(() => todayCards.value !== null && todayCards.value >= settings.dailyGoal);
+
+/* "Hard words": the words of every deck the user keeps forgetting (server hard.ts), whatever the SRS switch. */
+const totalHard = computed(() => decks.value.reduce((n, d) => n + (d.hard ?? 0), 0));
+function startHard(): void {
+  pendingStart.value = { deckId: '', deckName: t('hard.title'), tags: [], statuses: [], hard: true };
+  void router.push('/study');
+}
 function startReview(): void {
   pendingStart.value = { deckId: '', deckName: t('review.title'), tags: [], statuses: [], review: true };
   void router.push('/study');
@@ -252,6 +274,18 @@ onMounted(load);
         </v-chip-group>
       </div>
 
+      <!-- the daily goal: today's cards against the goal chosen in Settings -->
+      <div v-if="settings.dailyGoal > 0 && todayCards !== null" class="paper-card goal" :class="{ done: goalDone }" data-testid="daily-goal-bar">
+        <v-icon :icon="goalDone ? 'mdi-check-decagram' : 'mdi-flag-checkered'" size="20" class="goalicon" />
+        <div class="flex-grow-1">
+          <div class="goaltext">
+            <span>{{ goalDone ? t('goal.done') : t('goal.today') }}</span>
+            <span class="goaln">{{ todayCards }} / {{ settings.dailyGoal }}</span>
+          </div>
+          <v-progress-linear :model-value="Math.min(100, (100 * todayCards) / settings.dailyGoal)" height="6" rounded :color="goalDone ? 'success' : 'primary'" bg-color="surface-variant" />
+        </div>
+      </div>
+
       <!-- "Review today": the same card as a deck (tap anywhere, or the play circle), for the due words of every deck -->
       <div v-if="showReview" class="paper-card deck review">
         <button type="button" class="deckhit" :aria-label="t('review.aria', { n: totalDue, decks: dueDecks })" :data-tip="t('review.tip')" @click="startReview" />
@@ -265,6 +299,24 @@ onMounted(load);
             </div>
             <div class="deckbtns">
               <span class="play" aria-hidden="true" @click.stop="startReview"><v-icon icon="mdi-play" size="20" /><span class="bl">{{ t('deck.startBtn') }}</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- "Hard words": the same card again, for the words forgotten again and again (any deck) -->
+      <div v-if="totalHard > 0" class="paper-card deck hardcard" data-testid="hard-card">
+        <button type="button" class="deckhit" :aria-label="t('hard.aria', { n: totalHard })" :data-tip="t('hard.tip')" @click="startHard" />
+        <div class="d-flex align-center ga-3 deckrow">
+          <div class="deck-tile hardtile" aria-hidden="true"><v-icon icon="mdi-head-question-outline" size="24" /></div>
+          <div class="flex-grow-1 text-start deckinfo">
+            <div class="text-subtitle-1 font-weight-medium deckname">{{ t('hard.title') }}</div>
+            <div class="deckcount text-caption text-medium-emphasis">
+              <span class="stn hardn"><v-icon icon="mdi-head-question-outline" size="13" />{{ t('hard.count', { n: totalHard }) }}</span>
+              <span>{{ t('hard.rule') }}</span>
+            </div>
+            <div class="deckbtns">
+              <span class="play" aria-hidden="true" @click.stop="startHard"><v-icon icon="mdi-play" size="20" /><span class="bl">{{ t('deck.startBtn') }}</span></span>
             </div>
           </div>
         </div>
@@ -503,6 +555,21 @@ onMounted(load);
 }
 .v-theme--dark .deck-tile.reviewtile {
   background: #c46d14;
+}
+/* the "Hard words" tile and count: the red of the Again marks (a picture only, like the review tile) */
+.deck-tile.hardtile {
+  background: #c62828;
+  pointer-events: none;
+  cursor: default;
+}
+.v-theme--dark .deck-tile.hardtile {
+  background: #d84343;
+}
+.stn.hardn {
+  --stc: #c62828;
+}
+.v-theme--dark .stn.hardn {
+  --stc: #ff8a80;
 }
 .deck-tile.busy {
   opacity: 0.85;
@@ -744,6 +811,35 @@ onMounted(load);
     box-shadow: 0 1px 0 var(--btn-edge);
     transform: translateY(1px);
   }
+}
+/* the daily goal: a slim card like the status filter */
+.goal {
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 10px;
+  background: #fff;
+}
+.v-theme--dark .goal {
+  background: var(--paper);
+}
+.goalicon {
+  color: rgb(var(--v-theme-primary));
+}
+.goal.done .goalicon {
+  color: rgb(var(--v-theme-success));
+}
+.goaltext {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.goaln {
+  font-variant-numeric: tabular-nums;
 }
 .filter {
   border-radius: 18px; /* the same as the deck cards */

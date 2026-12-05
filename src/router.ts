@@ -6,6 +6,7 @@ import LoginView from './views/LoginView.vue';
 import NewPaperView from './views/NewPaperView.vue';
 import ResultsView from './views/ResultsView.vue';
 import SettingsView from './views/SettingsView.vue';
+import StatsView from './views/StatsView.vue';
 import StudyLoadView from './views/StudyLoadView.vue';
 import TestHistoryView from './views/TestHistoryView.vue';
 import TestView from './views/TestView.vue';
@@ -30,6 +31,7 @@ export const router = createRouter({
     { path: '/papers', redirect: '/tests' }, // the old list of assigned tests, now part of the Tests screen
     { path: '/manage', redirect: '/tests' },
     { path: '/results', redirect: '/tests' },
+    { path: '/stats', name: 'stats', component: StatsView },
     { path: '/settings', name: 'settings', component: SettingsView },
     { path: '/users', name: 'users', component: UsersView },
     { path: '/users/voice', redirect: '/users' }, // the voice editor is inline on the Users screen now

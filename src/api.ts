@@ -7,7 +7,7 @@ import { reactive } from 'vue';
 import { auth, clearSession, setSession } from './auth';
 import { t } from './i18n';
 import { isOfflineFailure, readCached, withCache, writeCached } from './lib/apiCache';
-import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, UserAccessBody, UserAccessInfo, UserPatch, UsersInfo, WordTestStat } from './types';
+import type { CardDetail, Deck, KanjiInfo, LightCard, LookupResult, PaperAttemptDetail, PaperCreateBody, PaperInfo, PaperQuestionStat, PaperResult, SrsDue, StatsInfo, StatsUser, StudyResult, TestAnswerDetail, TestCreateBody, TestSessionInfo, UserAccessBody, UserAccessInfo, UserPatch, UsersInfo, WordTestStat } from './types';
 
 /** The user's calendar day (the server schedules by it, so a review at night is not pushed to the next night). */
 export function localDay(now = new Date()): string {
@@ -127,6 +127,13 @@ export const api = {
   /** The words of a deck whose SRS review is due (earliest first), for putting them first in the study run. */
   srsDue: (deck: string) =>
     request<{ due: SrsDue[]; today: string }>(`/api/srs/due?deck=${encodeURIComponent(deck)}&today=${localDay()}`).then((r) => r.due),
+  /** Personal statistics (an admin may name another user): the study log per day of this device's clock, the streak, the reviews of the next 7 days. Online only. */
+  stats: (user?: string) =>
+    request<StatsInfo>(`/api/stats?today=${localDay()}&offset=${-new Date().getTimezoneOffset()}${user ? '&user=' + encodeURIComponent(user) : ''}`),
+  /** Admin: everybody's statistics at once (the last 90 days per user), for the "Everybody" table. Online only. */
+  statsUsers: () => request<{ today: string; from: string; users: StatsUser[] }>(`/api/stats/users?today=${localDay()}&offset=${-new Date().getTimezoneOffset()}`),
+  /** "Hard words": the words of every deck the user keeps forgetting, hardest first, with their cards (at most 200). Online only. */
+  hardWords: () => request<{ total: number; cards: LightCard[] }>('/api/hard'),
   /** "Review today": the due words of every deck the user may use (earliest first) with their cards; `total` counts them all (the cards stop at 200). */
   srsToday: () =>
     request<{ today: string; total: number; due: SrsDue[]; cards: LightCard[] }>(`/api/srs/today?today=${localDay()}`),
