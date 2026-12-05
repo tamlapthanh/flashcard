@@ -56,7 +56,7 @@ const cardsKey = (p: { deck: string; tags: string[]; status: string[] }): string
 /* Offline and this exact list was never loaded: build it from the copy of the whole deck, with the results still waiting in the queue
    applied (a word learned offline is learned here too). */
 function filterCopy(all: { total: number; cards: LightCard[] }, p: { tags: string[]; status: string[] }): { total: number; cards: LightCard[] } {
-  const pending = new Map<string, StudyResult>(readQueue().map((q) => [q.wordId, q.result]));
+  const pending = new Map<string, StudyResult>(readQueue(auth.user).map((q) => [q.wordId, q.result]));
   const cards = all.cards
     .map((c) => {
       const r = pending.get(c.id);
@@ -106,15 +106,13 @@ export const api = {
   /** Resolves with the user name; a wrong name or password rejects with status 401. */
   login: async (username: string, password: string): Promise<string> => {
     const r = await request<{ token: string; user: string }>('/api/login', { method: 'POST', body: JSON.stringify({ username, password }) });
-    // Results still queued belong to the previous user: they must not be credited to someone else.
-    if (auth.user && auth.user !== r.user) writeQueue([]);
+    // Results still queued stay with the user who answered them (one queue per user): they go out when that user signs in again.
     setSession(r.token, r.user);
     return r.user;
   },
   /** Creates a normal account from the login screen and signs it in. It has no access row: the default decks/voice only. */
   register: async (username: string, password: string): Promise<string> => {
     const r = await request<{ token: string; user: string }>('/api/register', { method: 'POST', body: JSON.stringify({ username, password }) });
-    if (auth.user && auth.user !== r.user) writeQueue([]);
     setSession(r.token, r.user);
     return r.user;
   },
@@ -375,57 +373,89 @@ interface QueuedResult {
   today?: string;
 }
 
-const QUEUE_KEY = 'flashmobile.queue';
+/* One queue per user, like the test queue below: a result answered by one user is never sent with the token of another
+   who signs in later on the same device. */
+const QUEUE_KEY = (user: string): string => `flashmobile.queue.${user}`;
+/** The old queue shared by every user of the device (before 2026-12-05). */
+const LEGACY_QUEUE_KEY = 'flashmobile.queue';
 let flushing = false;
 
-function readQueue(): QueuedResult[] {
+function readQueue(user: string): QueuedResult[] {
   try {
-    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]') as QueuedResult[];
+    const list = JSON.parse(localStorage.getItem(QUEUE_KEY(user)) ?? '[]') as unknown;
+    return Array.isArray(list) ? (list as QueuedResult[]) : [];
   } catch {
     return [];
   }
 }
 
-function writeQueue(queue: QueuedResult[]): void {
+function writeQueue(user: string, queue: QueuedResult[]): void {
   try {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+    if (queue.length === 0) localStorage.removeItem(QUEUE_KEY(user));
+    else localStorage.setItem(QUEUE_KEY(user), JSON.stringify(queue));
   } catch {
     /* storage unavailable: results still go out while the page stays open */
   }
 }
 
+/* The old shared queue is handed to the user signed in when this version first runs (the one who was answering when the app
+   updated). With nobody signed in it cannot be told whose it is, so it is dropped rather than sent under the wrong account. */
+function adoptLegacyQueue(): void {
+  try {
+    const raw = localStorage.getItem(LEGACY_QUEUE_KEY);
+    if (raw === null) return;
+    if (!auth.user) {
+      localStorage.removeItem(LEGACY_QUEUE_KEY);
+      return;
+    }
+    const old = JSON.parse(raw) as unknown;
+    if (Array.isArray(old) && old.length > 0) writeQueue(auth.user, [...(old as QueuedResult[]), ...readQueue(auth.user)]);
+    localStorage.removeItem(LEGACY_QUEUE_KEY);
+  } catch {
+    /* storage unavailable or damaged: nothing to adopt */
+  }
+}
+
 export function pendingResults(): number {
-  return readQueue().length;
+  adoptLegacyQueue();
+  return readQueue(auth.user).length;
 }
 
 /* Queue a result and try to send everything now. Resolves true when the queue is empty. */
 export async function submitResult(wordId: string, result: StudyResult): Promise<boolean> {
-  writeQueue([...readQueue(), { wordId, result, at: new Date().toISOString(), today: localDay() }]);
+  adoptLegacyQueue();
+  const user = auth.user;
+  writeQueue(user, [...readQueue(user), { wordId, result, at: new Date().toISOString(), today: localDay() }]);
   return flushResults();
 }
 
 export async function flushResults(): Promise<boolean> {
   if (flushing) return false;
   flushing = true;
+  adoptLegacyQueue();
+  // The queue of the user signed in now; it stops as soon as somebody else signs in (their own flush sends their queue).
+  const user = auth.user;
   try {
     for (;;) {
-      const [next] = readQueue();
+      if (auth.user !== user) return false;
+      const [next] = readQueue(user);
       if (!next) return true;
       try {
         await request('/api/progress', { method: 'POST', body: JSON.stringify(next) });
       } catch (e) {
-        // A word that no longer exists, or one whose deck the admin has since taken away (403), would block the queue forever: drop it.
-        // Anything else (asleep, offline): keep and retry later.
-        if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
-          writeQueue(readQueue().slice(1));
+        // A result the server will never accept (a bad or damaged entry: 400), a word that no longer exists (404), or one whose deck the
+        // admin has since taken away (403) would block the queue forever: drop it. Anything else (asleep, offline): keep and retry later.
+        if (e instanceof ApiError && (e.status === 400 || e.status === 403 || e.status === 404)) {
+          writeQueue(user, readQueue(user).slice(1));
           continue;
         }
         return false;
       }
-      writeQueue(readQueue().slice(1));
+      writeQueue(user, readQueue(user).slice(1));
     }
   } finally {
     flushing = false;
+    if (auth.user !== user && auth.user) void flushResults(); // somebody else signed in meanwhile: send their queue now
   }
 }
 
@@ -439,22 +469,22 @@ export type TestOp =
   | { op: 'answer'; sessionId: string; n: number; pickedId: string | null; at: string }
   | { op: 'finish'; sessionId: string; at: string };
 
-const TEST_QUEUE_KEY = (): string => `flashmobile.testQueue.${auth.user ?? ''}`;
+const TEST_QUEUE_KEY = (user: string = auth.user): string => `flashmobile.testQueue.${user ?? ''}`;
 let flushingTests = false;
 
-function readTestQueue(): TestOp[] {
+function readTestQueue(user: string = auth.user): TestOp[] {
   try {
-    const list = JSON.parse(localStorage.getItem(TEST_QUEUE_KEY()) ?? '[]') as unknown;
+    const list = JSON.parse(localStorage.getItem(TEST_QUEUE_KEY(user)) ?? '[]') as unknown;
     return Array.isArray(list) ? (list as TestOp[]).filter((o) => o && typeof o === 'object' && 'op' in o) : []; // an older shape of the queue is dropped
   } catch {
     return [];
   }
 }
 
-function writeTestQueue(queue: TestOp[]): void {
+function writeTestQueue(queue: TestOp[], user: string = auth.user): void {
   try {
-    if (queue.length === 0) localStorage.removeItem(TEST_QUEUE_KEY());
-    else localStorage.setItem(TEST_QUEUE_KEY(), JSON.stringify(queue));
+    if (queue.length === 0) localStorage.removeItem(TEST_QUEUE_KEY(user));
+    else localStorage.setItem(TEST_QUEUE_KEY(user), JSON.stringify(queue));
   } catch {
     /* storage unavailable: the steps still go out while the page stays open */
   }
@@ -480,9 +510,12 @@ export function queueTestOp(o: TestOp): Promise<boolean> {
 export async function flushTests(): Promise<boolean> {
   if (flushingTests) return false; // the running loop reads the queue again after each step, so a step added meanwhile is sent too
   flushingTests = true;
+  // Read and trim the queue of the user who started this run, even if somebody else signs in while a step is on its way.
+  const user = auth.user;
   try {
     for (;;) {
-      const [next] = readTestQueue();
+      if (auth.user !== user) return false;
+      const [next] = readTestQueue(user);
       if (!next) return true;
       try {
         await sendTestOp(next);
@@ -490,14 +523,15 @@ export async function flushTests(): Promise<boolean> {
         // A step the server will never accept (a word or deck that no longer exists, or a deck the admin has since taken away: 403)
         // would block the queue forever: drop it. Anything else (asleep, offline): keep and retry later.
         if (e instanceof ApiError && (e.status === 400 || e.status === 403 || e.status === 404)) {
-          writeTestQueue(readTestQueue().slice(1));
+          writeTestQueue(readTestQueue(user).slice(1), user);
           continue;
         }
         return false;
       }
-      writeTestQueue(readTestQueue().slice(1));
+      writeTestQueue(readTestQueue(user).slice(1), user);
     }
   } finally {
     flushingTests = false;
+    if (auth.user !== user && auth.user) void flushTests(); // somebody else signed in meanwhile: send their queue now
   }
 }

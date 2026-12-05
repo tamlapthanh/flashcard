@@ -31,9 +31,14 @@
     "cross-env": "^10.1.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.3",
-    "vite-plugin-pwa": "^0.21.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-vuetify": "^2.0.4",
-    "vitest": "^2.1.8",
-    "vue-tsc": "^2.1.10"
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.0"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.0"
+    }
   }
 }
