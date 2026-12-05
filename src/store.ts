@@ -46,6 +46,8 @@ export interface PendingStart {
   statuses: StudyStatus[];
   /** Study only these words (the ones missed in a test), whatever their status. */
   wordIds?: string[];
+  /** "Review today": the due words of every deck (deckId is then empty; tags, statuses and wordIds are ignored). */
+  review?: boolean;
 }
 export const pendingStart = shallowRef<PendingStart | null>(null);
 

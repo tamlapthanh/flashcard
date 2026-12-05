@@ -26,6 +26,7 @@ async function keepForOffline(deckId: string, ids: string[]): Promise<void> {
  * cards cannot be loaded.
  */
 export async function loadDeckRun(p: PendingStart): Promise<'run' | 'finished'> {
+  if (p.review) return loadReviewRun(p);
   // SRS on: the words of this deck whose review is due today. A due word is usually Learned already, so it joins the run even
   // when the status filter leaves "learned" out (the server's due list already leaves out New and Skipped words).
   const due = new Map<string, string>();
@@ -54,5 +55,24 @@ export async function loadDeckRun(p: PendingStart): Promise<'run' | 'finished'> 
   await ensureDetails(ordered.slice(0, 7).map((c) => c.id));
   setActiveSession(new StudySession(ordered, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: p.tags }));
   void keepForOffline(p.deckId, ordered.map((c) => c.id));
+  return 'run';
+}
+
+/*
+ * "Review today": one run with the due words of every deck (the server sends them earliest due first, with their cards).
+ * Online only: the due list is worked out by the server. Grading works as in a deck run (the same progress queue), and the
+ * cards keep their own deckId. Resolves to 'finished' when nothing is due.
+ */
+async function loadReviewRun(p: PendingStart): Promise<'run' | 'finished'> {
+  const { cards, due } = await api.srsToday();
+  if (cards.length === 0) {
+    setActiveSession(null);
+    return 'finished';
+  }
+  const ordered = dueFirst(cards, new Map(due.map((d) => [d.id, d.dueOn])));
+  clearDetails();
+  await ensureDetails(ordered.slice(0, 7).map((c) => c.id));
+  setActiveSession(new StudySession(ordered, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: [] }));
+  void prefetchDetails(ordered.map((c) => c.id)).catch(() => undefined);
   return 'run';
 }

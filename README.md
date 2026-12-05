@@ -25,6 +25,10 @@ The schedule is kept even while the switch is off, so turning it on later has da
 counts line, orange) and starting a dictionary puts the due words first — including due words that are already Learned, even when the
 status filter leaves Learned out. The reset dialog has "Also forget the review schedule (SRS)". Reordering is the pure function in
 `src/lib/dueOrder.ts`; the day sent to the server is the device's local day (`localDay()` in `api.ts`).
+"Review today" (SRS on, something due): a card at the top of the deck list ("N due · from M decks", orange tile) starts one run with
+the due words of every deck the user may use (`GET /api/srs/today`, earliest due first, at most 200). It is online only (the server works
+out the due list); grading is the same as in a deck run. A run that mixes decks has no Test button. If nothing is due any more when it
+loads, the app goes back to the deck screen (`PendingStart.review`, `loadReviewRun` in `src/lib/startDeck.ts`).
 
 Kanji sheet: under Components there is a folded **"Kanji with the 糸 radical"** section (`SameRadical.vue`, used by `KanjiBlock.vue`; the title names the radical): the other characters of the dictionary that share the kanji's 部, common ones first, read when the section is opened (`GET /api/kanji/same-radical`); tapping one opens its own kanji. The server only reads the `Radical` field of the copied dictionary, nothing is written to it.
 

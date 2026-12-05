@@ -31,7 +31,8 @@ async function run(): Promise<void> {
   try {
     const outcome = await loadDeckRun(job);
     if (gone) return;
-    if (outcome === 'finished') await router.replace({ path: '/study', query: { finished: job.deckId } });
+    // nothing due any more ("Review today" from a deck screen that was out of date): back to the decks, which now show the right count
+    if (outcome === 'finished') await router.replace(job.review ? { path: '/' } : { path: '/study', query: { finished: job.deckId } });
     if (!gone) ready.value = true;
   } catch {
     if (!gone) failed.value = true;

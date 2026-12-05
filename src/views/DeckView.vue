@@ -163,6 +163,16 @@ async function load(): Promise<void> {
 
 /* Studies a deck now: only says which one (with the status filter and the tags remembered for it) and opens the study screen at once;
    the cards are loaded there, behind a loading screen. */
+/* "Review today" (SRS on): the due words of every deck in one run. The counts are the decks' own due counts, so it shows only
+   when something is due; the study screen loads the words from the server. */
+const totalDue = computed(() => decks.value.reduce((n, d) => n + (d.due ?? 0), 0));
+const dueDecks = computed(() => decks.value.filter((d) => (d.due ?? 0) > 0).length);
+const showReview = computed(() => settings.srsEnabled && totalDue.value > 0);
+function startReview(): void {
+  pendingStart.value = { deckId: '', deckName: t('review.title'), tags: [], statuses: [], review: true };
+  void router.push('/study');
+}
+
 function startDeck(d: Deck): void {
   lastDeckId.value = d.id;
   pendingStart.value = { deckId: d.id, deckName: d.name, tags: [...tagsOf(d)], statuses: [...statuses.value] };
@@ -240,6 +250,24 @@ onMounted(load);
         <v-chip-group v-model="statuses" multiple column class="flex-grow-1 statusbar"> <!-- no tick icon: the fill and the strikethrough say on / off -->
           <v-chip v-for="s in STATUS_ORDER" :key="s" :value="s" size="small" class="stchip" :style="statusStyle(s)" :prepend-icon="STATUS_ICON[s]" :data-tip="t('tip.filter')">{{ statusLabel(s) }} ({{ decks.reduce((n, d) => n + d.counts[s], 0) }})</v-chip>
         </v-chip-group>
+      </div>
+
+      <!-- "Review today": the same card as a deck (tap anywhere, or the play circle), for the due words of every deck -->
+      <div v-if="showReview" class="paper-card deck review">
+        <button type="button" class="deckhit" :aria-label="t('review.aria', { n: totalDue, decks: dueDecks })" :data-tip="t('review.tip')" @click="startReview" />
+        <div class="d-flex align-center ga-3 deckrow">
+          <div class="deck-tile reviewtile" aria-hidden="true"><v-icon icon="mdi-calendar-clock" size="24" /></div>
+          <div class="flex-grow-1 text-start deckinfo">
+            <div class="text-subtitle-1 font-weight-medium deckname">{{ t('review.title') }}</div>
+            <div class="deckcount text-caption text-medium-emphasis">
+              <span class="stn due"><v-icon icon="mdi-calendar-clock" size="13" />{{ t('review.count', { n: totalDue }) }}</span>
+              <span>{{ t('review.decks', { n: dueDecks }) }}</span>
+            </div>
+            <div class="deckbtns">
+              <span class="play" aria-hidden="true" @click.stop="startReview"><v-icon icon="mdi-play" size="20" /><span class="bl">{{ t('deck.startBtn') }}</span></span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- a deck card: tapping anywhere on it studies the deck (the invisible button covers the card); the tile and the tag button sit above it -->
@@ -466,6 +494,15 @@ onMounted(load);
   font-size: 1.35rem;
   flex-shrink: 0;
   cursor: pointer;
+}
+/* the "Review today" tile: the orange of the due count, and only a picture (the tap goes to the card under it) */
+.deck-tile.reviewtile {
+  background: #b8600f;
+  pointer-events: none;
+  cursor: default;
+}
+.v-theme--dark .deck-tile.reviewtile {
+  background: #c46d14;
 }
 .deck-tile.busy {
   opacity: 0.85;

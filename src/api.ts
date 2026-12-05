@@ -127,6 +127,9 @@ export const api = {
   /** The words of a deck whose SRS review is due (earliest first), for putting them first in the study run. */
   srsDue: (deck: string) =>
     request<{ due: SrsDue[]; today: string }>(`/api/srs/due?deck=${encodeURIComponent(deck)}&today=${localDay()}`).then((r) => r.due),
+  /** "Review today": the due words of every deck the user may use (earliest first) with their cards; `total` counts them all (the cards stop at 200). */
+  srsToday: () =>
+    request<{ today: string; total: number; due: SrsDue[]; cards: LightCard[] }>(`/api/srs/today?today=${localDay()}`),
   /** The heavy part (furigana, pitch, kanji, note) of up to 30 cards. Each card is also kept on its own, so any mix of ids can be rebuilt offline. */
   cardDetails: async (ids: string[]): Promise<CardDetail[]> => {
     try {

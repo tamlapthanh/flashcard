@@ -42,7 +42,8 @@ watch(runMark, saveRun);
 
 /* The Test button: the same sheet as the Test button of a deck, for the deck and tags being studied. The study run stays saved and can be resumed.
    The sheet needs the deck (its word counts by status), fetched when the button is pressed. Needs 4 words for the wrong answers. */
-const canTest = computed(() => s.cards.length >= 4 && !!s.cards[0]?.deckId);
+// a "Review today" run mixes decks: no Test button then (a test is drawn on one deck)
+const canTest = computed(() => s.cards.length >= 4 && !!s.cards[0]?.deckId && s.cards.every((c) => c.deckId === s.cards[0]?.deckId));
 const testOpen = ref(false);
 const testDeck = ref<Deck | null>(null);
 async function openTest(): Promise<void> {
