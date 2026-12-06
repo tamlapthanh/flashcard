@@ -315,14 +315,21 @@ test.describe('the Hán Việt → On hint on a wide screen', () => {
     await expect(hint).toBeVisible();
     await expect(hint.locator('.hvon-rule').first()).toBeVisible();
 
-    // The full reference is wider on a desktop and never scrolls sideways.
+    // Both views fill the whole width of the screen and never scroll sideways.
     await hint.locator('.hvon-guidebtn').first().click();
     const guide = page.locator('.hvg');
     await expect(guide).toBeVisible();
+    const fullWidth = async () => {
+      const box = await guide.boundingBox();
+      const viewport = page.viewportSize()!;
+      expect(box!.width).toBeGreaterThan(viewport.width - 24);
+    };
+    await fullWidth();
     await guide.getByRole('button', { name: /Learn all sound rules/i }).click();
     await expect(guide.locator('.hvg-rules')).toBeVisible();
     await expect(guide).toHaveClass(/wide/);
     expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await fullWidth();
     await guide.locator('.hvg-back').click();
     await guide.getByRole('button', { name: 'Close' }).click();
     await expect(guide).toBeHidden();

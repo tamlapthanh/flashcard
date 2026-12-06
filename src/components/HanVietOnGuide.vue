@@ -67,7 +67,7 @@ const partsText = (p: HanVietOnGuidePair): string =>
 
 <template>
   <v-bottom-sheet :model-value="open" @update:model-value="(v: boolean) => !v && close()">
-    <!-- the sheet is full width but the card is narrower: a click on the empty sides (the wrapper itself) closes it -->
+    <!-- the card fills the whole width of the screen, like the access panel (UserAccessSheet) -->
     <div class="side" @click.self="close">
       <v-card
         v-if="literal && guide"
@@ -169,13 +169,10 @@ const partsText = (p: HanVietOnGuidePair): string =>
   justify-content: center;
 }
 .hvg {
-  width: min(520px, 96vw);
+  width: 100%;
   max-height: 90dvh;
   overflow-y: auto;
   background: #fff; /* the same white as the kanji sheet; dark mode keeps the paper colour, below */
-}
-.hvg.wide {
-  width: min(780px, 96vw);
 }
 .hvg-back {
   display: inline-flex;
