@@ -124,7 +124,7 @@ body {
 }
 .v-application {
   background: var(--page) !important;
-  background-attachment: fixed;
+  background-attachment: fixed !important; /* the shorthand above is !important: without this the page background scrolls with the content and cannot match the top bar */
 }
 .v-main {
   background: transparent;
@@ -143,7 +143,10 @@ body {
 
 /* Top bar: transparent over the gradient, dark-green text, round white icon buttons. */
 .v-app-bar.v-toolbar {
-  background: transparent !important;
+  /* the page's own background, fixed to the screen like the page behind it: it looks transparent, but what scrolls up under the bar is hidden instead of running through the title. `fixed` is ignored on an element with a transform, hence transform: none. */
+  background: var(--page) !important;
+  background-attachment: fixed !important;
+  transform: none !important;
   color: var(--forest) !important;
 }
 .v-theme--dark .v-app-bar.v-toolbar {
