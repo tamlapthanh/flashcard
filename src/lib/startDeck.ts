@@ -1,4 +1,5 @@
-import { api, prefetchDetails } from '../api';
+import { api, localDay, prefetchDetails } from '../api';
+import { auth } from '../auth';
 import { StudySession } from '../session';
 import { settings } from '../settings';
 import { setActiveSession, type PendingStart } from '../store';
@@ -6,6 +7,7 @@ import type { StudyStatus } from '../types';
 import { clearDetails, ensureDetails } from './cardDetail';
 import { listOrder } from './cardOrder';
 import { dueFirst } from './dueOrder';
+import { newStartedToday, newWordsLeft } from './newToday';
 
 const ALL_STATUSES: StudyStatus[] = ['new', 'learning', 'learned', 'skipped'];
 
@@ -60,17 +62,19 @@ export async function loadDeckRun(p: PendingStart): Promise<'run' | 'finished'> 
 }
 
 /*
- * "Review today": one run with the due words of every deck (the server sends them earliest due first, with their cards).
- * Online only: the due list is worked out by the server. Grading works as in a deck run (the same progress queue), and the
- * cards keep their own deckId. Resolves to 'finished' when nothing is due.
+ * "Review today" / "Study today": one run with the due words of every deck (the server sends them earliest due first, with their
+ * cards), then what is left of today's New words (Settings > New words a day; counted on this device, see newToday.ts), in word
+ * list order. Online only: the lists are worked out by the server. Grading works as in a deck run (the same progress queue), and
+ * the cards keep their own deckId. Resolves to 'finished' when there is nothing to study.
  */
 async function loadReviewRun(p: PendingStart): Promise<'run' | 'finished'> {
-  const { cards, due } = await api.srsToday();
-  if (cards.length === 0) {
+  const left = newWordsLeft(settings.newPerDay, newStartedToday(auth.user, localDay()));
+  const { cards, due, fresh = [] } = await api.srsToday(left);
+  if (cards.length + fresh.length === 0) {
     setActiveSession(null);
     return 'finished';
   }
-  const ordered = dueFirst(cards, new Map(due.map((d) => [d.id, d.dueOn])));
+  const ordered = [...dueFirst(cards, new Map(due.map((d) => [d.id, d.dueOn]))), ...fresh];
   clearDetails();
   await ensureDetails(ordered.slice(0, 7).map((c) => c.id));
   setActiveSession(new StudySession(ordered, { reverse: settings.direction === 'reverse', showReading: settings.showReading, deckName: p.deckName, tags: [] }));

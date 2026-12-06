@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import CardTextEditor from '../components/CardTextEditor.vue';
 import { clearSpeechCaches } from '../lib/speech';
 import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
-import { AUTO_MAX_SEC, AUTO_MIN_SEC, DAILY_GOALS, settings, type ChosenVoice } from '../settings';
+import { AUTO_MAX_SEC, AUTO_MIN_SEC, DAILY_GOALS, NEW_PER_DAY, settings, type ChosenVoice } from '../settings';
 
 /* The three groups of settings fold away: tap a heading to show or hide it (all folded at first, each with a one-line summary). */
 const open = reactive({ size: false, direction: false, display: false, auto: false, write: false, voice: false });
@@ -480,6 +480,17 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         <template #prepend><v-avatar color="success" variant="tonal" size="38"><v-icon icon="mdi-calendar-clock" /></v-avatar></template>
         <template #append><v-switch v-model="settings.srsEnabled" color="primary" hide-details density="compact" /></template>
       </v-list-item>
+      <!-- "Study today": New words a day, only with SRS on (the choices on a row of their own, like the daily goal) -->
+      <template v-if="settings.srsEnabled">
+        <v-list-item :title="t('set.newPerDay')" :subtitle="t('set.newPerDaySub')" class="wrapsub">
+          <template #prepend><v-avatar color="success" variant="tonal" size="38"><v-icon icon="mdi-sprout" /></v-avatar></template>
+        </v-list-item>
+        <div class="px-4 pb-3">
+          <v-btn-toggle v-model="settings.newPerDay" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100 strictness" data-testid="new-per-day">
+            <v-btn v-for="n in NEW_PER_DAY" :key="n" :value="n" size="small" class="flex-grow-1">{{ n === 0 ? t('set.goalOff') : n }}</v-btn>
+          </v-btn-toggle>
+        </div>
+      </template>
       <v-divider />
       <!-- the choices on a row of their own under the text, like the stroke strictness -->
       <v-list-item :title="t('set.goal')" :subtitle="t('set.goalSub')" class="wrapsub">

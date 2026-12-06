@@ -70,3 +70,14 @@ describe('daily goal', () => {
     expect(syncPayload(norm({ dailyGoal: 50 }))).toHaveProperty('dailyGoal', 50);
   });
 });
+
+describe('new words a day', () => {
+  it('is 10 by default, keeps one of the offered numbers, and is synced with the user', () => {
+    expect(norm({}).newPerDay).toBe(10);
+    expect(norm({ newPerDay: 0 }).newPerDay).toBe(0);
+    expect(norm({ newPerDay: 20 }).newPerDay).toBe(20);
+    expect(norm({ newPerDay: 7 }).newPerDay).toBe(10); // not one of the choices
+    expect(norm({ newPerDay: '5' }).newPerDay).toBe(10);
+    expect(syncPayload(norm({ newPerDay: 5 }))).toHaveProperty('newPerDay', 5);
+  });
+});

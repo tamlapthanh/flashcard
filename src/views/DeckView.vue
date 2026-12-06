@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { api, ApiError } from '../api';
+import { api, ApiError, localDay } from '../api';
 import { auth } from '../auth';
 import { t } from '../i18n';
 import TagChips from '../components/TagChips.vue';
@@ -10,6 +10,7 @@ import TopBar from '../components/TopBar.vue';
 import RelatedDialog from '../components/RelatedDialog.vue';
 import WordListSheet from '../components/WordListSheet.vue';
 import { tileColor, tileMark } from '../lib/deckMark';
+import { newStartedToday, newWordsLeft } from '../lib/newToday';
 import { periodSum } from '../lib/stats';
 import { STATUS_ICON, STATUS_ORDER, statusStyle } from '../lib/status';
 import { tagStyle } from '../lib/tagColor';
@@ -169,7 +170,15 @@ async function load(): Promise<void> {
    when something is due; the study screen loads the words from the server. */
 const totalDue = computed(() => decks.value.reduce((n, d) => n + (d.due ?? 0), 0));
 const dueDecks = computed(() => decks.value.filter((d) => (d.due ?? 0) > 0).length);
-const showReview = computed(() => settings.srsEnabled && totalDue.value > 0);
+/* "Study today" (New words a day > 0): the same card also brings what is left of today's New words (counted on this device). */
+const studyToday = computed(() => settings.newPerDay > 0);
+const newLeft = computed(() => {
+  if (!settings.srsEnabled || !studyToday.value) return 0;
+  const available = decks.value.reduce((n, d) => n + d.counts.new, 0);
+  return Math.min(available, newWordsLeft(settings.newPerDay, newStartedToday(auth.user, localDay())));
+});
+const showReview = computed(() => settings.srsEnabled && (totalDue.value > 0 || newLeft.value > 0));
+const reviewTitle = computed(() => t(studyToday.value ? 'today.title' : 'review.title'));
 /* The daily goal (Settings): today's answers from the statistics (online only; without them the bar is not shown). */
 const todayCards = ref<number | null>(null);
 async function loadGoal(): Promise<void> {
@@ -191,7 +200,7 @@ function startHard(): void {
   void router.push('/study');
 }
 function startReview(): void {
-  pendingStart.value = { deckId: '', deckName: t('review.title'), tags: [], statuses: [], review: true };
+  pendingStart.value = { deckId: '', deckName: reviewTitle.value, tags: [], statuses: [], review: true };
   void router.push('/study');
 }
 
@@ -286,16 +295,24 @@ onMounted(load);
         </div>
       </div>
 
-      <!-- "Review today": the same card as a deck (tap anywhere, or the play circle), for the due words of every deck -->
-      <div v-if="showReview" class="paper-card deck review">
-        <button type="button" class="deckhit" :aria-label="t('review.aria', { n: totalDue, decks: dueDecks })" :data-tip="t('review.tip')" @click="startReview" />
+      <!-- "Review today" / "Study today": the same card as a deck (tap anywhere, or the play circle), for the due words of every
+           deck and, with New words a day on, what is left of today's New words -->
+      <div v-if="showReview" class="paper-card deck review" data-testid="review-card">
+        <button
+          type="button"
+          class="deckhit"
+          :aria-label="studyToday ? t('today.aria', { n: totalDue, m: newLeft }) : t('review.aria', { n: totalDue, decks: dueDecks })"
+          :data-tip="t(studyToday ? 'today.tip' : 'review.tip')"
+          @click="startReview"
+        />
         <div class="d-flex align-center ga-3 deckrow">
           <div class="deck-tile reviewtile" aria-hidden="true"><v-icon icon="mdi-calendar-clock" size="24" /></div>
           <div class="flex-grow-1 text-start deckinfo">
-            <div class="text-subtitle-1 font-weight-medium deckname">{{ t('review.title') }}</div>
+            <div class="text-subtitle-1 font-weight-medium deckname">{{ reviewTitle }}</div>
             <div class="deckcount text-caption text-medium-emphasis">
-              <span class="stn due"><v-icon icon="mdi-calendar-clock" size="13" />{{ t('review.count', { n: totalDue }) }}</span>
-              <span>{{ t('review.decks', { n: dueDecks }) }}</span>
+              <span v-if="totalDue > 0" class="stn due"><v-icon icon="mdi-calendar-clock" size="13" />{{ t('review.count', { n: totalDue }) }}</span>
+              <span v-if="newLeft > 0" class="stn" :style="statusStyle('new')" data-testid="today-new"><v-icon :icon="STATUS_ICON.new" size="13" />{{ t('today.new', { n: newLeft }) }}</span>
+              <span v-if="totalDue > 0 && !newLeft">{{ t('review.decks', { n: dueDecks }) }}</span>
             </div>
             <div class="deckbtns">
               <span class="play" aria-hidden="true" @click.stop="startReview"><v-icon icon="mdi-play" size="20" /><span class="bl">{{ t('deck.startBtn') }}</span></span>

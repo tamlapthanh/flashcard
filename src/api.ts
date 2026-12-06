@@ -133,8 +133,10 @@ export const api = {
   /** "Hard words": the words of every deck the user keeps forgetting, hardest first, with their cards (at most 200). Online only. */
   hardWords: () => request<{ total: number; cards: LightCard[] }>('/api/hard'),
   /** "Review today": the due words of every deck the user may use (earliest first) with their cards; `total` counts them all (the cards stop at 200). */
-  srsToday: () =>
-    request<{ today: string; total: number; due: SrsDue[]; cards: LightCard[] }>(`/api/srs/today?today=${localDay()}`),
+  srsToday: (newWords = 0) =>
+    request<{ today: string; total: number; due: SrsDue[]; cards: LightCard[]; fresh?: LightCard[] }>(
+      `/api/srs/today?today=${localDay()}${newWords > 0 ? `&new=${newWords}` : ''}`
+    ),
   /** The heavy part (furigana, pitch, kanji, note) of up to 30 cards. Each card is also kept on its own, so any mix of ids can be rebuilt offline. */
   cardDetails: async (ids: string[]): Promise<CardDetail[]> => {
     try {

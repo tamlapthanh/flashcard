@@ -49,6 +49,13 @@ the due words of every deck the user may use (`GET /api/srs/today`, earliest due
 out the due list); grading is the same as in a deck run. A run that mixes decks has no Test button. If nothing is due any more when it
 loads, the app goes back to the deck screen (`PendingStart.review`, `loadReviewRun` in `src/lib/startDeck.ts`).
 
+"Study today" (SRS on, Settings > New words a day: Off / 5 / 10 / 15 / 20 / 30, `settings.newPerDay`, default 10, synced): the same
+card is titled "Study today" and brings the due words first, then what is left of today's New words ("N due · M new"; it also shows
+when nothing is due but New words are left). The New words started today are counted on the device per user (`src/lib/newToday.ts`,
+`flashmobile.newToday.<user>`): a word counts once, the first time it is answered Again or Learned while still New, in any run. The
+server picks the words (`GET /api/srs/today?new=N`, default deck first, word list order). A second device keeps its own count. Off = the
+card is "Review today" again.
+
 Kanji sheet: under Components there is a folded **"Kanji with the 糸 radical"** section (`SameRadical.vue`, used by `KanjiBlock.vue`; the title names the radical): the other characters of the dictionary that share the kanji's 部, common ones first, read when the section is opened (`GET /api/kanji/same-radical`); tapping one opens its own kanji. The server only reads the `Radical` field of the copied dictionary, nothing is written to it.
 
 Word details in the word list: the popup opened by a word of the word list (`RelatedDialog.vue` with a `wordId`) also carries that section once per distinct radical of the word's kanji — `銀` and `行` in 銀行 give "Kanji with the 金 radical" and "Kanji with the 行 radical"; two kanji sharing a radical share one section. The kanji records come from the cached `GET /api/kanji?chars=…` when the popup opens, and the groups from `src/lib/radicals.ts` (`radicalGroups`); a kana-only word, or a dictionary without radicals, shows no section. Popups opened from a related word or a compound (no `wordId`) do not read the list.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api, pendingResults, serverInfo, submitResult } from '../api';
+import { api, localDay, pendingResults, serverInfo, submitResult } from '../api';
 import { auth } from '../auth';
 import { t } from '../i18n';
 import Hanko from '../components/Hanko.vue';
@@ -16,6 +16,7 @@ import TopBar from '../components/TopBar.vue';
 import WordListSheet from '../components/WordListSheet.vue';
 import { detailOf, ensureDetails } from '../lib/cardDetail';
 import { listOrder } from '../lib/cardOrder';
+import { noteNewWord } from '../lib/newToday';
 import { parseNote, type RelatedWord } from '../lib/note';
 import ReadingText from '../components/ReadingText.vue';
 import { swipeDown } from '../lib/swipeDown';
@@ -474,6 +475,8 @@ async function answer(result: StudyResult): Promise<void> {
   stopSpeaking();
   speaking.value = false;
   if (!answered) return;
+  // "Study today": a New word answered for the first time today uses up one of today's New words (lib/newToday.ts)
+  if (answered.progress.status === 'new' && (result === 'again' || result === 'learned')) noteNewWord(auth.user, answered.id, localDay());
   await submitResult(answered.id, result);
   pending.value = pendingResults();
 }

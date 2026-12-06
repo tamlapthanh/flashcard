@@ -72,7 +72,7 @@ test('"Review today" studies the due words of every deck in one run, earliest du
     // the second word was learned earlier, so its review is due first
     await apiCall(request, alice, 'POST', '/api/progress', { wordId: second.id, result: 'learned', at: '2026-12-02T01:00:00.000Z', today: '2020-01-01' });
     await apiCall(request, alice, 'POST', '/api/progress', { wordId: first.id, result: 'learned', at: '2026-12-02T01:00:01.000Z', today: '2020-01-05' });
-    expect(await apiPutSettings(request, 'alice', { srsEnabled: true })).toBe(200);
+    expect(await apiPutSettings(request, 'alice', { srsEnabled: true, newPerDay: 0 })).toBe(200);
 
     await openSignedIn(page, request, 'alice');
     const review = page.locator('.deck.review');
