@@ -11,6 +11,7 @@ import RelatedDialog from '../components/RelatedDialog.vue';
 import WordListSheet from '../components/WordListSheet.vue';
 import { tileColor, tileMark } from '../lib/deckMark';
 import { newStartedToday, newWordsLeft } from '../lib/newToday';
+import { dismissSrsPrompt, srsPromptDismissed } from '../lib/srsPrompt';
 import { periodSum } from '../lib/stats';
 import { STATUS_ICON, STATUS_ORDER, statusStyle } from '../lib/status';
 import { tagStyle } from '../lib/tagColor';
@@ -179,6 +180,17 @@ const newLeft = computed(() => {
 });
 const showReview = computed(() => settings.srsEnabled && (totalDue.value > 0 || newLeft.value > 0));
 const reviewTitle = computed(() => t(studyToday.value ? 'today.title' : 'review.title'));
+/* SRS is off by default: a card suggests turning it on ("Later" hides it on this device, lib/srsPrompt.ts). */
+const srsPromptLater = ref(srsPromptDismissed(auth.user));
+watch(() => auth.user, (user) => (srsPromptLater.value = srsPromptDismissed(user)));
+const showSrsPrompt = computed(() => !settings.srsEnabled && !srsPromptLater.value && !loading.value && !error.value && decks.value.length > 0);
+function enableSrs(): void {
+  settings.srsEnabled = true; // synced like any setting; the "Study today" card shows at once (the decks already carry their due counts)
+}
+function laterSrs(): void {
+  dismissSrsPrompt(auth.user);
+  srsPromptLater.value = true;
+}
 /* The daily goal (Settings): today's answers from the statistics (online only; without them the bar is not shown). */
 const todayCards = ref<number | null>(null);
 async function loadGoal(): Promise<void> {
@@ -281,6 +293,19 @@ onMounted(load);
         <v-chip-group v-model="statuses" multiple column class="flex-grow-1 statusbar"> <!-- no tick icon: the fill and the strikethrough say on / off -->
           <v-chip v-for="s in STATUS_ORDER" :key="s" :value="s" size="small" class="stchip" :style="statusStyle(s)" :prepend-icon="STATUS_ICON[s]" :data-tip="t('tip.filter')">{{ statusLabel(s) }} ({{ decks.reduce((n, d) => n + d.counts[s], 0) }})</v-chip>
         </v-chip-group>
+      </div>
+
+      <!-- SRS off: a suggestion to turn it on, in the same slim card as the daily goal -->
+      <div v-if="showSrsPrompt" class="paper-card goal srsprompt" data-testid="srs-prompt">
+        <v-icon icon="mdi-calendar-clock" size="20" class="goalicon" />
+        <div class="flex-grow-1">
+          <div class="goaltext"><span>{{ t('srsPrompt.title') }}</span></div>
+          <div class="text-caption text-medium-emphasis">{{ settings.newPerDay > 0 ? t('srsPrompt.body', { n: settings.newPerDay }) : t('srsPrompt.bodyNoNew') }}</div>
+          <div class="d-flex justify-end ga-2 mt-1">
+            <v-btn variant="text" size="small" data-testid="srs-prompt-later" :data-tip="t('srsPrompt.laterTip')" @click="laterSrs">{{ t('srsPrompt.later') }}</v-btn>
+            <v-btn variant="tonal" color="primary" size="small" prepend-icon="mdi-calendar-check" data-testid="srs-prompt-on" @click="enableSrs">{{ t('srsPrompt.on') }}</v-btn>
+          </div>
+        </div>
       </div>
 
       <!-- the daily goal: today's cards against the goal chosen in Settings -->
@@ -857,6 +882,13 @@ onMounted(load);
 }
 .goaln {
   font-variant-numeric: tabular-nums;
+}
+/* the SRS suggestion: text and buttons under the title, so the icon stays at the top */
+.srsprompt {
+  align-items: flex-start;
+}
+.srsprompt .goalicon {
+  margin-top: 2px;
 }
 .filter {
   border-radius: 18px; /* the same as the deck cards */

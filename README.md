@@ -49,6 +49,11 @@ the due words of every deck the user may use (`GET /api/srs/today`, earliest due
 out the due list); grading is the same as in a deck run. A run that mixes decks has no Test button. If nothing is due any more when it
 loads, the app goes back to the deck screen (`PendingStart.review`, `loadReviewRun` in `src/lib/startDeck.ts`).
 
+SRS suggestion (SRS off, the default): a slim card on the deck screen (the daily goal's card, `data-testid="srs-prompt"`) says what
+spaced repetition does ("each day: the due words, then N new words") with **Turn on** (sets `settings.srsEnabled`, synced; the "Study
+today" card shows at once) and **Later** (hides it on this device for this user, `src/lib/srsPrompt.ts`,
+`flashmobile.srsPrompt.<user>`; Settings can still turn SRS on). Users who turned SRS on never see it.
+
 "Study today" (SRS on, Settings > New words a day: Off / 5 / 10 / 15 / 20 / 30, `settings.newPerDay`, default 10, synced): the same
 card is titled "Study today" and brings the due words first, then what is left of today's New words ("N due · M new"; it also shows
 when nothing is due but New words are left). The New words started today are counted on the device per user (`src/lib/newToday.ts`,
