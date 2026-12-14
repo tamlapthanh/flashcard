@@ -35,7 +35,8 @@ the body is the shared `StatsPanel.vue`. `/stats?user=<name>` still opens one us
 (`GET /api/stats`, days on the device's clock); the sums and the grid are pure functions in `src/lib/stats.ts`.
 
 "Hard words" (any SRS setting): a red card under "Review today" when some words are forgotten again and again (server rule:
-Again at least 3 times and at least once per two Learned) starts one run with them, hardest first (`GET /api/hard`, `PendingStart.hard`).
+missed at least 3 times and at least once per two times right, where a miss is Again in a study run or a wrong / skipped answer
+in a finished test; the list shows "missed N · right M") starts one run with them, hardest first (`GET /api/hard`, `PendingStart.hard`).
 The Statistics screen lists the ten hardest with a "Study hard words" button.
 
 Daily goal (Settings > Display, Off / 10 / 20 / 30 / 50 / 100 cards, `settings.dailyGoal`, synced): the deck screen shows a bar
