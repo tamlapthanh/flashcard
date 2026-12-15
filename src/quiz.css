@@ -97,6 +97,15 @@
   color: var(--c-tWord, var(--headword));
   overflow-wrap: anywhere;
 }
+/* a meaning as the question (the Listen screen): the answer text's own style, a step bigger; it wraps */
+.quiz .qmeaning {
+  font-size: calc(var(--s-tAnswer, 17.6px) * 1.25);
+  font-style: var(--i-tAnswer, normal);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--c-tAnswer, inherit);
+  overflow-wrap: anywhere;
+}
 .quiz .qreading {
   font-size: var(--s-tReading, 16.8px);
   font-style: var(--i-tReading, normal);

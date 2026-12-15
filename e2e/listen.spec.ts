@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL } from '../playwright.config';
 import { meaningLabel } from '../src/lib/quiz';
 import type { LightCard } from '../src/types';
-import { apiDeck, apiDecks, apiLogin, apiPutSettings, deckCard, escapeRegex, expect, openSignedIn, resetSettings, richestDeck, startStudy, test } from './fixtures';
+import { apiDeck, apiDecks, apiLogin, apiPutSettings, apiSettings, deckCard, escapeRegex, expect, openSignedIn, resetSettings, richestDeck, startStudy, test } from './fixtures';
 
 /*
  * Studying by ear (views/ListenView.vue): the Listen button of the study screen turns the run into "hear the word, pick its meaning".
@@ -77,6 +77,46 @@ test('with "Study by ear" on, a deck opens on the listening screen', async ({ pa
     await deckCard(page, deck!).click();
     await expect(page.getByTestId('listen-page')).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('listen-option').first()).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await resetSettings(request, 'alice');
+  }
+});
+
+test('the switch on top changes the question: hear -> word, meaning -> word; the choice is kept and synced', async ({ page, request }) => {
+  test.slow();
+  const deck = (await apiDecks(request, 'alice')).find((d) => /JLPT/.test(d.name) && d.counts.new > 3) ?? (await richestDeck(request, 'alice')); // words, not single kanji
+  test.skip(!deck || deck.counts.new < 3, 'too few words to study in the local data');
+  await apiPutSettings(request, 'alice', { studyListen: true });
+  const option = (word: string) => page.getByTestId('listen-option').filter({ has: page.locator('.otext', { hasText: new RegExp(`^${escapeRegex(word)}$`) }) });
+  try {
+    await openSignedIn(page, request, 'alice');
+    await deckCard(page, deck!).click();
+    await expect(page.getByTestId('listen-option').first()).toBeVisible({ timeout: 45_000 });
+    const ask = page.getByTestId('listen-ask');
+    expect(await ask.evaluate((el) => [...el.children].every((b) => b.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1 && b.scrollWidth <= b.clientWidth))).toBe(true); // all three fit a phone
+
+    // the same word, asked the other way at once
+    const card = await askedCard(page);
+    await ask.getByRole('button', { name: 'Hear → word' }).click();
+    await expect(option(card.headword)).toHaveCount(1);
+    await ask.getByRole('button', { name: 'Meaning → word' }).click();
+    await expect(page.getByTestId('listen-meaning')).toHaveText(meaningLabel(card));
+    await expect(page.getByTestId('listen-play')).toHaveCount(0);
+    await option(card.headword).click();
+    await expect(page.getByTestId('listen-feedback')).toContainText('Counted as Learned');
+
+    // changed while the answer shows: the answer stays, the next word is asked the new way
+    await ask.getByRole('button', { name: 'Hear → meaning' }).click();
+    await expect(page.getByTestId('listen-feedback')).toBeVisible();
+    await page.getByTestId('listen-next').click();
+    await expect.poll(async () => (await askedCard(page)).id).not.toBe(card.id); // the run is saved a moment after the screen moves on
+    const next = await askedCard(page);
+    await expect(option(meaningLabel(next))).toHaveCount(1);
+
+    await ask.getByRole('button', { name: 'Meaning → word' }).click();
+    await expect.poll(async () => (await apiSettings(request, 'alice')).settings?.listenAsk, { timeout: 10_000 }).toBe('recall');
+    await page.reload();
+    await expect(page.getByTestId('listen-meaning')).toBeVisible({ timeout: 45_000 });
   } finally {
     await resetSettings(request, 'alice');
   }

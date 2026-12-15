@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
  * Studying by ear (Settings > study by ear, or the "Listen" button of the study screen): the run being studied, one word at a time, is
- * read aloud and its meaning is picked from four (lib/listenQuiz.ts). Right = Learned, wrong or "I don't know" = Again (the word comes
+ * read aloud and its meaning is picked from four; the switch on top asks for the word instead, by ear or from its meaning (lib/listenQuiz.ts). Right = Learned, wrong or "I don't know" = Again (the word comes
  * back at the end of the run), the same results as the buttons of the study screen, so the progress, the SRS schedule, today's New
  * words and "Hard words" all follow. It uses the run of the study screen (store: activeSession): switching back and forth keeps the
  * place. When the run is finished the study screen takes over again (StudyLoadView), with its usual summary.
@@ -15,9 +15,9 @@ import HanVietOnHint from '../components/HanVietOnHint.vue';
 import ReadingText from '../components/ReadingText.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
-import { listenQuestion, mergePool } from '../lib/listenQuiz';
+import { LISTEN_ASKS, listenQuestion, mergePool, type ListenQuestion } from '../lib/listenQuiz';
 import { noteNewWord } from '../lib/newToday';
-import { spoken, type QuizQuestion } from '../lib/quiz';
+import { meaningLabel, spoken } from '../lib/quiz';
 import { prefetchSpeech, speakJapanese, stopSpeaking } from '../lib/speech';
 import { useVoiceBadge } from '../lib/voiceBadge';
 import { vFitLine } from '../lib/fitLine';
@@ -53,7 +53,7 @@ async function loadDecks(): Promise<void> {
   loadingDecks.value = false;
 }
 
-const question = shallowRef<QuizQuestion | null>(null);
+const question = shallowRef<ListenQuestion | null>(null);
 const picked = ref<number | null>(null); // the option tapped; -1 = "I don't know"
 const reveal = computed(() => picked.value !== null);
 const right = computed(() => !!question.value && picked.value === question.value.answerIndex);
@@ -67,15 +67,32 @@ function ask(): void {
   clearTimeout(playTimer);
   const c = s.current;
   picked.value = null;
-  question.value = c ? listenQuestion(c, pool.value) : null;
+  question.value = c ? listenQuestion(c, pool.value, settings.listenAsk) : null;
   const next = s.queue[1];
   if (next) prefetchSpeech(spoken(next), s.deckName, settings.autoSaveVoice);
-  if (question.value?.kind === 'listen') playTimer = setTimeout(play, LISTEN_DELAY_MS);
+  if (question.value?.heard) playTimer = setTimeout(play, LISTEN_DELAY_MS);
 }
 watch([() => s.current?.id, turn], ask);
 /* The decks came in while a question with too few meanings was showing: ask it again with the bigger pool. */
 watch(extra, () => {
   if (!question.value && !reveal.value) ask();
+});
+
+/* Another way to ask: at once for a word not answered yet, from the next word when the answer is already showing. */
+watch(
+  () => settings.listenAsk,
+  () => {
+    if (reveal.value) return;
+    stopSpeaking();
+    speaking.value = false;
+    ask();
+  }
+);
+const askText = computed(() => {
+  const q = question.value;
+  if (!q) return '';
+  if (q.heard) return q.pick === 'word' ? t('test.askListen') : t('listen.ask');
+  return q.pick === 'word' ? t('listen.askWord') : t('listen.askWritten');
 });
 
 const speaking = ref(false);
@@ -125,7 +142,7 @@ function onKey(e: KeyboardEvent): void {
   } else if (reveal.value && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     void next();
-  } else if (e.key.toLowerCase() === 'p' && q.card.lang === 'ja') play();
+  } else if (e.key.toLowerCase() === 'p' && q.card.lang === 'ja' && (reveal.value || q.heard || q.pick === 'meaning')) play(); // asked for the word by its meaning: reading it would be the answer
 }
 
 onMounted(() => {
@@ -153,14 +170,19 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <v-btn-toggle v-model="settings.listenAsk" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100 askkind" :aria-label="t('set.listenAsk')" data-testid="listen-ask">
+      <v-btn v-for="a in LISTEN_ASKS" :key="a" :value="a" size="small" class="flex-grow-1">{{ t(`listen.kind.${a}`) }}</v-btn>
+    </v-btn-toggle>
+
     <template v-if="question">
       <div class="paper-card qcard">
-        <div class="ask">{{ question.kind === 'listen' ? t('listen.ask') : t('listen.askWritten') }}</div>
-        <button v-if="question.kind === 'listen'" type="button" class="speak" :class="[speaking && voiceBadge ? 'src-' + voiceBadge.source : '', { 'spk-playing': speaking }]" :title="speaking && voiceBadge ? voiceBadgeText : undefined" :aria-label="t('test.replay')" :data-tip="t('test.replay')" data-testid="listen-play" @click="play">
+        <div class="ask">{{ askText }}</div>
+        <button v-if="question.heard" type="button" class="speak" :class="[speaking && voiceBadge ? 'src-' + voiceBadge.source : '', { 'spk-playing': speaking }]" :title="speaking && voiceBadge ? voiceBadgeText : undefined" :aria-label="t('test.replay')" :data-tip="t('test.replay')" data-testid="listen-play" @click="play">
           <v-icon icon="mdi-volume-high" size="30" />
         </button>
-        <div v-else v-fit-line.always class="qword jp">{{ question.card.headword }}</div>
-        <span v-if="question.kind === 'listen' && voiceNote" class="voicenote" role="status">{{ voiceNote }}</span>
+        <div v-else-if="question.pick === 'meaning'" v-fit-line.always class="qword jp">{{ question.card.headword }}</div>
+        <div v-else class="qmeaning" data-testid="listen-meaning">{{ meaningLabel(question.card) }}</div>
+        <span v-if="question.heard && voiceNote" class="voicenote" role="status">{{ voiceNote }}</span>
       </div>
 
       <div class="options" role="group">
@@ -169,7 +191,7 @@ onUnmounted(() => {
           :key="o.id"
           type="button"
           class="opt"
-          :class="[`c${i}`, { right: reveal && i === question.answerIndex, bad: reveal && i === picked && i !== question.answerIndex, dim: reveal && i !== picked && i !== question.answerIndex, done: reveal }]"
+          :class="[`c${i}`, { jp: question.pick === 'word', right: reveal && i === question.answerIndex, bad: reveal && i === picked && i !== question.answerIndex, dim: reveal && i !== picked && i !== question.answerIndex, done: reveal }]"
           :aria-disabled="reveal"
           data-testid="listen-option"
           @click="pick(i)"

@@ -89,4 +89,10 @@ describe('study by ear', () => {
     expect(norm({ studyListen: 'yes' }).studyListen).toBe(false);
     expect(syncPayload(norm({ studyListen: true }))).toHaveProperty('studyListen', true);
   });
+
+  it('asks for the meaning unless another known way is saved, and that is synced too', () => {
+    expect(norm({}).listenAsk).toBe('meaning');
+    expect(norm({ listenAsk: 'nope' }).listenAsk).toBe('meaning');
+    expect(syncPayload(norm({ listenAsk: 'recall' }))).toHaveProperty('listenAsk', 'recall');
+  });
 });

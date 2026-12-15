@@ -46,6 +46,10 @@ heard (a single kanji, an English word) is shown written. Right = Learned, wrong
 the end of the run), so progress, SRS, today's New words and Hard words follow as with the buttons. `StudyLoadView` shows it while
 the run lasts; the finished run, and a run of one or two words, go back to flip cards. Its look is the test screen's: the question
 CSS moved from `TestView` to `src/quiz.css` (everything under `.quiz`).
+The switch on top (also in Settings while "Study by ear" is on; `settings.listenAsk`, synced) chooses what is asked: `meaning` (hear the
+word, pick its meaning; the default), `word` (hear it, pick the written word) or `recall` (see the meaning, pick the word; nothing is read
+before the answer). With `word`, a word that cannot be heard is asked as `recall`. Changed before the answer it asks the same word again
+at once; changed while the answer shows it applies from the next word.
 
 Daily goal (Settings > Display, Off / 10 / 20 / 30 / 50 / 100 cards, `settings.dailyGoal`, synced): the deck screen shows a bar
 "today N / goal" (from `GET /api/stats`, online only), green when reached; the Statistics "Today" tile says "of N".

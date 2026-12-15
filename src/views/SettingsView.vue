@@ -4,6 +4,7 @@ import { me, pendingResults, type VoiceMode } from '../api';
 import Flag from '../components/Flag.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
+import { LISTEN_ASKS } from '../lib/listenQuiz';
 import CardTextEditor from '../components/CardTextEditor.vue';
 import { clearSpeechCaches } from '../lib/speech';
 import { clearSamples, samplesJson, sampleStats } from '../lib/strokeSamples';
@@ -480,6 +481,12 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         <template #prepend><v-avatar color="primary" variant="tonal" size="38"><v-icon icon="mdi-headphones" /></v-avatar></template>
         <template #append><v-switch v-model="settings.studyListen" color="primary" hide-details density="compact" /></template>
       </v-list-item>
+      <!-- the choices on a row of their own, like New words a day -->
+      <div v-if="settings.studyListen" class="px-4 pb-3">
+        <v-btn-toggle v-model="settings.listenAsk" mandatory density="comfortable" color="primary" variant="outlined" divided class="w-100 strictness askkind" :aria-label="t('set.listenAsk')" data-testid="set-listen-ask">
+          <v-btn v-for="a in LISTEN_ASKS" :key="a" :value="a" size="small" class="flex-grow-1">{{ t(`listen.kind.${a}`) }}</v-btn>
+        </v-btn-toggle>
+      </div>
       <v-divider />
       <v-list-item :title="t('set.srs')" :subtitle="t('set.srsSub')" class="wrapsub">
         <template #prepend><v-avatar color="success" variant="tonal" size="38"><v-icon icon="mdi-calendar-clock" /></v-avatar></template>

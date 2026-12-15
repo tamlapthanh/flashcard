@@ -368,6 +368,20 @@ body {
 .v-btn-toggle {
   box-shadow: 0 3px 0 var(--btn-edge-soft);
 }
+/* three choices of two words each (what the Listen screen asks): equal shares, narrow enough for a phone */
+.v-btn-toggle.askkind .v-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (max-width: 359px) {
+  .v-btn-toggle.askkind .v-btn {
+    padding: 0 2px;
+    font-size: 0.66rem;
+  }
+}
 
 /* A section label with a kanji mark. */
 .section-title {
