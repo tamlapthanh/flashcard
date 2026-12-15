@@ -534,3 +534,15 @@ html.v-overlay-scroll-blocked::-webkit-scrollbar {
 .v-theme--dark .act3d.quiet.v-btn.bg-primary:not(.v-btn--disabled):not(:hover) {
   color: #e5f2ec !important; /* the dark theme's tint is dark: light ink */
 }
+
+/* a loading / failed screen of its own (StudyLoadView, ScreenLoadError): everything centred under the top bar */
+.loadscreen {
+  min-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+}

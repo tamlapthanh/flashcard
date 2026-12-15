@@ -122,6 +122,7 @@ export function sameCardStyles(a: CardTextStyles, b: CardTextStyles): boolean {
 
 export const MIN_SIZE = 8;
 export const MAX_SIZE = 240;
+const MAX_SCALED_SIZE = 120; // the limit when the old fontScale was in use: migrating it must not make the texts bigger than they were
 
 export function clampSize(value: number): number {
   return Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(value * 10) / 10));
@@ -129,7 +130,7 @@ export function clampSize(value: number): number {
 
 export function defaultCardStyles(scale = 1): CardTextStyles {
   const styles: CardTextStyles = {};
-  for (const d of CARD_TEXTS) styles[d.key] = { size: clampSize(d.frontScaled ? d.size * scale : d.size), color: '', italic: !!d.italic };
+  for (const d of CARD_TEXTS) styles[d.key] = { size: clampSize(d.frontScaled ? Math.min(MAX_SCALED_SIZE, d.size * scale) : d.size), color: '', italic: !!d.italic };
   return styles;
 }
 

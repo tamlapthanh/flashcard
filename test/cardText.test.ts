@@ -18,6 +18,13 @@ describe('cardText', () => {
     expect(m.backReading!.size).toBe(16.8);
   });
 
+  it('migrating the largest old fontScale (2.5) stops at 120 px, while a size the user sets goes up to 240', () => {
+    const m = loadCardStyles(undefined, 2.5);
+    expect(m.word!.size).toBe(120); // 57.6 x 2.5 = 144
+    expect(Math.max(...Object.values(m).map((x) => x.size))).toBe(120);
+    expect(loadCardStyles({ word: { size: 200 } }, 2.5).word!.size).toBe(200);
+  });
+
   it('keeps valid saved values and drops bad ones', () => {
     const m = loadCardStyles({ word: { size: 40, color: '#112233' }, reading: { size: 'x', color: 'red' }, nope: { size: 1 } }, 2);
     expect(m.word).toEqual({ size: 40, color: '#112233', italic: false });

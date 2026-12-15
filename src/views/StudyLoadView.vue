@@ -96,17 +96,6 @@ const listening = computed(() => {
 </template>
 
 <style scoped>
-/* a screen of its own: everything centred under the top bar */
-.loadscreen {
-  min-height: calc(100dvh - 48px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 24px;
-  text-align: center;
-}
 .name {
   font-size: 1.25rem;
   font-weight: 700;

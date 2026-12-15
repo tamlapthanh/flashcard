@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { isLoggedIn } from './auth';
+import { installChunkReload } from './lib/chunkReload';
 import DeckView from './views/DeckView.vue';
 import LoginView from './views/LoginView.vue';
 import StudyLoadView from './views/StudyLoadView.vue';
@@ -46,20 +47,7 @@ export const router = createRouter({
   ]
 });
 
-/*
- * After a deploy an open page may still ask for a chunk of the old build, which is gone: reload once to the
- * new build at the route it was going to (a flag in sessionStorage stops a reload loop).
- */
-const RELOAD_KEY = 'flashmobile.chunkReload';
-router.onError((err, to) => {
-  const msg = String((err as Error)?.message ?? err);
-  if (!/dynamically imported module|Importing a module script failed|Unable to preload CSS|error loading/i.test(msg)) return;
-  if (!navigator.onLine || sessionStorage.getItem(RELOAD_KEY)) return; // offline: a reload could lose the page
-  sessionStorage.setItem(RELOAD_KEY, '1');
-  window.location.hash = to.fullPath;
-  window.location.reload();
-});
-router.afterEach(() => sessionStorage.removeItem(RELOAD_KEY));
+installChunkReload(router); // a screen file that is gone (after a deploy): reload once, then an error with Retry
 
 router.beforeEach((to) => {
   if (to.name === 'login') return isLoggedIn() ? { path: '/' } : true;

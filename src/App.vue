@@ -5,7 +5,9 @@ import { useTheme } from 'vuetify';
 import { flushResults, flushTests, loadMe, loadServerInfo, me } from './api';
 import { auth, clearSession, loginRequired } from './auth';
 import Hanko from './components/Hanko.vue';
+import ScreenLoadError from './components/ScreenLoadError.vue';
 import { t } from './i18n';
+import { failedScreen } from './lib/chunkReload';
 import { settings } from './settings';
 import { menuOpen } from './store';
 
@@ -53,7 +55,8 @@ watch(
 
 function go(path: string): void {
   menuOpen.value = false;
-  if (route.path !== path) void router.push(path);
+  failedScreen.value = null; // also when the screen asked for is the one that was open before the failure
+  if (route.path !== path || !route.matched.length) void router.push(path); // nothing matched yet: the first screen failed to load, and the path still reads "/"
 }
 
 // Results that could not be sent (server asleep, no signal) are retried whenever the app comes back.
@@ -105,7 +108,8 @@ onUnmounted(() => {
     </v-navigation-drawer>
 
     <v-main>
-      <router-view />
+      <ScreenLoadError v-if="failedScreen !== null" />
+      <router-view v-else />
     </v-main>
   </v-app>
 </template>
