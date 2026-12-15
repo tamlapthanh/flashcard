@@ -1,4 +1,4 @@
-import '@mdi/font/css/materialdesignicons.css';
+import './icons/mdi.css'; // only the icons in use: `npm run icons` after adding one
 import { createApp } from 'vue';
 import { createVuetify } from 'vuetify';
 import 'vuetify/styles';

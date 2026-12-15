@@ -1,0 +1,186 @@
+/* Made by `npm run icons` (scripts/icons.ts) from @mdi/font: do not edit. Material Design Icons, pictogrammers.com, Apache 2.0. */
+@font-face {
+  font-family: "Material Design Icons";
+  src: url("./mdi.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
+
+.mdi:before,
+.mdi-set {
+  display: inline-block;
+  font: normal normal normal 24px/1 "Material Design Icons";
+  font-size: inherit;
+  text-rendering: auto;
+  line-height: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.mdi-account-circle-outline::before { content: "\F0B55"; }
+.mdi-account-group-outline::before { content: "\F0B58"; }
+.mdi-account-multiple-outline::before { content: "\F000F"; }
+.mdi-account-off-outline::before { content: "\F0BE7"; }
+.mdi-account-outline::before { content: "\F0013"; }
+.mdi-account-plus-outline::before { content: "\F0801"; }
+.mdi-account-question-outline::before { content: "\F0B5A"; }
+.mdi-account-voice::before { content: "\F05CB"; }
+.mdi-alert-circle::before { content: "\F0028"; }
+.mdi-alert-circle-outline::before { content: "\F05D6"; }
+.mdi-alert-outline::before { content: "\F002A"; }
+.mdi-alpha-e-box-outline::before { content: "\F0BF7"; }
+.mdi-alphabetical-variant::before { content: "\F100D"; }
+.mdi-apple-keyboard-command::before { content: "\F0633"; }
+.mdi-apple-keyboard-control::before { content: "\F0634"; }
+.mdi-apple-keyboard-option::before { content: "\F0635"; }
+.mdi-apple-keyboard-shift::before { content: "\F0636"; }
+.mdi-arrow-down::before { content: "\F0045"; }
+.mdi-arrow-left::before { content: "\F004D"; }
+.mdi-arrow-right::before { content: "\F0054"; }
+.mdi-arrow-up::before { content: "\F005D"; }
+.mdi-backspace::before { content: "\F006E"; }
+.mdi-book-open-page-variant-outline::before { content: "\F15D6"; }
+.mdi-cached::before { content: "\F00E8"; }
+.mdi-calendar::before { content: "\F00ED"; }
+.mdi-calendar-check::before { content: "\F00EF"; }
+.mdi-calendar-clock::before { content: "\F00F0"; }
+.mdi-calendar-month-outline::before { content: "\F0E18"; }
+.mdi-cards-outline::before { content: "\F0639"; }
+.mdi-cellphone::before { content: "\F011C"; }
+.mdi-chart-box-outline::before { content: "\F154E"; }
+.mdi-chart-donut::before { content: "\F07AF"; }
+.mdi-chart-line::before { content: "\F012A"; }
+.mdi-chart-line-variant::before { content: "\F07B1"; }
+.mdi-check::before { content: "\F012C"; }
+.mdi-check-all::before { content: "\F012D"; }
+.mdi-check-circle::before { content: "\F05E0"; }
+.mdi-check-circle-outline::before { content: "\F05E1"; }
+.mdi-check-decagram::before { content: "\F0791"; }
+.mdi-check-decagram-outline::before { content: "\F1740"; }
+.mdi-checkbox-blank-outline::before { content: "\F0131"; }
+.mdi-checkbox-marked::before { content: "\F0132"; }
+.mdi-chevron-down::before { content: "\F0140"; }
+.mdi-chevron-left::before { content: "\F0141"; }
+.mdi-chevron-right::before { content: "\F0142"; }
+.mdi-chevron-up::before { content: "\F0143"; }
+.mdi-circle::before { content: "\F0765"; }
+.mdi-clipboard-check-outline::before { content: "\F08A8"; }
+.mdi-clipboard-list-outline::before { content: "\F10D5"; }
+.mdi-clipboard-text-outline::before { content: "\F0A38"; }
+.mdi-close::before { content: "\F0156"; }
+.mdi-close-circle::before { content: "\F0159"; }
+.mdi-close-circle-outline::before { content: "\F015A"; }
+.mdi-cloud-alert-outline::before { content: "\F1BE0"; }
+.mdi-cloud-check-outline::before { content: "\F1BEC"; }
+.mdi-cloud-upload::before { content: "\F0167"; }
+.mdi-cloud-upload-outline::before { content: "\F0B7E"; }
+.mdi-cog-outline::before { content: "\F08BB"; }
+.mdi-content-copy::before { content: "\F018F"; }
+.mdi-content-save::before { content: "\F0193"; }
+.mdi-content-save-off-outline::before { content: "\F1644"; }
+.mdi-content-save-outline::before { content: "\F0818"; }
+.mdi-counter::before { content: "\F0199"; }
+.mdi-delete-outline::before { content: "\F09E7"; }
+.mdi-dice-multiple-outline::before { content: "\F1156"; }
+.mdi-dots-vertical::before { content: "\F01D9"; }
+.mdi-draw::before { content: "\F0F49"; }
+.mdi-exit-run::before { content: "\F0A48"; }
+.mdi-eye::before { content: "\F0208"; }
+.mdi-eye-off::before { content: "\F0209"; }
+.mdi-eye-off-outline::before { content: "\F06D1"; }
+.mdi-eye-outline::before { content: "\F06D0"; }
+.mdi-eyedropper::before { content: "\F020A"; }
+.mdi-filter-variant::before { content: "\F0236"; }
+.mdi-fire::before { content: "\F0238"; }
+.mdi-flag-checkered::before { content: "\F023C"; }
+.mdi-format-list-bulleted::before { content: "\F0279"; }
+.mdi-format-list-numbered::before { content: "\F027B"; }
+.mdi-format-quote-open-outline::before { content: "\F11A7"; }
+.mdi-fullscreen::before { content: "\F0293"; }
+.mdi-fullscreen-exit::before { content: "\F0294"; }
+.mdi-graph-outline::before { content: "\F104A"; }
+.mdi-head-question-outline::before { content: "\F134B"; }
+.mdi-headphones::before { content: "\F02CB"; }
+.mdi-help-circle::before { content: "\F02D7"; }
+.mdi-help-circle-outline::before { content: "\F0625"; }
+.mdi-history::before { content: "\F02DA"; }
+.mdi-ideogram-cjk::before { content: "\F1331"; }
+.mdi-information::before { content: "\F02FC"; }
+.mdi-information-outline::before { content: "\F02FD"; }
+.mdi-key-outline::before { content: "\F0DD6"; }
+.mdi-keyboard-return::before { content: "\F0311"; }
+.mdi-keyboard-space::before { content: "\F1050"; }
+.mdi-leaf::before { content: "\F032A"; }
+.mdi-lightbulb-on-outline::before { content: "\F06E9"; }
+.mdi-link-variant::before { content: "\F0339"; }
+.mdi-lock-open-variant-outline::before { content: "\F0FC7"; }
+.mdi-lock-outline::before { content: "\F0341"; }
+.mdi-login::before { content: "\F0342"; }
+.mdi-logout::before { content: "\F0343"; }
+.mdi-magnify::before { content: "\F0349"; }
+.mdi-magnify-close::before { content: "\F0980"; }
+.mdi-menu::before { content: "\F035C"; }
+.mdi-menu-down::before { content: "\F035D"; }
+.mdi-menu-right::before { content: "\F035F"; }
+.mdi-minus::before { content: "\F0374"; }
+.mdi-minus-box::before { content: "\F0375"; }
+.mdi-minus-circle-outline::before { content: "\F0377"; }
+.mdi-note-text-outline::before { content: "\F11D7"; }
+.mdi-page-first::before { content: "\F0600"; }
+.mdi-page-last::before { content: "\F0601"; }
+.mdi-palette::before { content: "\F03D8"; }
+.mdi-palette-outline::before { content: "\F0E0C"; }
+.mdi-paperclip::before { content: "\F03E2"; }
+.mdi-pause::before { content: "\F03E4"; }
+.mdi-pause-circle-outline::before { content: "\F03E6"; }
+.mdi-pencil::before { content: "\F03EB"; }
+.mdi-pencil-outline::before { content: "\F0CB6"; }
+.mdi-play::before { content: "\F040A"; }
+.mdi-play-circle-outline::before { content: "\F040D"; }
+.mdi-plus::before { content: "\F0415"; }
+.mdi-power-sleep::before { content: "\F0904"; }
+.mdi-progress-clock::before { content: "\F0996"; }
+.mdi-publish::before { content: "\F06A7"; }
+.mdi-radiobox-blank::before { content: "\F043D"; }
+.mdi-radiobox-marked::before { content: "\F043E"; }
+.mdi-refresh::before { content: "\F0450"; }
+.mdi-restore::before { content: "\F099B"; }
+.mdi-rotate-3d-variant::before { content: "\F0464"; }
+.mdi-school-outline::before { content: "\F1180"; }
+.mdi-shape-outline::before { content: "\F0832"; }
+.mdi-shield-account-outline::before { content: "\F0A12"; }
+.mdi-shield-check-outline::before { content: "\F0CC8"; }
+.mdi-shield-half-full::before { content: "\F0780"; }
+.mdi-shield-key-outline::before { content: "\F0BC5"; }
+.mdi-shield-outline::before { content: "\F0499"; }
+.mdi-shuffle-variant::before { content: "\F049F"; }
+.mdi-skip-next::before { content: "\F04AD"; }
+.mdi-skip-next-circle::before { content: "\F0661"; }
+.mdi-skip-next-outline::before { content: "\F0F27"; }
+.mdi-skip-previous::before { content: "\F04AE"; }
+.mdi-sort-variant::before { content: "\F04BF"; }
+.mdi-sprout::before { content: "\F0E66"; }
+.mdi-star::before { content: "\F04CE"; }
+.mdi-star-four-points-outline::before { content: "\F0AE3"; }
+.mdi-star-half-full::before { content: "\F04D0"; }
+.mdi-star-outline::before { content: "\F04D2"; }
+.mdi-swap-horizontal::before { content: "\F04E1"; }
+.mdi-syllabary-hiragana::before { content: "\F1334"; }
+.mdi-table::before { content: "\F04EB"; }
+.mdi-tag-multiple-outline::before { content: "\F12F7"; }
+.mdi-tag-outline::before { content: "\F04FC"; }
+.mdi-text-box-check-outline::before { content: "\F0EA7"; }
+.mdi-tooltip-text-outline::before { content: "\F0BD7"; }
+.mdi-translate::before { content: "\F05CA"; }
+.mdi-trophy-outline::before { content: "\F053A"; }
+.mdi-tune-variant::before { content: "\F1542"; }
+.mdi-unfold-more-horizontal::before { content: "\F054F"; }
+.mdi-view-grid-outline::before { content: "\F11D9"; }
+.mdi-volume-high::before { content: "\F057E"; }
+.mdi-volume-low::before { content: "\F057F"; }
+.mdi-volume-medium::before { content: "\F0580"; }
+.mdi-volume-off::before { content: "\F0581"; }
+.mdi-volume-variant-off::before { content: "\F0E08"; }
+.mdi-waves::before { content: "\F078D"; }
+.mdi-weather-night::before { content: "\F0594"; }
+.mdi-white-balance-sunny::before { content: "\F05A8"; }

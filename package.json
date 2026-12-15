@@ -11,7 +11,8 @@
     "build:github": "cross-env VITE_BASE=/flashcard/ vite build --outDir dist-github",
     "deploy:cloudflare": "npm run build:cloudflare && npx wrangler deploy",
     "deploy:github": "npm run build:github && npx gh-pages -d dist-github",
-    "deploy": "npm run typecheck && npm run deploy:cloudflare && npm run deploy:github",
+    "deploy": "npm run typecheck && npx vitest run icons && npm run deploy:cloudflare && npm run deploy:github",
+    "icons": "node scripts/icons.ts",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit",
     "e2e": "playwright test",
@@ -19,16 +20,18 @@
     "e2e:watch": "playwright test -c playwright.watch.config.ts"
   },
   "dependencies": {
-    "@mdi/font": "^7.4.47",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
     "vuetify": "^3.7.5"
   },
   "devDependencies": {
+    "@mdi/font": "^7.4.47",
     "@playwright/test": "^1.49.1",
     "@types/node": "^24.0.0",
+    "@types/subset-font": "^2.3.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "cross-env": "^10.1.0",
+    "subset-font": "^2.10.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.3",
     "vite-plugin-pwa": "^2.0.0",
