@@ -121,7 +121,7 @@ export function sameCardStyles(a: CardTextStyles, b: CardTextStyles): boolean {
 }
 
 export const MIN_SIZE = 8;
-export const MAX_SIZE = 120;
+export const MAX_SIZE = 240;
 
 export function clampSize(value: number): number {
   return Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(value * 10) / 10));

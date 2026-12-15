@@ -2,7 +2,7 @@
 /* One text of the sample card in Settings: click it to select; the selected text shows a small bar right under it
    (size - / +, colour, reset) and the whole sample card changes at once. Size, colour and italic are edited on the draft the editor provides. */
 import { computed, inject, nextTick, ref, watch } from 'vue';
-import { CARD_DRAFT, CARD_TEXTS, clampSize, defaultCardStyles } from '../cardText';
+import { CARD_DRAFT, CARD_TEXTS, clampSize, defaultCardStyles, MAX_SIZE, MIN_SIZE } from '../cardText';
 import { settings } from '../settings';
 
 const props = defineProps<{ k: string; sel: string | null; name: string; block?: boolean; nobar?: boolean; align?: 'left' | 'center' | 'right' }>();
@@ -49,7 +49,7 @@ function reset(): void {
       <span class="nm">{{ name }}</span>
       <span class="ctl">
         <button type="button" aria-label="−" @click="step(-1)">−</button>
-        <input class="num" type="number" min="8" max="120" step="1" :value="style.size" aria-label="px" @change="typed" />
+        <input class="num" type="number" :min="MIN_SIZE" :max="MAX_SIZE" step="1" :value="style.size" aria-label="px" @change="typed" />
         <button type="button" aria-label="+" @click="step(1)">+</button>
         <input class="clr" type="color" :value="color" aria-label="color" @input="style.color = ($event.target as HTMLInputElement).value" />
         <button type="button" class="it-btn" :class="{ lit: style.italic }" aria-label="italic" :aria-pressed="style.italic" @click="style.italic = !style.italic">I</button>

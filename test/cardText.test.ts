@@ -34,7 +34,7 @@ describe('cardText', () => {
 
   it('clamps sizes and emits colour variables only when picked', () => {
     expect(clampSize(1)).toBe(8);
-    expect(clampSize(500)).toBe(120);
+    expect(clampSize(500)).toBe(240);
     const d = defaultCardStyles();
     d.word!.color = '#ffffff';
     const v = cardTextVars(d);
