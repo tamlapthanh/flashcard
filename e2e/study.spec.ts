@@ -37,7 +37,7 @@ test.describe('study', () => {
 
   test('grading Learned is saved on the server', async ({ page, request }) => {
     const learnedBefore = (await apiDeck(request, 'alice', deck.id)).counts.learned;
-    await page.getByRole('button', { name: 'Learned' }).click();
+    await page.getByRole('button', { name: 'Learned', exact: true }).click();
     // results go through a queue: wait until the server shows one more learned card
     await expect.poll(async () => (await apiDeck(request, 'alice', deck.id)).counts.learned, { timeout: 15_000 }).toBe(learnedBefore + 1);
   });
@@ -45,7 +45,7 @@ test.describe('study', () => {
   test('progress belongs to the user: bob does not see the card alice learned', async ({ page, request }) => {
     const bobBefore = (await apiDeck(request, 'bob', deck.id)).counts;
     const aliceBefore = (await apiDeck(request, 'alice', deck.id)).counts.learned;
-    await page.getByRole('button', { name: 'Learned' }).click();
+    await page.getByRole('button', { name: 'Learned', exact: true }).click();
     await expect.poll(async () => (await apiDeck(request, 'alice', deck.id)).counts.learned, { timeout: 15_000 }).toBe(aliceBefore + 1);
     expect((await apiDeck(request, 'bob', deck.id)).counts).toEqual(bobBefore);
   });

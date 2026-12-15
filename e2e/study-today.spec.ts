@@ -41,11 +41,11 @@ test('"Study today" gives the due words, then the new words of the day, and coun
     await expect(page.getByTestId('today-new')).toContainText('5 new');
 
     await card.locator('.deckhit').click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('.counter')).toContainText(`1 / ${today.cards.length + 5}`);
     await expect(page.locator('.wordbody')).toContainText(first.headword);
 
-    await page.getByRole('button', { name: 'Learned' }).click();
+    await page.getByRole('button', { name: 'Learned', exact: true }).click();
     await expect(page.locator('.counter')).toContainText(`2 / ${today.cards.length + 5}`);
 
     // back on the deck screen: a New word answered today is one fewer to give (a due word changes nothing)

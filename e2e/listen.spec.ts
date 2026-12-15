@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { API_URL } from '../playwright.config';
 import { meaningLabel } from '../src/lib/quiz';
 import type { LightCard } from '../src/types';
-import { apiDeck, apiPutSettings, deckCard, escapeRegex, expect, openSignedIn, resetSettings, richestDeck, startStudy, test } from './fixtures';
+import { apiDeck, apiDecks, apiLogin, apiPutSettings, deckCard, escapeRegex, expect, openSignedIn, resetSettings, richestDeck, startStudy, test } from './fixtures';
 
 /*
  * Studying by ear (views/ListenView.vue): the Listen button of the study screen turns the run into "hear the word, pick its meaning".
@@ -59,7 +60,7 @@ test('the Listen button studies the run by ear: a right pick is Learned, "I do n
 
     // back to flip cards: the same run goes on
     await page.getByTestId('listen-to-cards').click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible();
     await expect(page.getByTestId('listen-page')).toHaveCount(0);
   } finally {
     await resetSettings(request, 'alice');
@@ -77,6 +78,97 @@ test('with "Study by ear" on, a deck opens on the listening screen', async ({ pa
     await expect(page.getByTestId('listen-page')).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('listen-option').first()).toBeVisible({ timeout: 15_000 });
   } finally {
+    await resetSettings(request, 'alice');
+  }
+});
+
+/* The two short runs of the deck screen, by ear. Both may hold a single word, so the wrong meanings must come from the words' decks. */
+async function grade(request: APIRequestContext, wordId: string, result: 'again' | 'learned' | 'new', at: string, today?: string): Promise<void> {
+  const token = await apiLogin(request, 'alice');
+  const res = await request.post(`${API_URL}/api/progress`, { headers: { authorization: `Bearer ${token}` }, data: { wordId, result, at, today } });
+  expect(res.ok(), `grading ${wordId} answered ${res.status()}`).toBeTruthy();
+}
+
+async function newWords(request: APIRequestContext, deckId: string): Promise<LightCard[]> {
+  const token = await apiLogin(request, 'alice');
+  const res = await request.get(`${API_URL}/api/cards?deck=${encodeURIComponent(deckId)}&status=new`, { headers: { authorization: `Bearer ${token}` } });
+  return ((await res.json()) as { cards: LightCard[] }).cards;
+}
+
+const rightOption = (page: Page, card: LightCard) => page.getByTestId('listen-option').filter({ has: page.locator('.otext', { hasText: new RegExp(`^${escapeRegex(meaningLabel(card))}$`) }) });
+
+test('"Review today" by ear: the due words of two decks, earliest due first; a right pick moves the review on', async ({ page, request }) => {
+  test.slow();
+  const decks = (await apiDecks(request, 'alice')).filter((d) => d.counts.new > 0).sort((a, b) => a.total - b.total).slice(0, 2);
+  test.skip(decks.length < 2, 'needs two decks with new words');
+  const later = (await newWords(request, decks[0]!.id))[0]!;
+  const earlier = (await newWords(request, decks[1]!.id)).find((w) => w.id !== later.id)!;
+  try {
+    await grade(request, earlier.id, 'learned', '2026-12-02T01:00:00.000Z', '2020-01-01');
+    await grade(request, later.id, 'learned', '2026-12-02T01:00:01.000Z', '2020-01-05');
+    expect(await apiPutSettings(request, 'alice', { srsEnabled: true, newPerDay: 0, studyListen: true })).toBe(200);
+    await openSignedIn(page, request, 'alice');
+    await page.locator('.deck.review .deckhit').click();
+
+    for (const word of [earlier, later]) {
+      await expect(rightOption(page, word)).toBeVisible({ timeout: 45_000 });
+      await expect(page.getByTestId('listen-option')).toHaveCount(4); // only two words in the run: the others come from the decks
+      await rightOption(page, word).click();
+      await expect(page.getByTestId('listen-feedback')).toContainText(word.headword);
+      await expect(page.getByTestId('listen-feedback')).toContainText('Counted as Learned');
+      await page.getByTestId('listen-next').click();
+    }
+
+    // the end of the run is the usual screen, and nothing is due any more
+    await page.getByRole('button', { name: /Back to decks/i }).click();
+    await expect(page.locator('.deck').first()).toBeVisible();
+    await expect(page.locator('.deck.review')).toHaveCount(0);
+  } finally {
+    for (const w of [later, earlier]) await grade(request, w.id, 'new', new Date().toISOString()).catch(() => undefined);
+    await resetSettings(request, 'alice');
+  }
+});
+
+test('"Hard words" by ear: one word is enough, even while its deck is still loading; "I do not know" brings it back', async ({ page, request }) => {
+  test.slow();
+  const deck = await richestDeck(request, 'alice');
+  test.skip(!deck, 'no deck to study');
+  const word = (await newWords(request, deck!.id))[0]!;
+  try {
+    for (let i = 0; i < 6; i++) await grade(request, word.id, 'again', new Date(Date.now() - (6 - i) * 60_000).toISOString());
+    await apiPutSettings(request, 'alice', { studyListen: true });
+    await openSignedIn(page, request, 'alice');
+    await expect(page.getByTestId('hard-card')).toBeVisible();
+    // a slow server: the words of the deck (the wrong meanings) arrive late
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/cards?**', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByTestId('hard-card').locator('.deckhit').click();
+    await expect(page.getByTestId('listen-page')).toBeVisible({ timeout: 45_000 });
+    const asked = await askedCard(page);
+    const alone = await page.evaluate(() => (JSON.parse(localStorage.getItem('flashmobile.run.alice')!) as { cards: unknown[] }).cards.length === 1);
+    if (alone) await expect(page.getByTestId('listen-loading')).toBeVisible(); // not "too few words"
+    await expect(page.getByTestId('listen-few')).toHaveCount(0);
+    release();
+    expect(asked.id).toBe(word.id); // the word missed most comes first
+    await expect(rightOption(page, word)).toBeVisible({ timeout: 45_000 });
+
+    await page.getByTestId('listen-dont-know').click();
+    await expect(page.getByTestId('listen-feedback')).toContainText(word.headword);
+    await page.getByTestId('listen-next').click();
+    if (alone) {
+      // the only word: asked again at once, and a right answer ends the run
+      await expect(page.getByTestId('listen-feedback')).toHaveCount(0);
+      await rightOption(page, word).click();
+      await expect(page.getByTestId('listen-feedback')).toContainText('Counted as Learned');
+      await page.getByTestId('listen-next').click();
+      await expect(page.getByRole('button', { name: /Back to decks/i })).toBeVisible();
+    }
+  } finally {
+    await grade(request, word.id, 'new', new Date().toISOString()).catch(() => undefined);
     await resetSettings(request, 'alice');
   }
 });

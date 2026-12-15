@@ -51,7 +51,7 @@ test('a word picked in the word list shows its kanji by radical', async ({ page,
   await expect(guide).toBeHidden();
   await expect(popup).toBeVisible();
 
-  const section = popup.locator('.same .hint-toggle'); // "Kanji with the 金 radical": the radical itself is in the title
+  const section = popup.locator('.same .hint-toggle').first(); // "Kanji with the 金 radical": the radical itself is in the title; one section for each radical of the word
   await expect(section).toBeVisible({ timeout: 15_000 });
   await expect(section).toHaveAttribute('aria-expanded', 'false');
   await section.click();

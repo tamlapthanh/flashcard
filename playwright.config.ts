@@ -48,6 +48,7 @@ export default defineConfig({
         DICT_PATH,
         CORS_ORIGIN: '*',
         AUTH: 'local',
+        RATE_LIMIT_PER_MINUTE: '100000', // every test and the app itself share one address: the normal 240 a minute answered 429 to random tests on a fast machine
         AUTH_SECRET: 'e2e-secret-at-least-16-chars',
         LOCAL_USERS: Object.entries(USERS)
           .map(([u, p]) => `${u}:${p}`)

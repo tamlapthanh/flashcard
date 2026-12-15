@@ -40,7 +40,7 @@ test('a word forgotten again and again shows under "Hard words", which studies i
     await expect(card).toContainText('Hard words');
 
     await card.locator('.deckhit').click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('.wordbody')).toContainText(word!.headword);
 
     await page.goto('/#/stats');
@@ -48,7 +48,7 @@ test('a word forgotten again and again shows under "Hard words", which studies i
     await expect(list).toContainText(word!.headword);
     await expect(list).toContainText('missed 6');
     await page.getByTestId('stats-hard-study').click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
   } finally {
     await apiCall(request, alice, 'POST', '/api/progress', { wordId: word!.id, result: 'new', at: new Date().toISOString() }).catch(() => undefined);
   }

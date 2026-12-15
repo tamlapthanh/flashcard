@@ -1,5 +1,15 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test as base, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { API_URL, USERS } from '../playwright.config';
+
+/* E2E_SLOW=6 runs the browser 6 times slower (CPU), like a busy machine: a test that only passes on a fast one fails here.
+   Use it with --repeat-each to check a flaky test. */
+const SLOW = Number(process.env.E2E_SLOW ?? 0);
+const test = base.extend({
+  page: async ({ page }, use) => {
+    if (SLOW > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+    await use(page);
+  }
+});
 
 export type User = keyof typeof USERS;
 
@@ -148,7 +158,23 @@ export const resetSettings = (request: APIRequestContext, user: User): Promise<n
 export async function startStudy(page: Page, deck: DeckInfo): Promise<void> {
   await deckCard(page, deck).click();
   // A big deck (the 1455-card Kanji book) can take 20-30 s to load on a busy machine: far more than the default 5 s of expect.
-  await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
+}
+
+/** Waits for the CSS transitions running in an element (a section unfolding, a card turning) to end. */
+export async function standsStill(target: Locator): Promise<void> {
+  await target.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined))).then(() => undefined)
+  );
+}
+
+/** Opens the Details of the card on screen (ArrowUp) and waits until it stands still. After browsing, the previous card is still in
+    the page while it slides away (then the new one slides in), and the card itself turns over: reading or clicking `.detail` before
+    that finds the wrong word, or a box that is still moving. */
+export async function openDetails(page: Page): Promise<void> {
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('.detail:not([class*="slide-"])')).toHaveCount(1);
+  await standsStill(page.locator('.flipper'));
 }
 
 /** The tag button of a deck's card (it opens the sheet where the tags of that deck are chosen). */

@@ -25,7 +25,7 @@ test('signing in as another user does not show the previous user\'s study run', 
   await expect(page.getByLabel('Username')).toHaveCount(0);
 
   await page.goto('/#/study');
-  await expect(page.getByRole('button', { name: 'Learned' })).toHaveCount(0); // no run of alice's
+  await expect(page.getByRole('button', { name: 'Learned', exact: true })).toHaveCount(0); // no run of alice's
   await expect(page.getByRole('button', { name: 'Back to the word you were studying' })).toHaveCount(0);
 });
 
@@ -43,7 +43,7 @@ test('a saved run of a deck taken away is dropped when the study screen opens ag
 
     expect((await setBob([])).ok()).toBeTruthy(); // the e2e server has no default decks: bob now has none
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Learned' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toHaveCount(0);
     await expect(page.locator('.wordbody')).toHaveCount(0);
   } finally {
     await setBob(null); // every deck again, as the other specs expect

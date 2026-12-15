@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { asAdmin, expect, openSignedIn, smallDeck, startStudy, test } from './fixtures';
+import { asAdmin, expect, openDetails, openSignedIn, smallDeck, standsStill, startStudy, test } from './fixtures';
 
 /*
  * Handwriting practice: the pencil button of the kanji sheet opens a screen of its own (like a component opened from the graph) with
@@ -20,7 +20,7 @@ async function openPractice(page: Page, request: APIRequestContext): Promise<Ope
   const rows = page.locator('.hvp');
   let found = false;
   for (let i = 0; i < 20 && !found; i++) {
-    await page.keyboard.press('ArrowUp');
+    await openDetails(page);
     found = await rows.first().waitFor({ timeout: 1500 }).then(() => true, () => false);
     if (!found) await page.keyboard.press('ArrowRight');
   }
@@ -153,9 +153,14 @@ test.describe('kanji handwriting practice', () => {
     await expect(page.locator('.practice .count')).toHaveText(`Write stroke ${k + 1} of ${paths.length}`);
 
     const hint = page.locator('.practice svg path.hintp');
+    // the frame flashes red for less than half a second: note every class it gets, instead of hoping to look at the right moment
+    await page.locator('.practice svg.big').evaluate((el) => {
+      const seen: string[] = ((window as unknown as { frameClasses: string[] }).frameClasses = []);
+      new MutationObserver(() => seen.push(el.getAttribute('class') ?? '')).observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
     await drawStroke(page, paths[k]!, true);
     await expect(page.locator('.practice .why')).toHaveText(/Wrong direction/);
-    await expect(page.locator('.practice svg.big')).toHaveClass(/bad/);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { frameClasses: string[] }).frameClasses.some((c) => /\bbad\b/.test(c)))).toBe(true);
     await expect(hint).toHaveCount(0); // writing from memory: the first wrong try gets no help yet
     await page.waitForTimeout(700);
     await drawStroke(page, paths[k]!, true);
@@ -247,6 +252,9 @@ test.describe('kanji handwriting practice', () => {
     await settingsTab.goto('/#/settings');
     await settingsTab.locator('.sechead').filter({ hasText: 'Handwriting' }).click();
     await expect(settingsTab.getByTestId('stroke-samples')).toHaveText('1 saved');
+    // the section is still unfolding and the page above it still filling in: a click aimed now can land beside the button
+    await settingsTab.waitForLoadState('networkidle');
+    await standsStill(settingsTab.locator('.v-list').filter({ has: settingsTab.getByTestId('stroke-samples') }));
     await settingsTab.getByRole('button', { name: 'Clear' }).click();
     await expect(settingsTab.getByTestId('stroke-samples')).toHaveText('0 saved');
     expect(await settingsTab.evaluate(() => localStorage.getItem('flashmobile.strokeSamples'))).toBe('[]');

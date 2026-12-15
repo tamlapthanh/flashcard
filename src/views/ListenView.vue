@@ -37,6 +37,7 @@ const pending = ref(pendingResults());
    words, would otherwise offer the same few meanings over and over). At most three decks; offline the run alone is used. */
 const extra = shallowRef<LightCard[]>([]);
 const pool = computed(() => mergePool(s.cards, extra.value));
+const loadingDecks = ref(true); // until the decks are in, a short run cannot know whether it has enough meanings
 let gone = false;
 onUnmounted(() => (gone = true));
 async function loadDecks(): Promise<void> {
@@ -47,7 +48,9 @@ async function loadDecks(): Promise<void> {
   } catch {
     /* offline or the server is asleep: the run alone */
   }
-  if (!gone && cards.length) extra.value = cards;
+  if (gone) return;
+  if (cards.length) extra.value = cards;
+  loadingDecks.value = false;
 }
 
 const question = shallowRef<QuizQuestion | null>(null);
@@ -195,6 +198,10 @@ onUnmounted(() => {
       </div>
     </template>
 
+    <div v-else-if="s.current && loadingDecks" class="paper-card qcard" role="status" data-testid="listen-loading">
+      <v-progress-circular indeterminate color="primary" />
+      <div class="ask">{{ t('study.loading') }}</div>
+    </div>
     <div v-else-if="s.current" class="paper-card qcard" data-testid="listen-few">
       <div class="ask">{{ t('listen.tooFew') }}</div>
       <v-btn variant="tonal" color="primary" prepend-icon="mdi-cards-outline" @click="toCards">{{ t('listen.toCards') }}</v-btn>

@@ -1,4 +1,4 @@
-import { counter, expect, openSignedIn, richestDeck, startStudy, test } from './fixtures';
+import { counter, expect, openDetails, openSignedIn, richestDeck, startStudy, test } from './fixtures';
 
 test.describe('details: Sino-Vietnamese kanji rows', () => {
   test('only the kanji opens the stroke order; the rest of the row does not', async ({ page, request }) => {
@@ -13,7 +13,7 @@ test.describe('details: Sino-Vietnamese kanji rows', () => {
     // Browse until a card whose Details list kanji rows (Details load in the background, so give each card a moment).
     let found = false;
     for (let i = 0; i < 20 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       found = await rows.first().waitFor({ timeout: 1500 }).then(() => true, () => false);
       if (!found) await page.keyboard.press('ArrowRight'); // closes Details and moves to the next card
     }
@@ -25,7 +25,7 @@ test.describe('details: Sino-Vietnamese kanji rows', () => {
     await expect(strokeSheet).toHaveCount(0);
 
     // The kanji itself: stroke order opens.
-    await page.keyboard.press('ArrowUp'); // make sure Details are open (a click on the row text may have closed them)
+    await openDetails(page); // make sure Details are open (a click on the row text may have closed them)
     await rows.first().locator('button.k').click();
     await expect(strokeSheet).toBeVisible();
     await expect(counter(page)).toBeAttached();
@@ -43,7 +43,7 @@ test.describe('details: Hán Việt → On hint', () => {
     const hint = page.locator('.detail .hvon').filter({ has: page.locator('.hvon-rule') }).first();
     let found = false;
     for (let i = 0; i < 30 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       found = await hint.waitFor({ timeout: 1500 }).then(() => true, () => false);
       if (!found) await page.keyboard.press('ArrowRight');
     }
@@ -124,7 +124,7 @@ test.describe('auto-open of Notes when there is room, Memory hint folded at firs
     const toggle = page.locator('.notes-toggle');
     let found = false;
     for (let i = 0; i < 25 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       found = await toggle.waitFor({ timeout: 1500 }).then(() => true, () => false);
       if (!found) await page.keyboard.press('ArrowRight');
     }
@@ -147,7 +147,7 @@ test.describe('auto-open of Notes when there is room, Memory hint folded at firs
     const hintToggle = page.locator('.hint-toggle').first();
     let found = false;
     for (let i = 0; i < 25 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       const row = page.locator('.hvp').first();
       if (await row.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
         await row.locator('button.k').click();
@@ -174,7 +174,7 @@ test.describe('kanji sheet on a phone', () => {
 
     let found = false;
     for (let i = 0; i < 40 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       const first = await page.locator('.hvp button.k').first().waitFor({ timeout: 1200 }).then(() => true, () => false);
       found = first && (await page.locator('.hvp button.k').count()) >= 2;
       if (!found) await page.keyboard.press('ArrowRight');

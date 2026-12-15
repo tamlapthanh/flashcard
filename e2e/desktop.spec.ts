@@ -1,4 +1,4 @@
-import { apiDecks, counter, deckCard, expect, gridIsSquare, openSignedIn, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
+import { apiDecks, counter, deckCard, expect, gridIsSquare, openDetails, openSignedIn, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /* Desktop only (project "desktop-chromium": a real mouse, hover, a wide window). The phone project skips this file. */
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page, request }) => {
 /** Browses until the details of a card list at least `min` kanji (each is a button.k in a .hvp row); leaves the details open. */
 async function findCardWithKanji(page: Page, min: number): Promise<number> {
   for (let i = 0; i < 40; i++) {
-    await page.keyboard.press('ArrowUp'); // details
+    await openDetails(page); // details
     const found = await page
       .locator('.hvp button.k')
       .first()
@@ -29,7 +29,7 @@ async function findCardWithKanji(page: Page, min: number): Promise<number> {
 test.describe('mouse hover on the buttons', () => {
   test('a main (green) button turns light green and sinks (dark ink keeps the label readable)', async ({ page }) => {
     await startStudy(page, deck);
-    const learned = page.getByRole('button', { name: 'Learned' });
+    const learned = page.getByRole('button', { name: 'Learned', exact: true });
     await learned.hover();
     await expect(learned).toHaveCSS('background-color', 'rgb(155, 227, 95)');
     await expect(learned).toHaveCSS('color', 'rgb(28, 46, 29)'); // #1C2E1D: AA dark ink on the light green (white would be 2.5:1)
@@ -85,7 +85,7 @@ test.describe('mouse drag on the card', () => {
     const text = page.locator('.detail .bm').first();
     let box: { x: number; y: number; width: number; height: number } | null = null;
     for (let i = 0; i < 20 && !box; i++) {
-      await page.keyboard.press('ArrowUp'); // open the Details of this card
+      await openDetails(page); // open the Details of this card
       box = await text.waitFor({ timeout: 1200 }).then(() => text.boundingBox(), () => null);
       if (!box) await page.keyboard.press('ArrowRight'); // next card; the Details stay open for the next one that has them
     }
@@ -174,7 +174,7 @@ test.describe('word list on a wide window', () => {
     await tiles.nth(index).click(); // with a mouse, one click opens the word's details
     const popup = page.locator('.relpop');
     await expect(popup).toBeVisible();
-    const section = popup.locator('.same .hint-toggle');
+    const section = popup.locator('.same .hint-toggle').first(); // one section for each radical of the word's kanji
     await expect(section).toBeVisible({ timeout: 15_000 });
     await section.click();
     const chips = popup.locator('.sharegrid .kshare');
@@ -252,7 +252,7 @@ test.describe('the heaviest deck', () => {
     test.skip(!big || big.total < 1000, 'the local data has no deck with over a thousand cards');
     // The other specs study lighter decks (a big one slows the whole run down); this is the one check that the big deck still loads.
     await deckCard(page, big!).click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 120_000 });
     // The run holds the cards of the filter (new + learning), which can be a couple fewer than the deck's total.
     await expect(counter(page)).toContainText(/\/ 1\d{3}/);
   });
@@ -307,7 +307,7 @@ test.describe('the Hán Việt → On hint on a wide screen', () => {
     const hint = page.locator('.detail .hvon').filter({ has: page.locator('.hvon-rule') }).first();
     let found = false;
     for (let i = 0; i < 40 && !found; i++) {
-      await page.keyboard.press('ArrowUp');
+      await openDetails(page);
       found = await hint.waitFor({ timeout: 1200 }).then(() => true, () => false);
       if (!found) await page.keyboard.press('ArrowRight');
     }

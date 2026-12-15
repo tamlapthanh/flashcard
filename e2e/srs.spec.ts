@@ -47,7 +47,7 @@ test('a word due today comes first, and its deck says how many are due', async (
 
     // the run starts on the due word, although the default status filter leaves "learned" out
     await card.click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('.wordbody')).toContainText(word.headword);
   } finally {
     await apiCall(request, alice, 'POST', '/api/progress', { wordId: word.id, result: 'new', at: new Date().toISOString(), today: undefined }).catch(() => undefined);
@@ -81,15 +81,15 @@ test('"Review today" studies the due words of every deck in one run, earliest du
     await expect(review.locator('.stn.due')).toContainText('2 due');
 
     await review.locator('.deckhit').click();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('.wordbody')).toContainText(second.headword);
     await expect(page.locator('.counter')).toContainText('1 / 2');
     if (decks[1]) await expect(page.locator('.act-test')).toHaveCount(0); // a run over two decks has no Test button
 
     // both learned again today: due later, so the card is gone from the deck screen
-    await page.getByRole('button', { name: 'Learned' }).click();
+    await page.getByRole('button', { name: 'Learned', exact: true }).click();
     await expect(page.locator('.wordbody')).toContainText(first.headword);
-    await page.getByRole('button', { name: 'Learned' }).click();
+    await page.getByRole('button', { name: 'Learned', exact: true }).click();
     await expect(page.getByRole('button', { name: /Back to decks/i })).toBeVisible();
     await page.getByRole('button', { name: /Back to decks/i }).click();
     await expect(page.locator('.deck').first()).toBeVisible();

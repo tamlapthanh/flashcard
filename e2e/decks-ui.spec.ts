@@ -169,11 +169,9 @@ test.describe('word list of a whole deck (tile of the deck screen)', () => {
     await openSignedIn(page, request, 'alice');
     const tile = deckCard(page, deck!).locator('.deck-tile');
     const head = page.locator('.deckhead');
-    // A click can land while the deck screen is still being drawn (a busy machine): try again until the list opens.
-    await expect(async () => {
-      if (!(await head.isVisible())) await tile.click();
-      await expect(head).toBeVisible({ timeout: 4000 });
-    }).toPass({ timeout: 20_000 });
+    // One click, then wait: a second click while a long list is still being drawn would land on the list that just opened.
+    await tile.click();
+    await expect(head).toBeVisible({ timeout: 30_000 });
     await expect(head.locator('.dname')).toHaveText(deck!.name);
     await expect(head.locator('.dcount').first()).toHaveText(`${deck!.total} cards`);
     await expect(head.locator('.dmark')).toHaveCount(0); // no letter tile in the heading

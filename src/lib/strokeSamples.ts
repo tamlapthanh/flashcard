@@ -60,3 +60,5 @@ export function samplesJson(): string {
 }
 
 sampleStats.count = read().length;
+// Another tab of the same browser kept or cleared samples: the count in Settings follows.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => (e.key === KEY || e.key === null) && (sampleStats.count = read().length));

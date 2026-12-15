@@ -1,4 +1,4 @@
-import { expect, openSignedIn, richestDeck, startStudy, test } from './fixtures';
+import { expect, openDetails, openSignedIn, richestDeck, startStudy, test } from './fixtures';
 
 /*
  * The kanji sheet lists the other kanji with the same radical. The list is read when the folded section is opened
@@ -15,7 +15,7 @@ test('a kanji sheet lists the other kanji sharing its radical', async ({ page, r
   const rows = page.locator('.hvp');
   let found = false;
   for (let i = 0; i < 20 && !found; i++) {
-    await page.keyboard.press('ArrowUp'); // Details
+    await openDetails(page); // Details
     found = await rows.first().waitFor({ timeout: 1500 }).then(() => true, () => false);
     if (!found) await page.keyboard.press('ArrowRight'); // next card
   }

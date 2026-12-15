@@ -1,4 +1,4 @@
-import { apiPutSettings, counter, expect, openSignedIn, resetSettings, smallDeck, startStudy, test, type DeckInfo } from './fixtures';
+import { apiPutSettings, counter, expect, openDetails, openSignedIn, resetSettings, smallDeck, startStudy, test, type DeckInfo } from './fixtures';
 
 // The first test of a run waits for Vite's cold start (the page itself can take 30-40 s on a busy machine).
 test.describe.configure({ timeout: 90_000 });
@@ -38,7 +38,7 @@ test.describe('study run kept across a reload', () => {
     const headword = (await word.innerText()).split('\n')[0]!.trim();
     const counterText = (await counter(page).innerText()).trim();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Learned' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Learned', exact: true })).toBeVisible();
     await expect(counter(page)).toHaveText(counterText);
     await expect(page.locator('.wordbody')).toContainText(headword);
   });
@@ -128,7 +128,7 @@ test.describe('study card layout', () => {
     const back = page.locator('.back-face');
     await expect(flipper).not.toHaveClass(/back/);
     await expect(back).toBeHidden();
-    await page.keyboard.press('ArrowUp'); // Details
+    await openDetails(page); // Details
     await expect(flipper).toHaveClass(/back/);
     await expect(back).toBeVisible();
     await expect(front).toBeHidden();
@@ -140,7 +140,7 @@ test.describe('study card layout', () => {
   });
 
   test('the details header: the word with its Sino-Vietnamese, then Vietnamese as its own item like English', async ({ page }) => {
-    await page.keyboard.press('ArrowUp');
+    await openDetails(page);
     const head = page.locator('.back-head .bline');
     await expect(head).toBeVisible();
     await expect(head.locator('.bwcol')).toBeVisible();
