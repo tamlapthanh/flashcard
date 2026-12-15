@@ -11,6 +11,7 @@ import { STATUS_COLOR, STATUS_ICON, statusStyle } from '../lib/status';
 import { cardTextVars } from '../cardText';
 import { settings } from '../settings';
 import { radicalGroups } from '../lib/radicals';
+import { useTestStatLine } from '../lib/testStat';
 import type { KanjiInfo, LookupResult, StudyResult, StudyStatus } from '../types';
 import HanVietOnHint from './HanVietOnHint.vue';
 import KanjiPopup from './KanjiPopup.vue';
@@ -56,6 +57,7 @@ watch(
   },
   { immediate: true }
 );
+const testLine = useTestStatLine(() => (props.headword ? props.wordId : null)); // only a word of the user's cards can have been tested
 const noteLines = computed(() => parseNote(note.value));
 const noteOpen = ref(false); // Notes start folded, for every word
 watch(() => props.headword, () => (noteOpen.value = false));
@@ -229,6 +231,14 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
           </div>
         </div>
 
+        <div v-if="testLine" class="item" data-testid="test-stat">
+          <v-icon icon="mdi-clipboard-check-outline" color="primary" />
+          <div>
+            <div class="label">{{ t('detail.tests') }}</div>
+            <span class="testline">{{ testLine }}</span>
+          </div>
+        </div>
+
         <!-- the card's note, as on its back: compound / related words in three aligned columns (word | reading | meaning), other lines across the width -->
         <!-- Notes: folded at first (the icon beside the title shows / hides it); the status and where the word comes from are part of it -->
         <div v-if="result" class="item">
@@ -363,6 +373,7 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
 .bm,
 .den,
 .posv,
+.testline,
 .example,
 .exvi {
   display: block;
