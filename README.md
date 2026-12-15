@@ -39,6 +39,14 @@ missed at least 3 times and at least once per two times right, where a miss is A
 in a finished test; the list shows "missed N · right M") starts one run with them, hardest first (`GET /api/hard`, `PendingStart.hard`).
 The Statistics screen lists the ten hardest with a "Study hard words" button.
 
+Study by ear (`views/ListenView.vue`, `settings.studyListen`, synced; the "Listen" button of the study screen top bar or Settings >
+"Study by ear"): the run being studied is asked one word at a time, read aloud, and its meaning is picked from four
+(`lib/listenQuiz.ts`; the wrong meanings come from the run and from its decks, at most three, as for a test). A word that cannot be
+heard (a single kanji, an English word) is shown written. Right = Learned, wrong or "I do not know" = Again (the word comes back at
+the end of the run), so progress, SRS, today's New words and Hard words follow as with the buttons. `StudyLoadView` shows it while
+the run lasts; the finished run, and a run of one or two words, go back to flip cards. Its look is the test screen's: the question
+CSS moved from `TestView` to `src/quiz.css` (everything under `.quiz`).
+
 Daily goal (Settings > Display, Off / 10 / 20 / 30 / 50 / 100 cards, `settings.dailyGoal`, synced): the deck screen shows a bar
 "today N / goal" (from `GET /api/stats`, online only), green when reached; the Statistics "Today" tile says "of N".
 

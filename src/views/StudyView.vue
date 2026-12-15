@@ -500,6 +500,14 @@ async function markWord(id: string, result: StudyResult): Promise<void> {
   pending.value = pendingResults();
 }
 
+/* Study this run by ear instead (views/ListenView.vue, the same run and place); the choice is kept in Settings. */
+function toListen(): void {
+  autoStop();
+  stopSpeaking();
+  speaking.value = false;
+  settings.studyListen = true;
+}
+
 function retryAgain(): void {
   const again = s.againCards;
   if (again.length === 0) return;
@@ -780,6 +788,7 @@ onUnmounted(() => {
         <v-btn v-if="!onListTab" class="act act-again" prepend-icon="mdi-help-circle-outline" variant="flat" color="primary" :disabled="stamping" :aria-label="t('btn.again')" :data-tip="t('tip.again')" @click="answer('again')"><span class="lbl">{{ t('btn.again') }}</span></v-btn>
         <v-btn v-if="!onListTab" class="act act-learned" prepend-icon="mdi-check" variant="flat" color="primary" :disabled="stamping" :aria-label="t('btn.learned')" :data-tip="t('tip.learned')" @click="answer('learned')"><span class="lbl">{{ t('btn.learned') }}</span></v-btn>
         <v-btn v-if="!onListTab" class="act act-skip" prepend-icon="mdi-skip-next-outline" variant="flat" color="primary" :disabled="stamping" :aria-label="t('btn.skip')" :data-tip="t('tip.skip')" @click="answer('skip')"><span class="lbl">{{ t('btn.skip') }}</span></v-btn>
+        <v-btn v-if="!onListTab" class="act act-listen" prepend-icon="mdi-headphones" variant="flat" color="primary" :disabled="stamping" :aria-label="t('listen.short')" :data-tip="t('listen.tip')" data-testid="study-listen" @click="toListen"><span class="lbl">{{ t('listen.short') }}</span></v-btn>
         <v-btn v-if="canTest" class="act act-test" prepend-icon="mdi-school-outline" variant="flat" color="primary" :aria-label="t('study.testShort')" :data-tip="t('tip.test')" @click="openTest"><span class="lbl">{{ t('study.testShort') }}</span></v-btn>
         <v-btn v-if="!isPhone" class="act act-list" prepend-icon="mdi-book-open-page-variant-outline" variant="flat" color="primary" :aria-label="t('list.open')" @click="listOpen = true"><span class="lbl">{{ t('list.short') }}</span></v-btn>
       </div>
@@ -1331,6 +1340,7 @@ onUnmounted(() => {
 }
 .act-skip { --bc: var(--act-skip); --bd: var(--act-skip-edge); --bh: #f7a94d; --bt: var(--act-skip-ink); }
 .act-test { --bc: var(--act-test); --bd: var(--act-test-edge); --bh: #1a73bf; --bt: var(--act-test-ink); } /* the deeper blue keeps white readable */
+.act-listen { --bc: var(--act-listen); --bd: var(--act-listen-edge); --bh: #14807a; --bt: var(--act-listen-ink); }
 .act-list { --bc: var(--act-list); --bd: var(--act-list-edge); --bh: #7a3eb0; --bt: var(--act-list-ink); }
 .act.v-btn.bg-primary:not(.v-btn--disabled) {
   background-color: var(--bc) !important;

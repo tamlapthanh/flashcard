@@ -81,3 +81,12 @@ describe('new words a day', () => {
     expect(syncPayload(norm({ newPerDay: 5 }))).toHaveProperty('newPerDay', 5);
   });
 });
+
+describe('study by ear', () => {
+  it('is off by default (flip cards), keeps a yes / no, and is synced with the user', () => {
+    expect(norm({}).studyListen).toBe(false);
+    expect(norm({ studyListen: true }).studyListen).toBe(true);
+    expect(norm({ studyListen: 'yes' }).studyListen).toBe(false);
+    expect(syncPayload(norm({ studyListen: true }))).toHaveProperty('studyListen', true);
+  });
+});

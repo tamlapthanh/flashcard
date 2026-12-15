@@ -27,6 +27,7 @@ export interface Settings {
   srsEnabled: boolean; // spaced repetition: due words come first and the deck shows how many are due (the schedule is kept either way)
   dailyGoal: number; // cards to answer each day (0 = no goal); the deck screen shows today's progress towards it
   newPerDay: number; // SRS on: New words "Study today" adds after the due words each day (0 = only the due words: "Review today")
+  studyListen: boolean; // a run is studied by ear: each word is read aloud and its meaning picked from four (views/ListenView.vue); false = flip cards
   autoFrontSec: number; // auto play: seconds the front of a card stays
   autoBackSec: number; // auto play: seconds the answer side stays
   listAutoSec: number; // auto play in the word list's kanji grid: seconds each word's popup stays before the next word
@@ -53,7 +54,7 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   // English is the default everywhere; a person can switch to Vietnamese in Settings or on the login screen.
-  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, dailyGoal: 0, newPerDay: 10, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
+  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, dailyGoal: 0, newPerDay: 10, studyListen: false, autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
@@ -82,6 +83,7 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
     srsEnabled: typeof raw.srsEnabled === 'boolean' ? raw.srsEnabled : base.srsEnabled,
     dailyGoal: DAILY_GOALS.includes(raw.dailyGoal as number) ? (raw.dailyGoal as number) : base.dailyGoal,
     newPerDay: NEW_PER_DAY.includes(raw.newPerDay as number) ? (raw.newPerDay as number) : base.newPerDay,
+    studyListen: typeof raw.studyListen === 'boolean' ? raw.studyListen : base.studyListen,
     autoFrontSec: autoSec(raw.autoFrontSec, base.autoFrontSec),
     autoBackSec: autoSec(raw.autoBackSec, base.autoBackSec),
     listAutoSec: autoSec(raw.listAutoSec, base.listAutoSec),

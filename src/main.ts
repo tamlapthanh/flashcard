@@ -7,6 +7,7 @@ import { installTooltips } from './lib/tooltip';
 import { router } from './router';
 import { startSettingsSync } from './settingsSync';
 import './style.css';
+import './quiz.css';
 
 /*
  * Fresh green theme: leaf-green buttons, deep forest-green panels, gold/orange accents, white rounded cards on a soft

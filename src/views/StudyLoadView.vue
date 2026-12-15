@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
 import { api } from '../api';
 import { loadDeckRun } from '../lib/startDeck';
 import { activeSession, pendingStart, setActiveSession } from '../store';
+import { settings } from '../settings';
+import ListenView from './ListenView.vue';
 import StudyView from './StudyView.vue';
 
 /*
@@ -62,10 +64,17 @@ async function run(): Promise<void> {
   }
 }
 void run();
+/* Studying by ear (settings.studyListen): the run goes to the listening screen while it lasts; with no run, or once it is finished,
+   the study screen shows its usual empty / finished state. */
+const listening = computed(() => {
+  const run = activeSession.value;
+  return settings.studyListen && !!run && !reactive(run).finished;
+});
 </script>
 
 <template>
-  <StudyView v-if="ready" />
+  <ListenView v-if="ready && listening" />
+  <StudyView v-else-if="ready" />
   <template v-else>
     <TopBar :title="t('nav.study')" />
     <div class="loadscreen" role="status" aria-live="polite">
