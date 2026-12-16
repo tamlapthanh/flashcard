@@ -10,7 +10,8 @@ import KanjiPractice from './KanjiPractice.vue';
 const KanjiBlock = defineAsyncComponent(() => import('./KanjiBlock.vue'));
 
 /* A kanji (a part tapped in Components) shown in a small popup over whatever is open, appearing like the word popup. */
-const props = defineProps<{ literal: string | null }>();
+/* practice: it opens on the writing screen (the list of kanji often written wrong); Back shows the kanji. */
+const props = defineProps<{ literal: string | null; practice?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const kanji = ref<KanjiInfo | null>(null);
@@ -25,7 +26,10 @@ watch(
     if (!literal) return;
     try {
       const [k] = await api.kanji(literal);
-      if (k && props.literal === literal) kanji.value = k;
+      if (k && props.literal === literal) {
+        kanji.value = k;
+        if (props.practice && k.StrokePaths?.length) practicing.value = k;
+      }
       else if (!k) emit('close'); // no record of this part: nothing to show
     } catch {
       emit('close'); // offline or unknown

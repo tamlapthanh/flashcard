@@ -51,6 +51,11 @@ word, pick its meaning; the default), `word` (hear it, pick the written word) or
 before the answer). With `word`, a word that cannot be heard is asked as `recall`. Changed before the answer it asks the same word again
 at once; changed while the answer shows it applies from the next word.
 
+Often missed strokes (`lib/strokeMisses.ts`, localStorage `flashmobile.strokeMisses.<user>`, this device only): a stroke refused in a
+handwriting practice counts once per writing (also when it is given up; not when "My stroke was right" is used). From two on, the
+practice warns when that stroke is next (the reason, never the shape) and the Statistics screen lists the kanji with a button to write
+it again. Written right at the first try, without the outline or the hint, it goes down by one.
+
 Daily goal (Settings > Display, Off / 10 / 20 / 30 / 50 / 100 cards, `settings.dailyGoal`, synced): the deck screen shows a bar
 "today N / goal" (from `GET /api/stats`, online only), green when reached; the Statistics "Today" tile says "of N".
 

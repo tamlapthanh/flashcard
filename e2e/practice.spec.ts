@@ -21,12 +21,18 @@ async function openPractice(page: Page, request: APIRequestContext): Promise<Ope
   let found = false;
   for (let i = 0; i < 20 && !found; i++) {
     await openDetails(page);
-    found = await rows.first().waitFor({ timeout: 1500 }).then(() => true, () => false);
-    if (!found) await page.keyboard.press('ArrowRight');
+    if (await rows.first().waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+      await rows.first().locator('button.k').click();
+      await expect(page.locator('.kanji')).toBeVisible();
+      // a few characters (辵) have no stroke data in the dictionary: no player, nothing to practice
+      found = (await page.locator('.kanji .canvas svg.big').count()) > 0;
+      if (found) break;
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.kanji')).toHaveCount(0);
+    }
+    await page.keyboard.press('ArrowRight');
   }
-  test.skip(!found, 'no card with kanji in the first 20 cards of the local data');
-  await rows.first().locator('button.k').click();
-  await expect(page.locator('.kanji')).toBeVisible();
+  test.skip(!found, 'no kanji with stroke data in the first 20 cards of the local data');
   const literal = ((await page.locator('.kanji').first().getAttribute('data-literal')) ?? '').trim();
   const paths = await page.locator('.kanji .canvas svg.big path.ghost').evaluateAll((els) => els.map((e) => e.getAttribute('d') ?? ''));
   await page.getByRole('button', { name: 'Practice writing' }).click();
@@ -259,5 +265,51 @@ test.describe('kanji handwriting practice', () => {
     await expect(settingsTab.getByTestId('stroke-samples')).toHaveText('0 saved');
     expect(await settingsTab.evaluate(() => localStorage.getItem('flashmobile.strokeSamples'))).toBe('[]');
     await settingsTab.close();
+  });
+
+  test('a stroke refused in two writings is warned about and listed in Statistics; written right there it leaves the list', async ({ page, request }) => {
+    const { literal, paths } = await openPractice(page, request);
+    const warning = page.getByTestId('often-missed');
+    const again = page.getByRole('button', { name: 'Start again' });
+    const badStroke = async () => {
+      const box = (await page.locator('.practice svg.big').boundingBox())!;
+      const at = (a: number) => ({ x: box.x + box.width * (0.5 + 0.35 * Math.cos(a)), y: box.y + box.height * (0.5 + 0.35 * Math.sin(a)) });
+      await page.mouse.move(at(0).x, at(0).y);
+      await page.mouse.down();
+      for (let i = 1; i <= 24; i++) await page.mouse.move(at((i / 24) * 6.28).x, at((i / 24) * 6.28).y);
+      await page.mouse.up();
+      await expect(page.getByRole('button', { name: 'My stroke was right' })).toBeVisible();
+    };
+    // a stroke the user says was right is no miss
+    await badStroke();
+    await page.getByRole('button', { name: 'My stroke was right' }).click();
+    await again.click();
+    // the first writing: refused twice, then right = one miss; the second: refused and given up
+    await badStroke();
+    await badStroke();
+    await drawStroke(page, paths[0]!);
+    await again.click();
+    await expect(warning).toHaveCount(0);
+    await badStroke();
+    await again.click();
+    await expect(warning).toContainText('you often miss this stroke');
+
+    // an open sheet takes the first change of address as "close me": the second one changes the screen
+    await page.goto('/#/stats');
+    await expect(page.locator('.practice')).toHaveCount(0);
+    await page.goto('/');
+    await page.goto('/#/stats');
+    const list = page.getByTestId('stats-strokes');
+    await expect(list.locator('.hw')).toHaveText([literal]);
+    await expect(list).toContainText('stroke 1:');
+    await list.getByRole('button', { name: `Practice writing ${literal}` }).click();
+    await expect(page.locator('.practice .count')).toHaveText(`Write stroke 1 of ${paths.length}`); // straight to the writing
+    await expect(warning).toBeVisible();
+    await standsStill(page.locator('.v-bottom-sheet'));
+    await drawStroke(page, paths[0]!);
+    await expect(warning).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('.practice')).toHaveCount(0);
+    await expect(list).toHaveCount(0);
   });
 });

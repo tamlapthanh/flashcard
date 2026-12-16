@@ -4,6 +4,9 @@ import { useRouter } from 'vue-router';
 import { api } from '../api';
 import { t } from '../i18n';
 import { heatmap, periodSum } from '../lib/stats';
+import { missedKanji } from '../lib/strokeMisses';
+import { MISS_WHY } from '../lib/strokeWhy';
+import KanjiPopup from './KanjiPopup.vue';
 import { settings } from '../settings';
 import { pendingStart } from '../store';
 import type { StatsInfo } from '../types';
@@ -75,6 +78,11 @@ function studyHard(): void {
   pendingStart.value = { deckId: '', deckName: t('hard.title'), tags: [], statuses: [], hard: true };
   void router.push('/study');
 }
+
+/* Kanji often written wrong: learned from the handwriting practice on this device, so only on one's own statistics (and offline too). */
+const MISSED_SHOWN = 10;
+const missed = computed(() => (otherUser.value ? [] : missedKanji.value.slice(0, MISSED_SHOWN)));
+const writing = ref<string | null>(null);
 
 const deckRows = computed(() =>
   (stats.value?.decks ?? []).filter((d) => d.total > 0).map((d) => ({ id: d.id, name: d.name, learned: d.learned, total: d.total, percent: Math.round((100 * d.learned) / d.total) }))
@@ -165,6 +173,18 @@ const deckRows = computed(() =>
         </div>
       </div>
     </template>
+
+    <!-- the kanji whose strokes are often refused in the handwriting practice; the pencil writes one again -->
+    <div v-if="missed.length && !loading" class="paper-card panel" data-testid="stats-strokes">
+      <div class="sub hardsub"><v-icon icon="mdi-pencil-outline" size="16" />{{ t('strokes.often') }}</div>
+      <div v-for="k in missed" :key="k.literal" class="hardline strokeline">
+        <span class="jp hw">{{ k.literal }}</span>
+        <span class="mn">{{ k.strokes.map((s) => t('strokes.oftenOne', { n: s.index + 1, why: t(MISS_WHY[s.reason]).toLowerCase() })).join(' · ') }}</span>
+        <v-btn variant="tonal" size="small" color="primary" prepend-icon="mdi-pencil-outline" :aria-label="t('strokes.oftenWrite', { c: k.literal })" @click="writing = k.literal">{{ t('practice.start') }}</v-btn>
+      </div>
+      <div class="text-caption text-medium-emphasis">{{ t('strokes.oftenRule') }}</div>
+    </div>
+    <KanjiPopup :literal="writing" practice @close="writing = null" />
   </div>
 </template>
 
@@ -359,6 +379,12 @@ const deckRows = computed(() =>
   gap: 2px 10px;
   padding-bottom: 4px;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+}
+.strokeline {
+  align-items: center; /* a button at the end of the row */
+}
+.strokeline .v-btn {
+  margin-left: auto; /* also when it wraps under a long text */
 }
 .hw {
   font-size: 1.05rem;

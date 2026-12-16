@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { t, type TextKey } from '../i18n';
+import { t } from '../i18n';
 import Hanko from './Hanko.vue';
 import { brushOutline, type InkPt } from '../lib/brushStroke';
 import { judgeStroke, parsePath, type Pt } from '../lib/strokeMatch';
 import { addSample, thin } from '../lib/strokeSamples';
+import { oftenMissed, strokeMissed, strokeRight, type MissReason } from '../lib/strokeMisses';
+import { MISS_WHY, WHY } from '../lib/strokeWhy';
 import { strokeStart } from '../lib/strokes';
 import { settings, STROKE_TOLERANCE } from '../settings';
 
@@ -18,9 +20,10 @@ import { settings, STROKE_TOLERANCE } from '../settings';
  * It feels like writing with a brush: with a mouse the pointer is a brush (its tip is where the ink goes), and the stroke being written
  * is thick where the hand is slow, thin where it is fast, and swells at the start (lib/brushStroke.ts). If the check refuses a stroke that
  * was right, "my stroke was right" accepts it and keeps it on this device (lib/strokeSamples.ts) to tune the check with.
+ * The strokes often refused are remembered (lib/strokeMisses.ts): when one of them is next, a line says so and why, without showing it.
  * The check is lib/strokeMatch.ts; how strict it is comes from Settings.
  */
-const props = defineProps<{ paths: string[] }>();
+const props = defineProps<{ literal: string; paths: string[] }>();
 /* `revealed`: the kanji may be shown now (the writing is finished, or the faint outline - the kanji itself - is on). */
 const emit = defineEmits<{ revealed: [value: boolean] }>();
 
@@ -28,16 +31,6 @@ const BOX = 109; // the KanjiVG box
 const HINT_AFTER_FROM_MEMORY = 2; // wrong tries on one stroke, with the outline off, before the right stroke is shown (with it on: at once)
 const REJECT_MS = 650; // how long a refused stroke stays on the screen
 const FLASH_MS = 450; // the frame's red / green flash and shake
-
-/* Why a stroke was refused -> its text (the matcher's reasons, plus `order`: a good stroke that comes later). */
-const WHY: Record<'direction' | 'shape' | 'position' | 'short' | 'long' | 'order', TextKey> = {
-  direction: 'practice.direction',
-  shape: 'practice.shape',
-  position: 'practice.position',
-  short: 'practice.short',
-  long: 'practice.long',
-  order: 'practice.order'
-};
 
 const refs = computed(() => props.paths.map(parsePath));
 const starts = computed(() => props.paths.map(strokeStart));
@@ -48,7 +41,7 @@ const guide = ref(false); // the faint outline of the whole kanji is shown (trac
 const peeked = ref(false); // the outline or the hint button was used: the writing is not entirely from memory any more
 const hint = ref(false); // the next stroke is shown
 const message = ref('');
-const lastReason = ref(''); // why the last stroke was refused
+const lastReason = ref<MissReason | ''>(''); // why the last stroke was refused
 const feedback = ref<'' | 'bad' | 'ok'>(''); // the frame flashes red (and shakes) or green for a moment
 const live = ref<InkPt[]>([]); // the stroke being drawn
 const rejected = ref<InkPt[]>([]); // the refused stroke, red for a moment
@@ -102,6 +95,7 @@ function reset(): void {
 }
 watch(() => props.paths, reset);
 onBeforeUnmount(() => {
+  noteGivenUp();
   clearTimeout(rejectTimer);
   clearTimeout(feedbackTimer);
 });
@@ -173,6 +167,20 @@ function leave(): void {
   if (!drawing) brush.value = null; // while the brush is down the pointer is captured: it can leave the box without lifting
 }
 
+/* Left or started again in the middle of a stroke that kept being refused: that is a miss too. */
+function noteGivenUp(): void {
+  if (!finished.value && tries.value > 0 && lastReason.value) strokeMissed(props.literal, step.value, lastReason.value);
+}
+function restart(): void {
+  noteGivenUp();
+  reset();
+}
+/* The stroke that is next is one this person often misses. */
+const warning = computed(() => {
+  const why = finished.value || message.value ? null : oftenMissed(props.literal, step.value);
+  return why ? t('practice.often', { why: t(MISS_WHY[why]).toLowerCase() }) : '';
+});
+
 /* The stroke was right: the next one is expected. */
 function accept(): void {
   step.value++;
@@ -186,7 +194,11 @@ function accept(): void {
 
 function judge(pts: InkPt[]): void {
   const verdict = judgeStroke(pts, refs.value, step.value, STROKE_TOLERANCE[settings.strokeStrictness]);
-  if (verdict.ok) return accept();
+  if (verdict.ok) {
+    if (tries.value > 0 && lastReason.value) strokeMissed(props.literal, step.value, lastReason.value);
+    else if (!peeked.value) strokeRight(props.literal, step.value); // after a look at the outline or the hint it proves nothing
+    return accept();
+  }
   mistakes.value++;
   tries.value++;
   lastReason.value = verdict.reason;
@@ -283,7 +295,7 @@ const prompt = computed(() => (finished.value ? (mistakes.value === 0 ? t('pract
     <div class="controls">
       <v-btn class="ctl" :icon="guide ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" :variant="guide ? 'tonal' : 'text'" size="small" :aria-pressed="guide" :aria-label="t('practice.guide')" :title="t('practice.guide')" @click="toggleGuide" />
       <v-btn class="ctl" icon="mdi-lightbulb-on-outline" variant="text" size="small" :disabled="finished" :aria-label="t('practice.hint')" :title="t('practice.hint')" @click="showHint" />
-      <v-btn class="ctl" icon="mdi-refresh" variant="text" size="small" :aria-label="t('practice.reset')" :title="t('practice.reset')" @click="reset" />
+      <v-btn class="ctl" icon="mdi-refresh" variant="text" size="small" :aria-label="t('practice.reset')" :title="t('practice.reset')" @click="restart" />
     </div>
     <div class="count">
       <template v-if="finished">
@@ -294,7 +306,8 @@ const prompt = computed(() => (finished.value ? (mistakes.value === 0 ? t('pract
       <template v-else>{{ prompt }}</template>
     </div>
     <div class="why" role="status" aria-live="polite">
-      <span>{{ message }}</span>
+      <span v-if="warning" class="often" data-testid="often-missed"><v-icon icon="mdi-alert-outline" size="14" /> {{ warning }}</span>
+      <span v-else>{{ message }}</span>
       <!-- the check was wrong: accept the stroke (and keep it on this device to tune the check with) -->
       <button v-if="refused" type="button" class="agree" @click="acceptRefused"><v-icon icon="mdi-check" size="14" /> {{ t('practice.agree') }}</button>
     </div>
@@ -497,6 +510,12 @@ const prompt = computed(() => (finished.value ? (mistakes.value === 0 ? t('pract
   font-size: 0.78rem;
   line-height: 1.2;
   color: #d33;
+}
+.often {
+  color: #b8600f; /* the orange of the due counts: a warning, not a mistake */
+}
+.v-theme--dark .often {
+  color: #f7a94d;
 }
 .agree {
   display: inline-flex;

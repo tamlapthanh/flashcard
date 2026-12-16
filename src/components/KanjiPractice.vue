@@ -76,7 +76,7 @@ const parts = computed(() => props.kanji.Parts ?? props.kanji.Components.filter(
       </div>
     </div>
     <div class="board">
-      <StrokePractice :paths="kanji.StrokePaths ?? []" @revealed="(v: boolean) => (revealed = v)" />
+      <StrokePractice :literal="kanji.Literal" :paths="kanji.StrokePaths ?? []" @revealed="(v: boolean) => (revealed = v)" />
     </div>
   </div>
   </div>
