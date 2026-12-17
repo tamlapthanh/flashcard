@@ -48,7 +48,7 @@ const vuetify = createVuetify({
           'surface-variant': '#1C3532',
           primary: '#79C99E',
           'on-primary': '#10201F', // white on the mint is only 1.97:1
-          secondary: '#1C3532',
+          secondary: '#9DBDB1', // only colours icons (Example, Notes, Theme): the dark panel green was invisible on the cards
           success: '#79C99E',
           warning: '#FFC247',
           error: '#FF7A66',

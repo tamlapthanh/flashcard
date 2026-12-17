@@ -145,7 +145,7 @@ async function save(): Promise<void> {
   align-items: center;
   gap: 5px;
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .defbody {

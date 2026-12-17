@@ -528,6 +528,7 @@ html.v-overlay-scroll-blocked::-webkit-scrollbar {
   box-shadow: 0 4px 0 var(--bd);
 }
 /* Vuetify keeps a flat coloured button at full opacity when disabled: show that it cannot be pressed (nothing to save yet). */
+.v-btn.bg-primary.v-btn--disabled,
 .act3d.v-btn.v-btn--disabled {
   opacity: 0.45;
   box-shadow: none;

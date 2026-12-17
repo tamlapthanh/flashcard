@@ -226,7 +226,7 @@ async function removeUser(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 1.08rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .dbody {

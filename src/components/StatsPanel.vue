@@ -275,11 +275,15 @@ const deckRows = computed(() =>
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: var(--leaf); /* the section labels' green: the light theme's primary is too pale for small text */
 }
 
 /* the activity squares: one green, lighter to darker (level 0 = no card that day) */
 .heat {
+  /* 14px squares; on a phone they shrink so that all the weeks fit, today's included */
+  --cell: clamp(9px, calc((100vw - 136px) / 16 - 3px), 14px);
+  padding: 3px; /* room for the outline around today */
+  margin: -3px;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -287,12 +291,13 @@ const deckRows = computed(() =>
 .rowlabels,
 .week {
   display: grid;
-  grid-template-rows: repeat(7, 14px);
+  grid-template-rows: repeat(7, var(--cell));
   gap: 3px;
 }
 .rowlabels {
   font-size: 0.625rem;
-  line-height: 14px;
+  line-height: var(--cell);
+  white-space: nowrap; /* "Thứ 2" */
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .weeks {
@@ -301,8 +306,8 @@ const deckRows = computed(() =>
 }
 .cell {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: var(--cell);
+  height: var(--cell);
   border-radius: 3px;
 }
 .cell.l0 {

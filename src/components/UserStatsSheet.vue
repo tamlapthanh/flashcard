@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { t } from '../i18n';
+import { settings } from '../settings'; // the sheet is teleported out of the app: it carries the theme's class itself
 import StatsPanel from './StatsPanel.vue';
 
 /*
@@ -41,7 +42,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <Transition name="as">
-      <div v-if="modelValue && user" class="as-overlay" data-testid="stats-sheet" @click.self="close">
+      <div v-if="modelValue && user" class="as-overlay" :class="`v-theme--${settings.theme}`" data-testid="stats-sheet" @click.self="close">
         <div ref="panel" class="as-panel" role="dialog" aria-modal="true" :aria-label="t('stats.titleOf', { user })" tabindex="-1">
           <div class="ehead">
             <div class="etitle">{{ t('users.stats') }} (<span class="euser">{{ user }}</span>)</div>
@@ -120,13 +121,16 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 1.12rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
   line-height: 1.2;
 }
 .euser {
   font-weight: 700;
   color: #8e4ec6;
+}
+.v-theme--dark .euser {
+  color: #c9a6ee;
 }
 .ebody {
   flex: 1 1 auto;

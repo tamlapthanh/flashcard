@@ -135,7 +135,7 @@ const googleReset = computed(() => {
   background: rgba(var(--v-theme-info), 0.1);
   border-bottom: 1px solid var(--paper-edge);
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .uwgrid {
@@ -158,7 +158,7 @@ const googleReset = computed(() => {
 }
 .uwpct {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .uwpct small {
   font-size: 0.68rem;
@@ -169,7 +169,7 @@ const googleReset = computed(() => {
 }
 .uwname {
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .uwline {

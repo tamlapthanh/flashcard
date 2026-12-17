@@ -527,7 +527,7 @@ void load();
 }
 .bigscore {
   font-size: 3rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--forest);
   font-variant-numeric: tabular-nums;

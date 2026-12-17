@@ -1135,6 +1135,10 @@ onUnmounted(() => {
 .tab.on .v-icon {
   color: #536b32;
 }
+.v-theme--soft-mint .tab.on .v-icon,
+.v-theme--ocean-blue .tab.on .v-icon {
+  color: inherit;
+}
 .v-theme--dark .tab.on {
   background: transparent; /* dark mode keeps the bar colour */
   color: rgb(var(--v-theme-primary));
@@ -1226,6 +1230,11 @@ onUnmounted(() => {
   }
 }
 /* The three grading buttons: a row of their own above the card, not inside it. */
+/* over the Details, whose text scrolls under it: the card's colour behind it, so the two do not run through each other */
+.card:has(.flipper.back) > .counter {
+  background: var(--paper);
+  border-radius: 999px;
+}
 .counter {
   position: absolute;
   /* bottom centre of the card, between the eye button (left) and the speaker (right); no background */
@@ -1943,7 +1952,7 @@ onUnmounted(() => {
 }
 .ringpct {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .ringpct small {
   font-size: 0.68rem;
@@ -1954,7 +1963,7 @@ onUnmounted(() => {
 }
 .infoname {
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .infodeckcount {
@@ -1984,7 +1993,7 @@ onUnmounted(() => {
 }
 .infonum {
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
 }
 .infolabel {

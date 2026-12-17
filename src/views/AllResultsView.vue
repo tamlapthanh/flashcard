@@ -324,7 +324,7 @@ watch(
 }
 .tile .n {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--tc);
 }

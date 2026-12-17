@@ -331,6 +331,13 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
   border-radius: 50%;
   background: var(--paper); /* the tick sits on the corner of the card, clear of the flag */
 }
+/* a long title takes two lines instead of being cut, and the text keeps clear of the switch / stepper beside it */
+.soft-card.v-list :deep(.v-list-item-title) {
+  white-space: normal;
+}
+.soft-card.v-list :deep(.v-list-item__append) {
+  margin-inline-start: 12px;
+}
 .wrapsub :deep(.v-list-item-subtitle) {
   white-space: normal; /* the explanation may take two lines instead of being cut */
   -webkit-line-clamp: unset;
@@ -589,7 +596,7 @@ const directionSummary = computed(() => (settings.direction === 'forward' ? t('d
         </template>
       </v-list-item>
       <v-divider />
-      <v-list-item :title="t('set.listAuto')" :subtitle="t('set.listAutoSub')">
+      <v-list-item :title="t('set.listAuto')" :subtitle="t('set.listAutoSub')" class="wrapsub">
         <template #append>
           <div class="stepper">
             <v-btn icon="mdi-minus" variant="text" size="small" :aria-label="t('set.listAuto') + ' −'" :disabled="settings.listAutoSec <= AUTO_MIN_SEC" @click="bump('listAutoSec', -1)" />

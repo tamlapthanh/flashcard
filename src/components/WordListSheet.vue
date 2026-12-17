@@ -851,7 +851,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   border: 1px solid #ef8a17;
   color: #b8600f;
   font-size: 0.65rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 13px;
   text-align: center;
   pointer-events: none;
@@ -1223,6 +1223,10 @@ const currentId = computed(() => props.session.current?.id ?? null);
   color: var(--stc);
   font-size: 0.72rem;
   font-weight: 600;
+}
+/* the four status colours are made for white cards: lighter on the dark ones */
+.v-theme--dark .stn {
+  color: color-mix(in srgb, var(--stc) 60%, #fff);
 }
 .stl {
   display: none; /* the status name: from a tablet up */

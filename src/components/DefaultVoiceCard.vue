@@ -366,7 +366,7 @@ onBeforeUnmount(stopPreview);
   align-items: center;
   gap: 5px;
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .dvpart {
@@ -414,7 +414,7 @@ onBeforeUnmount(stopPreview);
 .coltitle {
   margin-bottom: 8px;
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .providercol {
@@ -425,7 +425,7 @@ onBeforeUnmount(stopPreview);
   padding: 7px 10px;
   border-bottom: 1px solid var(--paper-edge);
   font-size: 0.86rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .colhead.eleven {

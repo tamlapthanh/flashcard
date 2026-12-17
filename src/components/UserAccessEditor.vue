@@ -318,7 +318,7 @@ defineExpose({ isDirty: () => dirty.value });
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 1.12rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
   line-height: 1.2;
 }

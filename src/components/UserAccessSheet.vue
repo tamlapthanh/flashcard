@@ -2,6 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../api';
 import { t } from '../i18n';
+import { settings } from '../settings'; // the sheet is teleported out of the app: it carries the theme's class itself
 import type { ManagedUser, UserAccessInfo } from '../types';
 import ConfirmDialog from './ConfirmDialog.vue';
 import UserAccessEditor from './UserAccessEditor.vue';
@@ -95,7 +96,7 @@ function onSaved(): void {
 <template>
   <Teleport to="body">
     <Transition name="as">
-      <div v-if="panelOpen" class="as-overlay" data-testid="access-sheet" @click.self="requestClose">
+      <div v-if="panelOpen" class="as-overlay" :class="`v-theme--${settings.theme}`" data-testid="access-sheet" @click.self="requestClose">
         <div ref="panel" class="as-panel accessdrawer" role="dialog" aria-modal="true" :aria-label="t('access.title')" tabindex="-1">
           <div v-if="loading" class="state"><v-progress-linear indeterminate color="primary" /><span>{{ t('access.loading') }}</span></div>
           <div v-else-if="failed" class="state">

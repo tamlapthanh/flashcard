@@ -409,7 +409,7 @@ function onAccountDeleted(): void {
   background: rgba(var(--v-theme-primary), 0.07);
   border-bottom: 1px solid var(--paper-edge);
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .listtitle {
@@ -444,7 +444,7 @@ function onAccountDeleted(): void {
 }
 .fcount {
   margin-left: 4px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .listcard {
   padding: 0;
@@ -478,7 +478,7 @@ function onAccountDeleted(): void {
 .uheadrow,
 .urow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 100px minmax(120px, 0.8fr) minmax(130px, 1fr) minmax(120px, 0.9fr) 90px;
+  grid-template-columns: 34px minmax(0, 1fr) 100px minmax(120px, 0.8fr) minmax(130px, 1fr) minmax(120px, 0.9fr) 132px; /* the last one holds the three round buttons */
   align-items: center;
   gap: 8px;
 }
@@ -569,6 +569,14 @@ function onAccountDeleted(): void {
 .dchip,
 .vchip {
   font-weight: 600;
+}
+/* a long deck name goes on to a second line instead of being cut at the edge of its column */
+.dchip {
+  max-width: 100%;
+  height: auto;
+  min-height: 26px;
+  padding-block: 3px;
+  white-space: normal;
 }
 .voice-default {
   box-shadow: 0 0 0 1.5px rgba(var(--v-theme-primary), 0.55);

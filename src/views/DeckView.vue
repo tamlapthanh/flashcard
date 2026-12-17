@@ -918,6 +918,10 @@ onMounted(load);
   color: var(--stc);
   font-weight: 600;
 }
+/* the four status colours are made for white cards: lighter on the dark ones */
+.v-theme--dark .stn {
+  color: color-mix(in srgb, var(--stc) 60%, #fff);
+}
 .stl {
   display: none; /* the status name: from a tablet up */
   margin-left: 3px;

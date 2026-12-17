@@ -306,7 +306,7 @@ function manageAccess(): void {
 .ftitle {
   margin: 0;
   font-size: 1.7rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--jp);
 }
 .fsub {

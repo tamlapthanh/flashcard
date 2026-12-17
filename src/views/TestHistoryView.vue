@@ -301,9 +301,9 @@ onMounted(() => {
           </div>
           <div class="text-caption text-medium-emphasis">{{ when(s.at) }}<span v-if="s.tags.length"> · {{ s.tags.join(', ') }}</span><span v-if="creatorOf(s)"> · {{ t('papers.by', { user: creatorOf(s)! }) }}</span></div>
           <div class="kindline text-caption">
-            <span v-if="s.nListen"><v-icon icon="mdi-volume-high" size="12" /> {{ t('test.shortListen') }} {{ t('test.score', { correct: s.correctListen, total: s.answeredListen }) }}<span class="of">/{{ s.nListen }}</span></span>
-            <span v-if="s.nMeaning"><v-icon icon="mdi-translate" size="12" /> {{ t('test.shortMeaning') }} {{ t('test.score', { correct: s.correctMeaning, total: s.answeredMeaning }) }}<span class="of">/{{ s.nMeaning }}</span></span>
-            <span v-if="s.nReading"><v-icon icon="mdi-syllabary-hiragana" size="12" /> {{ t('test.shortReading') }} {{ t('test.score', { correct: s.correctReading ?? 0, total: s.answeredReading ?? 0 }) }}<span class="of">/{{ s.nReading }}</span></span>
+            <span v-if="s.nListen"><v-icon icon="mdi-volume-high" size="12" /> {{ t('test.shortListen') }} {{ t('test.score', { correct: s.correctListen, total: s.answeredListen }) }}<span v-if="s.answeredListen < s.nListen" class="of">/{{ s.nListen }}</span></span>
+            <span v-if="s.nMeaning"><v-icon icon="mdi-translate" size="12" /> {{ t('test.shortMeaning') }} {{ t('test.score', { correct: s.correctMeaning, total: s.answeredMeaning }) }}<span v-if="s.answeredMeaning < s.nMeaning" class="of">/{{ s.nMeaning }}</span></span>
+            <span v-if="s.nReading"><v-icon icon="mdi-syllabary-hiragana" size="12" /> {{ t('test.shortReading') }} {{ t('test.score', { correct: s.correctReading ?? 0, total: s.answeredReading ?? 0 }) }}<span v-if="(s.answeredReading ?? 0) < s.nReading" class="of">/{{ s.nReading }}</span></span>
             <!-- an unfinished test: the small Continue button, right aligned on this line so the card stays low -->
             <v-btn v-if="s.status === 'open'" size="x-small" color="primary" prepend-icon="mdi-play" class="resumebtn" @click.stop="resume(s)">{{ t('test.resume') }}</v-btn>
           </div>

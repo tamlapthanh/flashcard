@@ -33,7 +33,8 @@ const canResume = computed(() => !!props.back && !!activeSession.value && !activ
   transform: translateY(-1px);
 }
 /* the name of the screen: the bar's own dark green in light mode (white would not show on the pale background), white in dark mode */
-:global(.v-theme--dark) .ttl {
+/* not `:global(.v-theme--dark) .ttl`: Vue keeps only what is inside :global(), which painted every icon of the dark theme white */
+.v-theme--dark .ttl {
   color: #fff;
 }
 .resume {
