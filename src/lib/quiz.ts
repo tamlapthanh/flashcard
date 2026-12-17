@@ -111,8 +111,10 @@ export function similarity(card: LightCard, other: LightCard, kind: QuizKind): n
   return s;
 }
 
-/** Up to `OPTIONS - 1` wrong answers: random ones among the most similar cards of the pool. */
-export function pickDistractors(card: LightCard, pool: LightCard[], kind: QuizKind, rng: Rng = Math.random): LightCard[] {
+/** Up to `OPTIONS - 1` wrong answers: random ones among the most similar cards of the pool. `must` is always the first of them
+    (nothing at all when it could be called right too). */
+export function pickDistractors(card: LightCard, pool: LightCard[], kind: QuizKind, rng: Rng = Math.random, must?: LightCard): LightCard[] {
+  if (must && !distinct(card, must, kind)) return [];
   const labels = new Set<string>();
   const near = shuffle(pool, rng) // shuffled first, so equal scores come out in a random order
     .filter((o) => distinct(card, o, kind))
@@ -120,7 +122,7 @@ export function pickDistractors(card: LightCard, pool: LightCard[], kind: QuizKi
     .sort((a, b) => b.score - a.score)
     .slice(0, NEAR_POOL);
   const chosen: LightCard[] = [];
-  for (const { o } of shuffle(near, rng)) {
+  for (const o of [...(must ? [must] : []), ...shuffle(near, rng).map((x) => x.o)]) {
     const label = kind === 'listen' ? spoken(o) : kind === 'reading' ? norm(o.reading ?? '') : norm(meaningLabel(o));
     if (labels.has(label)) continue; // two options that read or mean the same would both be right
     labels.add(label);
@@ -128,6 +130,30 @@ export function pickDistractors(card: LightCard, pool: LightCard[], kind: QuizKi
     if (chosen.length === OPTIONS - 1) break;
   }
   return chosen;
+}
+
+/** Two words mixed up in tests, and the kind of question they were mixed up in. */
+export interface QuizPair {
+  ids: string[];
+  kind: QuizKind;
+}
+
+/** The practice of mixed-up words: each word of a pair is asked once, in the kind of question they were mixed up in, with the
+    other word always among the answers. A word that kind does not fit, or a pair that now means the same, is left out. */
+export function buildPairQuiz(pairs: QuizPair[], pool: LightCard[], rng: Rng = Math.random): QuizQuestion[] {
+  const byId = new Map(pool.map((c) => [c.id, c]));
+  const made = pairs.flatMap(({ ids, kind }) => {
+    const [a, b] = ids.map((id) => byId.get(id));
+    if (!a || !b) return [];
+    return [[a, b] as const, [b, a] as const].flatMap(([card, other]) => {
+      if (kind === 'listen' ? !canListen(card) : kind === 'reading' && !canRead(card)) return [];
+      const wrong = pickDistractors(card, pool, kind, rng, other);
+      if (wrong.length < 2) return [];
+      const options = shuffle([card, ...wrong], rng).map((c) => ({ id: c.id, label: optionLabel(c, kind) }));
+      return [{ kind, card, options, answerIndex: options.findIndex((o) => o.id === card.id) }];
+    });
+  });
+  return shuffle(made, rng).map((q, n) => ({ n, ...q }));
 }
 
 /** mixed: all the kinds, shared evenly among the words that fit them; the others ask only that kind (listen leaves out the words that cannot be

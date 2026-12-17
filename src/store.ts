@@ -2,7 +2,7 @@
 import { ref, shallowRef, watch } from 'vue';
 import { auth } from './auth';
 import { StudySession, type RunSnapshot } from './session';
-import type { QuizKind, QuizMode } from './lib/quiz';
+import type { QuizKind, QuizMode, QuizPair } from './lib/quiz';
 import type { StudyStatus } from './types';
 
 /*
@@ -71,6 +71,10 @@ export interface PendingTest {
   /** Continue this unfinished test (the rest of the fields only say which deck it is). */
   resumeId?: string;
   wordIds?: string[];
+  /** Practise these pairs of mixed-up words (lib/quiz.ts buildPairQuiz); everything else about what to ask is then ignored. */
+  pairs?: QuizPair[];
+  /** With `pairs`: the decks their words are in, the only ones loaded (the test itself is stored as one over several decks). */
+  pairDecks?: string[];
 }
 export const pendingTest = shallowRef<PendingTest | null>(null);
 

@@ -39,6 +39,12 @@ missed at least 3 times and at least once per two times right, where a miss is A
 in a finished test; the list shows "missed N · right M") starts one run with them, hardest first (`GET /api/hard`, `PendingStart.hard`).
 The Statistics screen lists the ten hardest with a "Study hard words" button.
 
+"Mixed-up words" (Statistics screen, `mixups` of `GET /api/stats`): the pairs of words taken for each other in finished tests, one
+above the other. "Practise the pairs" starts an ordinary test over several decks (`PendingTest.pairs`; only the decks of those words are loaded; `buildPairQuiz` in
+`lib/quiz.ts`): each word of a pair is asked once, in the kind of question they were mixed up in, with the other word always on
+offer. The answers are saved like any test, and telling a pair apart 3 times takes it off the list (server rule). After a wrong
+answer every test now also shows the word that was picked, under the right one.
+
 Study by ear (`views/ListenView.vue`, `settings.studyListen`, synced; the "Listen" button of the study screen top bar or Settings >
 "Study by ear"): the run being studied is asked one word at a time, read aloud, and its meaning is picked from four
 (`lib/listenQuiz.ts`; the wrong meanings come from the run and from its decks, at most three, as for a test). A word that cannot be

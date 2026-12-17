@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_KINDS, buildQuiz, canListen, canRead, editDistance, kindsOf, meaningLabel, modeOf, optionLabel, pickDistractors, restoreQuestion, similarity } from '../src/lib/quiz';
+import { ALL_KINDS, buildPairQuiz, buildQuiz, canListen, canRead, editDistance, kindsOf, meaningLabel, modeOf, optionLabel, pickDistractors, restoreQuestion, similarity } from '../src/lib/quiz';
 import type { LightCard } from '../src/types';
 
 let nextId = 1;
@@ -48,6 +48,35 @@ describe('similarity', () => {
     const near = card({ headword: '学校', reading: 'がっこう', pos: 'danh từ', tags: ['bài1'], meaning: 'trường học' });
     const far = card({ headword: '走る', reading: 'はしる', pos: 'động từ', tags: ['bài9'], meaning: 'chạy' });
     for (const kind of ['meaning', 'listen'] as const) expect(similarity(a, near, kind)).toBeGreaterThan(similarity(a, far, kind));
+  });
+});
+
+describe('buildPairQuiz', () => {
+  const pool = ['あか', 'あお', 'しろ', 'くろ', 'みどり', 'きいろ'].map((reading, i) => card({ headword: `${reading}い`, reading, meaning: `color ${i} ${'abcdef'[i]}` }));
+  const [a, b] = pool as [LightCard, LightCard];
+
+  it('asks each word of a pair once, in the kind they were mixed up in, with the other word always on offer', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const quiz = buildPairQuiz([{ ids: [a.id, b.id], kind: 'listen' }], pool, seeded(seed));
+      expect(quiz.map((q) => q.n)).toEqual([0, 1]);
+      expect(quiz.map((q) => q.card.id).sort()).toEqual([a.id, b.id].sort());
+      for (const q of quiz) {
+        expect(q.kind).toBe('listen');
+        expect(q.options).toHaveLength(4);
+        expect(new Set(q.options.map((o) => o.id)).size).toBe(4);
+        expect(q.options.map((o) => o.id)).toEqual(expect.arrayContaining([a.id, b.id]));
+        expect(q.options[q.answerIndex]!.id).toBe(q.card.id);
+      }
+    }
+  });
+
+  it('leaves out a word that kind does not fit, a pair that means the same and a word that is gone', () => {
+    const kanji = card({ headword: '赤', reading: 'あかい', meaning: 'red' });
+    const twin = card({ headword: 'レッド', reading: null, meaning: a.meaning });
+    const all = [...pool, kanji, twin];
+    expect(buildPairQuiz([{ ids: [a.id, kanji.id], kind: 'listen' }], all, seeded()).map((q) => q.card.id)).toEqual([a.id]); // a single kanji is not heard
+    expect(buildPairQuiz([{ ids: [a.id, twin.id], kind: 'meaning' }], all, seeded())).toEqual([]);
+    expect(buildPairQuiz([{ ids: [a.id, 'gone'], kind: 'meaning' }], all, seeded())).toEqual([]);
   });
 });
 

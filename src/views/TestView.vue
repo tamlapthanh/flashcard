@@ -9,13 +9,13 @@ import ConfirmDialog from '../components/ConfirmDialog.vue';
 import HanVietOnHint from '../components/HanVietOnHint.vue';
 import TopBar from '../components/TopBar.vue';
 import { t } from '../i18n';
-import { buildQuiz, meaningLabel, restoreQuestion, spoken, type QuizKind, type QuizQuestion } from '../lib/quiz';
+import { buildPairQuiz, buildQuiz, meaningLabel, modeOf, restoreQuestion, spoken, type QuizKind, type QuizMode, type QuizQuestion } from '../lib/quiz';
 import { ANY_DECK, loadPool } from '../lib/paper';
 import { prefetchSpeech, speakJapanese, stopSpeaking } from '../lib/speech';
 import { useVoiceBadge } from '../lib/voiceBadge';
 import { settings } from '../settings';
 import { pendingStart, pendingTest, type PendingTest } from '../store';
-import type { StudyStatus } from '../types';
+import type { LightCard, StudyStatus } from '../types';
 
 /*
  * The /test route. The deck screen (or the list of past tests) only says what to test (store: pendingTest); this screen loads the whole deck,
@@ -40,6 +40,7 @@ interface Done {
 const phase = ref<Phase>('loading');
 const waking = ref(false);
 const quiz = shallowRef<QuizQuestion[]>([]);
+const cardsById = shallowRef(new Map<string, LightCard>()); // the words of the decks, to show what a wrong pick really is
 const sessionId = ref('');
 const done = ref<(Done | null)[]>([]); // one per question; null: not done yet
 const index = ref(0);
@@ -65,6 +66,12 @@ const right = computed(() => done.value.filter((d) => d?.correct).length);
 const notDone = computed(() => total.value - answeredCount.value);
 const answered = computed(() => picked.value !== null);
 const reveal = computed(() => answered.value && settings.testInstantCheck); // right / wrong is shown on the question
+/* The word picked by mistake, shown under the right one so the two can be compared. */
+const pickedCard = computed(() => {
+  const q = question.value;
+  if (!q || picked.value === null || picked.value < 0 || picked.value === q.answerIndex) return null;
+  return cardsById.value.get(q.options[picked.value]!.id) ?? null;
+});
 const isLast = computed(() => index.value + 1 >= total.value);
 /* How many questions of each kind there are, and how many of them are answered and right. */
 const byKind = computed(() =>
@@ -108,6 +115,29 @@ function enter(): void {
 
 const newId = (): string => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 
+/* A new test: its first question comes up, and the whole test goes to the server now, so it can be continued later (queued and
+   resent if the server is asleep). */
+function start(j: PendingTest, questions: QuizQuestion[], mode: QuizMode): void {
+  sessionId.value = newId();
+  quiz.value = questions;
+  done.value = questions.map(() => null);
+  index.value = 0;
+  picked.value = null;
+  phase.value = 'asking';
+  void queueTestOp({
+    op: 'create',
+    body: {
+      sessionId: sessionId.value,
+      at: new Date().toISOString(),
+      deckId: j.deckId,
+      tags: j.tags,
+      mode,
+      questions: questions.map((q) => ({ wordId: q.card.id, kind: q.kind, options: q.options.map((o) => o.id) }))
+    }
+  });
+  enter();
+}
+
 async function load(): Promise<void> {
   const j = job.value;
   if (!j) return;
@@ -117,11 +147,12 @@ async function load(): Promise<void> {
   try {
     const resuming = j.resumeId;
     // A paper over several decks has deck '*': its words (and the wrong answers) come from every deck.
-    const [pool, saved] = await Promise.all([loadPool([j.deckId]), resuming ? api.testAnswers(resuming) : Promise.resolve(null)]);
+    const [pool, saved] = await Promise.all([loadPool(j.pairDecks ?? [j.deckId]), resuming ? api.testAnswers(resuming) : Promise.resolve(null)]);
     if (gone) return;
+    cardsById.value = new Map(pool.map((c) => [c.id, c]));
     if (saved && resuming) {
       /* Continue an unfinished test: its questions come back as they were made, from the first one not done. */
-      const byId = new Map(pool.map((c) => [c.id, c]));
+      const byId = cardsById.value;
       const questions: QuizQuestion[] = [];
       const states: (Done | null)[] = [];
       for (const a of saved) {
@@ -147,6 +178,13 @@ async function load(): Promise<void> {
       index.value = first;
       phase.value = 'asking';
       enter();
+      return;
+    }
+
+    if (j.pairs) {
+      const questions = buildPairQuiz(j.pairs, pool);
+      if (questions.length === 0) phase.value = 'empty';
+      else start(j, questions, modeOf([...new Set(questions.map((q) => q.kind))]));
       return;
     }
 
@@ -183,25 +221,7 @@ async function load(): Promise<void> {
       phase.value = j.kinds === 'listen' || j.kinds === 'reading' ? 'empty' : 'few'; // listening leaves out single kanji, reading the words with no reading of their own: nothing may be left
       return;
     }
-    sessionId.value = newId();
-    quiz.value = questions;
-    done.value = questions.map(() => null);
-    index.value = 0;
-    picked.value = null;
-    phase.value = 'asking';
-    // The whole test goes to the server now, so it can be continued later (queued and resent if the server is asleep).
-    void queueTestOp({
-      op: 'create',
-      body: {
-        sessionId: sessionId.value,
-        at: new Date().toISOString(),
-        deckId: j.deckId,
-        tags: j.tags,
-        mode: j.kinds ?? 'mixed',
-        questions: questions.map((q) => ({ wordId: q.card.id, kind: q.kind, options: q.options.map((o) => o.id) }))
-      }
-    });
-    enter();
+    start(j, questions, j.kinds ?? 'mixed');
   } catch {
     if (!gone) phase.value = 'failed';
   } finally {
@@ -267,7 +287,9 @@ function testMissed(): void {
   const j = job.value;
   if (!j) return;
   const ids = missed.value.map((m) => m.q.card.id);
-  job.value = { ...j, statuses: [], wordIds: ids, resumeId: undefined, count: Math.max(ids.length, 1) };
+  // mixed-up words: the pairs of the words missed, so the other word is on offer again
+  const pairs = j.pairs?.filter((p) => p.ids.some((id) => ids.includes(id)));
+  job.value = { ...j, pairs, statuses: [], wordIds: ids, resumeId: undefined, count: Math.max(ids.length, 1) };
   void load();
 }
 function studyMissed(): void {
@@ -426,6 +448,11 @@ void load();
         <div v-if="question.card.reading" class="freading jp">{{ question.card.reading }}</div>
         <div class="fmeaning">{{ question.card.meaning }}</div>
         <HanVietOnHint v-if="settings.showHanViet" :headword="question.card.headword" :reading="question.card.reading" :ruby="question.card.furigana" compact class="fhvon" />
+        <div v-if="pickedCard" class="fpicked" data-testid="test-picked">
+          <div class="text-caption text-medium-emphasis">{{ t('test.pickedIs') }}</div>
+          <div><span class="jp pword">{{ pickedCard.headword }}</span><span v-if="pickedCard.reading" class="jp mreading">{{ pickedCard.reading }}</span></div>
+          <div class="pmeaning"><span v-if="settings.showHanViet && pickedCard.hanviet" class="mhv">{{ pickedCard.hanviet }}</span>{{ meaningLabel(pickedCard) }}</div>
+        </div>
         <v-btn block color="primary" size="large" class="mt-3" :append-icon="isLast ? 'mdi-flag-checkered' : 'mdi-arrow-right'" @click="next">{{ isLast ? t('test.finish') : t('test.next') }}</v-btn>
       </div>
     </template>
@@ -572,5 +599,17 @@ void load();
 }
 .fhvon {
   margin-top: 8px;
+}
+/* the word picked by mistake, under the right one */
+.fpicked {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  overflow-wrap: anywhere;
+}
+.pword {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--headword);
 }
 </style>

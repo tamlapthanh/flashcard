@@ -165,6 +165,8 @@ interface Group {
 const papersById = computed(() => new Map(papers.value.map((p) => [p.paperId, p] as const)));
 /* The admin who made the paper an attempt comes from; null when the paper is not in the list (the user made the test). */
 const creatorOf = (s: TestSessionInfo): string | null => (s.paperId ? papersById.value.get(s.paperId)?.createdBy ?? null : null);
+/* A test over several decks that is no paper (mixed-up words, missed words of a paper) has no deck name of its own. */
+const nameOf = (s: TestSessionInfo): string => s.paperTitle || s.deckName || t('tests.severalDecks');
 const openOf = (p: PaperInfo): TestSessionInfo | undefined => sessions.value.find((s) => s.status === 'open' && s.paperId === p.paperId);
 const groups = computed<Group[]>(() => {
   const done = sessions.value.filter((s) => s.status === 'done');
@@ -180,14 +182,14 @@ const groups = computed<Group[]>(() => {
 
 /* Goes on with an unfinished test: the screen of the test gets its questions back from the server, from the first one not done. */
 function resume(s: TestSessionInfo): void {
-  pendingTest.value = { deckId: s.deckId, deckName: s.paperTitle || s.deckName, tags: s.tags, statuses: [], count: s.total, kinds: s.mode, resumeId: s.sessionId };
+  pendingTest.value = { deckId: s.deckId, deckName: nameOf(s), tags: s.tags, statuses: [], count: s.total, kinds: s.mode, resumeId: s.sessionId };
   void router.push('/test');
 }
 
 function testMissed(): void {
   const s = current.value;
   if (!s || missedIds.value.length === 0) return;
-  pendingTest.value = { deckId: s.deckId, deckName: s.paperTitle || s.deckName, tags: [], statuses: [], count: missedIds.value.length, wordIds: missedIds.value };
+  pendingTest.value = { deckId: s.deckId, deckName: nameOf(s), tags: [], statuses: [], count: missedIds.value.length, wordIds: missedIds.value };
   void router.push('/test');
 }
 
@@ -293,7 +295,7 @@ onMounted(() => {
         <div class="info">
           <!-- the deck name, and for an unfinished test how many are done, right aligned on the same line -->
           <div class="decktop">
-            <div class="deck jp"><v-icon v-if="s.paperId" icon="mdi-school-outline" size="14" class="mr-1" />{{ s.paperTitle || s.deckName }}</div>
+            <div class="deck jp"><v-icon v-if="s.paperId" icon="mdi-school-outline" size="14" class="mr-1" />{{ nameOf(s) }}</div>
             <span v-if="s.status === 'open'" class="scoreline openline">{{ s.answered }}/{{ s.total }}</span>
             <span v-else class="scoreline doneline" :class="{ perfect: s.answered > 0 && s.correct === s.answered }">{{ s.correct }}/{{ s.answered }}</span>
           </div>
@@ -348,7 +350,7 @@ onMounted(() => {
       <div class="grip" />
       <div class="sbody pa-4 pt-1">
         <div v-if="current" class="head">
-          <div class="jp deck">{{ current.paperTitle || current.deckName }}</div>
+          <div class="jp deck">{{ nameOf(current) }}</div>
           <div class="text-caption text-medium-emphasis">{{ when(current.at) }} · {{ t('test.score', { correct: current.correct, total: current.answered }) }}<span v-if="current.answered < current.total"> · {{ t('test.notDone', { n: current.total - current.answered }) }}</span><span v-if="creatorOf(current)"> · {{ t('papers.by', { user: creatorOf(current)! }) }}</span></div>
         </div>
         <v-progress-linear v-if="detailLoading" indeterminate color="primary" class="my-2" />

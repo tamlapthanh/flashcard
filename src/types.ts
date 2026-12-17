@@ -367,4 +367,13 @@ export interface StatsInfo {
   decks: { id: string; name: string; total: number; learned: number; isDefault: boolean }[];
   /** The ten hardest words: how often forgotten (Again) and remembered (Learned). Older servers do not send it. */
   hard?: { id: string; headword: string; reading: string | null; meaning: string; again: number; learned: number }[];
+  /** The pairs of words mixed up in tests, the most often first (server mixups.ts). Older servers do not send it. */
+  mixups?: MixupInfo[];
+}
+
+/** Two words taken for each other in tests; `kind`: the kind of question of the last time. */
+export interface MixupInfo {
+  count: number;
+  kind: 'meaning' | 'listen' | 'reading';
+  words: { id: string; deckId: string; headword: string; reading: string | null; meaning: string; hanviet: string | null }[];
 }

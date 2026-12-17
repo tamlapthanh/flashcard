@@ -8,7 +8,8 @@ import { missedKanji } from '../lib/strokeMisses';
 import { MISS_WHY } from '../lib/strokeWhy';
 import KanjiPopup from './KanjiPopup.vue';
 import { settings } from '../settings';
-import { pendingStart } from '../store';
+import { ANY_DECK } from '../lib/paper';
+import { pendingStart, pendingTest } from '../store';
 import type { StatsInfo } from '../types';
 
 /*
@@ -77,6 +78,16 @@ const router = useRouter();
 function studyHard(): void {
   pendingStart.value = { deckId: '', deckName: t('hard.title'), tags: [], statuses: [], hard: true };
   void router.push('/study');
+}
+
+/* The pairs of words taken for each other in tests; on one's own statistics a button practises them (a test with the other word
+   of the pair always on offer, so the answers count towards leaving this list). */
+const mixups = computed(() => stats.value?.mixups ?? []);
+const kindText = { meaning: 'test.shortMeaning', listen: 'test.shortListen', reading: 'test.shortReading' } as const;
+function practisePairs(): void {
+  const pairs = mixups.value.map((m) => ({ ids: m.words.map((w) => w.id), kind: m.kind }));
+  pendingTest.value = { deckId: ANY_DECK, deckName: t('mix.title'), tags: [], statuses: [], count: pairs.length * 2, pairs, pairDecks: [...new Set(mixups.value.flatMap((m) => m.words.map((w) => w.deckId)))] };
+  void router.push('/test');
 }
 
 /* Kanji often written wrong: learned from the handwriting practice on this device, so only on one's own statistics (and offline too). */
@@ -162,6 +173,25 @@ const deckRows = computed(() =>
           <span class="cnt" :title="t('hard.counts', { a: h.again, l: h.learned })">{{ t('hard.counts', { a: h.again, l: h.learned }) }}</span>
         </div>
         <div class="text-caption text-medium-emphasis">{{ t('hard.rule') }}</div>
+      </div>
+
+      <!-- the pairs mixed up in tests, the two words one above the other -->
+      <div v-if="mixups.length" class="paper-card panel" data-testid="stats-mixups">
+        <div class="headrow">
+          <div class="sub hardsub"><v-icon icon="mdi-swap-horizontal" size="16" />{{ t('mix.title') }}</div>
+          <v-btn v-if="!otherUser" variant="flat" color="primary" size="small" prepend-icon="mdi-play" class="act3d act3d-green" data-testid="stats-mixups-practice" @click="practisePairs">{{ t('mix.practice') }}</v-btn>
+        </div>
+        <div v-for="m in mixups" :key="m.words.map((w) => w.id).join()" class="hardline pairline">
+          <div class="pair">
+            <div v-for="w in m.words" :key="w.id" class="pairword">
+              <span class="jp hw">{{ w.headword }}</span>
+              <span v-if="w.reading && w.reading !== w.headword" class="jp rd">{{ w.reading }}</span>
+              <span class="mn"><span v-if="settings.showHanViet && w.hanviet" class="hv">{{ w.hanviet }}</span>{{ w.meaning }}</span>
+            </div>
+          </div>
+          <span class="cnt">{{ t('mix.count', { n: m.count, kind: t(kindText[m.kind]) }) }}</span>
+        </div>
+        <div class="text-caption text-medium-emphasis">{{ t('mix.rule') }}</div>
       </div>
 
       <!-- the share Learned of every deck the user may study -->
@@ -379,6 +409,35 @@ const deckRows = computed(() =>
   gap: 2px 10px;
   padding-bottom: 4px;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+}
+/* two words of a pair, one above the other, so they are easy to compare; how often on the right */
+.pairline {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.pairline .cnt {
+  flex-shrink: 0;
+}
+.pair {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.pairword {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.hv {
+  margin-right: 0.5em;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--hv);
 }
 .strokeline {
   align-items: center; /* a button at the end of the row */
