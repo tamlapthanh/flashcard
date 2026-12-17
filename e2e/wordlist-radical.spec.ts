@@ -29,6 +29,17 @@ test('a word picked in the word list shows its kanji by radical', async ({ page,
   const popup = page.locator('.relpop');
   await expect(popup).toBeVisible();
 
+  // Sino-Viet: one row per kanji of the word (sound and meaning), as on the card; the kanji opens its own popup over the details.
+  const rows = popup.getByTestId('sino-viet').locator('.hvp');
+  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+  await expect(rows.first().locator('.hm')).toHaveText(/\S/);
+  await rows.first().locator('button.k').click();
+  const kanjiPopup = page.locator('.kp');
+  await expect(kanjiPopup).toBeVisible({ timeout: 15_000 });
+  await kanjiPopup.getByRole('button', { name: 'Close' }).click();
+  await expect(kanjiPopup).toBeHidden();
+  await expect(popup).toBeVisible();
+
   // The same popup carries the Hán Việt → On hint (when the word's kanji has both readings in the dictionary).
   const hint = popup.locator('.hvon');
   const hasHint = await hint.waitFor({ timeout: 15_000 }).then(() => true, () => false);

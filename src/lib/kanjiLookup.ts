@@ -35,6 +35,12 @@ export function loadKanji(chars: string): Promise<KanjiInfo[]> {
   return request;
 }
 
+/** What a kanji means, shown beside its Sino-Vietnamese sound: Vietnamese first, English when there is none. */
+export function kanjiMeaning(k: KanjiInfo): string {
+  const list = k.MeaningsVi.length ? k.MeaningsVi : k.MeaningsEn;
+  return list.slice(0, 2).join('; ');
+}
+
 /** Used by the unit tests; the app never needs it. */
 export function clearKanjiCache(): void {
   cache.clear();

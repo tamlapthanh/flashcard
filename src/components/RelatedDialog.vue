@@ -5,7 +5,7 @@ import { api, ApiError } from '../api';
 import { t } from '../i18n';
 import { parseNote } from '../lib/note';
 import { hanVietOnRows } from '../lib/hanvietOn';
-import { loadKanji } from '../lib/kanjiLookup';
+import { kanjiMeaning, loadKanji } from '../lib/kanjiLookup';
 import { canSpeak, speakJapanese } from '../lib/speech';
 import { STATUS_COLOR, STATUS_ICON, statusStyle } from '../lib/status';
 import { cardTextVars } from '../cardText';
@@ -15,6 +15,7 @@ import { useTestStatLine } from '../lib/testStat';
 import type { KanjiInfo, LookupResult, StudyResult, StudyStatus } from '../types';
 import HanVietOnHint from './HanVietOnHint.vue';
 import KanjiPopup from './KanjiPopup.vue';
+import KanjiSoundRows from './KanjiSoundRows.vue';
 import PitchLine from './PitchLine.vue';
 import ReadingText from './ReadingText.vue';
 import RubyWord from './RubyWord.vue';
@@ -126,7 +127,14 @@ watch(
   { immediate: true }
 );
 const hintRows = computed(() => hanVietOnRows(hintKanji.value));
-/* A character of a radical list opens its own kanji in the small popup (as in the kanji sheet). */
+/* The Sino-Viet rows, as on the back of the card. The lookup carries one meaning per kanji; the full record, once read, gives the same text as the card. */
+const kanjiRows = computed(() =>
+  (result.value?.kanji ?? []).map((k) => {
+    const full = hintKanji.value.find((f) => f.Literal === k.literal);
+    return { literal: k.literal, hanviet: k.hanviet, meaning: (full && kanjiMeaning(full)) || k.meaning };
+  })
+);
+/* A character of the Sino-Viet rows or of a radical list opens its own kanji in the small popup (as in the kanji sheet). */
 const partLit = ref<string | null>(null);
 
 /* Han-Viet sound of each kanji, shown under it in the title. */
@@ -207,6 +215,14 @@ const posText = computed(() => [...new Set(senses.value.map((s) => s.pos).filter
         <div v-if="englishText" class="item">
           <v-icon icon="mdi-alphabetical-variant" color="info" />
           <div><div class="label">English</div><i class="den">{{ englishText }}</i></div>
+        </div>
+
+        <div v-if="kanjiRows.length" class="item" data-testid="sino-viet">
+          <v-icon icon="mdi-ideogram-cjk" color="teal" />
+          <div class="grow">
+            <div class="label">{{ kanjiRows.some((k) => k.hanviet) ? t('detail.sinoViet') : t('detail.kanji') }}</div>
+            <KanjiSoundRows :rows="kanjiRows" @open="(l: string) => (partLit = l)" />
+          </div>
         </div>
 
         <div v-if="posText" class="item">

@@ -8,12 +8,14 @@ import Hanko from '../components/Hanko.vue';
 import HanVietOnHint from '../components/HanVietOnHint.vue';
 import ContextButton from '../components/ContextButton.vue';
 import KanjiSheet from '../components/KanjiSheet.vue';
+import KanjiSoundRows from '../components/KanjiSoundRows.vue';
 import PitchLine from '../components/PitchLine.vue';
 import RelatedDialog from '../components/RelatedDialog.vue';
 import RubyWord from '../components/RubyWord.vue';
 import TestSheet from '../components/TestSheet.vue';
 import TopBar from '../components/TopBar.vue';
 import WordListSheet from '../components/WordListSheet.vue';
+import { kanjiMeaning } from '../lib/kanjiLookup';
 import { detailOf, ensureDetails } from '../lib/cardDetail';
 import { listOrder } from '../lib/cardOrder';
 import { noteNewWord } from '../lib/newToday';
@@ -29,7 +31,7 @@ import { STATUS_ICON, STATUS_ORDER, statusStyle } from '../lib/status';
 import { StudySession } from '../session';
 import { settings } from '../settings';
 import { activeSession, focusMode, saveRun, setActiveSession, setFocusMode } from '../store';
-import type { Card, Deck, KanjiInfo, StudyResult } from '../types';
+import type { Card, Deck, StudyResult } from '../types';
 
 const router = useRouter();
 const route = useRoute();
@@ -214,11 +216,8 @@ const hvByKanji = computed<Record<string, string>>(() => {
   for (const k of card.value?.kanji ?? []) if (k.HanViet) m[k.Literal] = k.HanViet;
   return m;
 });
-/* What a kanji means, shown to the right of its Sino-Vietnamese sound: Vietnamese first, English when there is none. */
-function kanjiMeaning(k: KanjiInfo): string {
-  const list = k.MeaningsVi.length ? k.MeaningsVi : k.MeaningsEn;
-  return list.slice(0, 2).join('; ');
-}
+/* The Sino-Viet rows of the Details. */
+const kanjiRows = computed(() => (card.value?.kanji ?? []).map((k) => ({ literal: k.Literal, hanviet: k.HanViet, meaning: kanjiMeaning(k) })));
 
 /* A few other words of this run that contain one of this card's kanji, as examples for the Hán Việt → On hint. */
 const hvOnExamples = computed(() => {
@@ -919,12 +918,8 @@ onUnmounted(() => {
               <v-icon icon="mdi-ideogram-cjk" color="teal" />
               <div class="grow">
                 <div class="label">{{ hasHanViet ? t('detail.sinoViet') : t('detail.kanji') }}</div>
-                <!-- one row per kanji, in aligned columns: kanji | Sino-Vietnamese sound | meaning. Tap the kanji (only the kanji) for its stroke order. -->
-                <div class="hvpairs">
-                  <div v-for="k in card.kanji" :key="k.Literal" class="hvp">
-                    <button type="button" class="jp k" :aria-label="`Kanji ${k.Literal}`" @click.stop="openKanji(k.Literal)">{{ k.Literal }}</button><span class="hv">{{ k.HanViet ? k.HanViet.toUpperCase() : '' }}</span><span class="hm">{{ kanjiMeaning(k) }}</span>
-                  </div>
-                </div>
+                <!-- tap a kanji (only the kanji) for its stroke order -->
+                <KanjiSoundRows :rows="kanjiRows" @open="openKanji" />
               </div>
             </div>
             <div v-if="card.pos" class="item">
@@ -1913,51 +1908,6 @@ onUnmounted(() => {
 .hv {
   color: var(--hv);
   letter-spacing: 0.06em;
-}
-.hvpairs {
-  /* one kanji per row, in three aligned columns: kanji | Sino-Viet sound | meaning */
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  column-gap: 10px;
-  row-gap: 6px;
-  align-items: baseline;
-}
-.hvp {
-  /* a plain row whose three parts sit in the columns of .hvpairs; only the kanji is a button (tap for the stroke order) */
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  align-items: center;
-  text-align: left;
-}
-/* Only the kanji is framed (and tappable), like the kanji tiles used to be: a thin border with rounded corners, no 3D edge. */
-.hvp .k {
-  font-family: var(--font-jp);
-  cursor: pointer;
-  color: var(--c-kanjiChar, var(--headword)); /* same red as the kanji in the word list */
-  min-width: 42px;
-  padding: 2px 8px;
-  text-align: center;
-  font-size: var(--s-kanjiChar);
-  font-style: var(--i-kanjiChar);
-  line-height: 1.2;
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid var(--paper-edge);
-  border-radius: 6px;
-}
-.hvp .k:hover {
-  border-color: var(--leaf);
-}
-.hvp .hm {
-  font-size: var(--s-kanjiMeaning);
-  font-style: var(--i-kanjiMeaning);
-  color: var(--c-kanjiMeaning, inherit);
-  opacity: 0.85;
-}
-.hvp .hv {
-  font-size: var(--s-kanjiSound);
-  font-style: var(--i-kanjiSound);
-  color: var(--c-kanjiSound, var(--hv));
 }
 /* A word you can tap is framed like the kanji tiles of Sino-Viet (a thin border, rounded corners): an underline runs through kanji strokes and is hard to read. */
 .related {
