@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { apiDeck, apiPutSettings, apiSettings, counter, expect, openSignedIn, resetSettings, smallDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
+import { apiDeck, apiDecks, apiPutSettings, apiSettings, counter, deckCard, expect, openSignedIn, resetSettings, smallDeck, serverVoice, startStudy, test, type DeckInfo } from './fixtures';
 
 // The first test of a run waits for Vite's cold start (the page itself can take 30-40 s on a busy machine).
 test.describe.configure({ timeout: 90_000 });
@@ -134,6 +134,47 @@ test.describe('auto play in the word list grid', () => {
     const stopped = await wordOnScreen();
     await page.waitForTimeout(2500); // longer than the one second per word
     expect(await wordOnScreen()).toBe(stopped); // really stopped, and the popup stays on that word
+  });
+});
+
+test.describe('auto play in the word list of a long deck', () => {
+  test.afterEach(async ({ request }) => {
+    await resetSettings(request, 'bob');
+  });
+
+  test('the list stays still until the last word on screen, then the next row goes to the top', async ({ page, request }) => {
+    const deck = (await apiDecks(request, 'bob')).filter((d) => d.total > 100).sort((a, b) => a.total - b.total)[0];
+    test.skip(!deck, 'needs a deck longer than the screen');
+    await apiPutSettings(request, 'bob', { listAutoSec: 1 });
+    await openSignedIn(page, request, 'bob');
+    await deckCard(page, deck!).locator('.deck-tile').click();
+    const rows = page.locator('.rows.kgrid');
+    const tiles = rows.locator('.ktile');
+    await expect(tiles.first()).toBeVisible();
+    await page.waitForTimeout(600); // the sheet has slid in
+    const state = () =>
+      rows.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const all = [...el.querySelectorAll('.ktile')];
+        const at = all.findIndex((x) => x.classList.contains('show'));
+        const whole = all.filter((x) => x.getBoundingClientRect().top >= box.top - 1 && x.getBoundingClientRect().bottom <= box.bottom + 1);
+        return { at, top: el.scrollTop, last: all.indexOf(whole.at(-1)!), offset: at < 0 ? 0 : all[at]!.getBoundingClientRect().top - box.top };
+      });
+    const { last } = await state();
+    expect(last).toBeGreaterThan(8);
+    await tiles.nth(last - 2).tap(); // auto play carries on from the tapped word
+    await page.locator('.autobtn').click();
+
+    await expect.poll(async () => (await state()).at, { timeout: 8_000, intervals: [100] }).toBe(last);
+    expect((await state()).top).toBe(0); // still the same screen on its last word
+    await expect.poll(async () => (await state()).at, { timeout: 8_000, intervals: [100] }).toBe(last + 1);
+    const next = await state();
+    expect(next.top).toBeGreaterThan(0);
+    expect(Math.abs(next.offset)).toBeLessThanOrEqual(2); // the new row is the first one
+    await expect.poll(async () => (await state()).at, { timeout: 8_000, intervals: [100] }).toBe(last + 2);
+    await page.waitForTimeout(300); // past the settling on a whole row
+    expect(Math.abs((await state()).top - next.top)).toBeLessThanOrEqual(1); // and the list is still again
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   });
 });
 

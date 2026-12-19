@@ -330,7 +330,8 @@ function stopAutoWait(): void {
   autoResolve = undefined;
 }
 
-/* Brings the square into the middle of the list, with room under it for the popup, then lets the popup pick its side. */
+/* The list stays still while the next square is wholly on screen. Past the last one its row goes to the top, so a whole screen of words can be
+   read before the next scroll. Then the popup picks its side (above the square on the bottom row). */
 function autoScroll(id: string): void {
   const root = rowsEl.value;
   const el = root?.querySelector<HTMLElement>(`[data-wid="${CSS.escape(id)}"]`);
@@ -338,9 +339,9 @@ function autoScroll(id: string): void {
   stopGlide(); // a wheel glide that is still running would fight this position
   const box = root.getBoundingClientRect();
   const r = el.getBoundingClientRect();
-  const room = 72; // about the height of the popup under the square
-  const target = root.scrollTop + (r.top - box.top) + (r.height + room) / 2 - root.clientHeight / 2;
-  root.scrollTop = Math.max(0, Math.min(root.scrollHeight - root.clientHeight, target));
+  if (r.top < box.top - 1 || r.bottom > box.bottom + 1) {
+    root.scrollTop += r.top - box.top - 1; // 1px: the top padding of the grid; the browser keeps it inside the two ends of the list
+  }
   placeLabel(id, el);
 }
 
