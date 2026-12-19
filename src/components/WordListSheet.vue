@@ -2,7 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { t } from '../i18n';
 import { listOrder } from '../lib/cardOrder';
+import { listTexts } from '../lib/listSpeech';
 import { readingRows } from '../lib/readingLines';
+import { prefetchSpeech, speakVietnamese, stopSpeaking, unlockDeviceVoice } from '../lib/speech';
 import { swipeDown } from '../lib/swipeDown';
 import { markOf } from '../lib/listMark';
 import { STATUS_COLOR, STATUS_ICON, STATUS_ORDER } from '../lib/status';
@@ -208,13 +210,26 @@ const seenId = computed<string | null>({
   }
 });
 /* With a mouse: moving over another square while a word's popup is open closes the popup and clears the mark. */
-/* The label hangs under its square; when the room below (inside the list box) is too small for it, it goes above the square instead. */
+/* The label hangs under its square; when the room below (inside the list box) is too small for it, it goes above the square instead.
+   It is centred on the square, and slid inwards (--khv-dx) when that would put a part of it past the left or right edge of the list, which cuts it off. */
+const LABEL_EDGE = 4; // px kept free between the label and the edge of the list
 const upId = ref<string | null>(null);
 function placeLabel(id: string, el: HTMLElement | null): void {
   const box = rowsEl.value?.getBoundingClientRect();
   if (!box || !el) return;
   const r = el.getBoundingClientRect();
-  const need = 66; // about the height of the label (two lines) plus its gap
+  let need = 66; // about the height of the label (two lines) plus its gap
+  const label = el.querySelector<HTMLElement>('.khv');
+  if (label) {
+    label.style.setProperty('--khv-room', `${box.width - 2 * LABEL_EDGE}px`);
+    label.style.display = 'block'; // it may not be shown yet: only for the measuring below
+    const half = label.offsetWidth / 2;
+    need = label.offsetHeight + 6;
+    label.style.display = '';
+    const middle = r.left + r.width / 2;
+    const dx = Math.max(box.left + LABEL_EDGE + half - middle, Math.min(0, box.right - LABEL_EDGE - half - middle));
+    label.style.setProperty('--khv-dx', `${Math.round(dx)}px`);
+  }
   upId.value = box.bottom - r.bottom < need && r.top - box.top > need ? id : null;
 }
 function onTileEnter(id: string, e: Event): void {
@@ -274,6 +289,7 @@ function onTileClick(id: string, e?: Event): void {
     upId.value = null;
   }
   seenId.value = id;
+  autoFrom = id;
   if (withMouse || wasShowing) onRowClick(id, (e?.currentTarget as HTMLElement | null) ?? undefined);
   else {
     labelId.value = id;
@@ -293,11 +309,15 @@ const popupReading = (reading: string | null): string | null => (reading && !rea
 
 /*
  * Auto play in the square grid: the popup opens on one word at a time and the list moves on by itself through the words on
- * screen; it only moves on, no sound is played (even with "read aloud" on). After the last word it starts again at the
- * first one (and carries on from the word on screen when started again). Nothing is marked or graded. Tapping another word
+ * screen. With the speaker button on, the Sino-Vietnamese reading of each word is read aloud, then its meaning, and the list waits for the voice
+ * (the "read aloud" of the study screen does not count here). After the last word it starts again at the
+ * first one. It starts at the word picked last (or where it was stopped, when nothing was picked since), else at the first one. Nothing is marked or graded. Tapping another word
  * stops it and closes the popup auto play left (the picked word's own details open instead); a scroll, the search, a filter
  * or closing the sheet stops it too, and then the popup stays on the word it reached.
  */
+/* Where auto play starts: the word picked last, or the one it reached itself when that was later. Kept apart from the mark (seenId), which a mouse
+   clears on its way from the square to the play button. */
+let autoFrom: string | null = null;
 const autoOn = ref(false);
 let autoToken = 0;
 let autoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -330,6 +350,44 @@ function stopAutoWait(): void {
   autoResolve = undefined;
 }
 
+/* Reads the Sino-Vietnamese reading, then the meaning; resolves when both are finished (never waits for ever on a voice that does not answer). */
+const noViVoice = ref(false); // shows the "no Vietnamese voice" message
+let toldNoViVoice = false; // once is enough
+let sayDone: (() => void) | undefined;
+const say = (start: (done: () => void) => void): Promise<void> =>
+  new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(guard);
+      if (sayDone === done) sayDone = undefined;
+      resolve();
+    };
+    const guard = setTimeout(done, 15_000);
+    sayDone = done;
+    start(done);
+  });
+async function speakCard(c: LightCard, token: number): Promise<void> {
+  for (const text of listTexts(c)) {
+    if (token !== autoToken || !settings.listAutoSpeak) return;
+    await say((done) =>
+      speakVietnamese(text, done, props.session.deckName, settings.autoSaveVoice, () => {
+        if (!toldNoViVoice) noViVoice.value = toldNoViVoice = true;
+      })
+    );
+  }
+}
+/* Silence at once, and the run no longer waits for the voice. */
+function stopVoice(): void {
+  if (!sayDone) return; // nothing of ours is playing
+  stopSpeaking();
+  sayDone();
+}
+/* The speaker button: also while auto play runs (off = silent at once, on = from the next word). */
+function soundToggle(): void {
+  settings.listAutoSpeak = !settings.listAutoSpeak;
+  if (settings.listAutoSpeak) unlockDeviceVoice();
+  else stopVoice();
+}
+
 /* The list stays still while the next square is wholly on screen. Past the last one its row goes to the top, so a whole screen of words can be
    read before the next scroll. Then the popup picks its side (above the square on the bottom row). */
 function autoScroll(id: string): void {
@@ -349,15 +407,19 @@ async function autoRun(token: number): Promise<void> {
   try {
     const list = visibleCards.value.map(({ c }) => c);
     if (list.length === 0) return;
-    const from = labelId.value ? list.findIndex((c) => c.id === labelId.value) : -1; // carries on from the word on screen
-    const start = Math.max(0, from);
+    const at = (id: string | null): number => (id ? list.findIndex((c) => c.id === id) : -1);
+    const from = at(autoFrom);
+    const start = Math.max(0, from >= 0 ? from : at(seenId.value)); // the marked word when the list was opened again; a word the filter hides does not count
     // never ends by itself: after the last word it goes round to the first one (a stop changes the token and leaves the loop)
     for (let step = 0; ; step++) {
       if (token !== autoToken) return;
       const c = list[(start + step) % list.length]!;
       labelId.value = c.id;
+      autoFrom = c.id;
       autoScroll(c.id);
-      await autoWait(); // only the wait on the word: no voice, nothing to read
+      const next = list[(start + step + 1) % list.length]!; // its voice is fetched while this word is on screen
+      if (settings.listAutoSpeak) for (const text of listTexts(next)) prefetchSpeech(text, props.session.deckName, settings.autoSaveVoice, 'vi');
+      await Promise.all([autoWait(), speakCard(c, token)]); // the wait on the word, and longer when the voice needs it
     }
   } finally {
     // a finished run (or a step that threw) never leaves the button stuck on pause
@@ -384,6 +446,7 @@ function releaseAutoWake(): void {
 function autoStart(): void {
   if (autoOn.value || matches.value.length === 0) return;
   autoOn.value = true;
+  if (settings.listAutoSpeak) unlockDeviceVoice();
   void acquireAutoWake();
   void autoRun(++autoToken).catch((e: unknown) => console.error('word list auto play stopped', e));
 }
@@ -391,6 +454,7 @@ function autoStop(): void {
   if (!autoOn.value) return;
   autoToken++; // the running loop notices and quits
   stopAutoWait();
+  stopVoice();
   autoOn.value = false;
   releaseAutoWake();
 }
@@ -558,6 +622,7 @@ watch(
       autoStop();
       query.value = ''; // the search box is empty and hidden again next time
       labelId.value = null;
+      autoFrom = null; // opened again: from the marked word
       inLearned.value = inSkipped.value = inTodo.value = true;
       optsOpen.value = false;
       selectedTags.value = [];
@@ -644,6 +709,8 @@ const currentId = computed(() => props.session.current?.id ?? null);
       <!-- square grid only: auto play (left of the eye button): shows the popup of one word at a time and moves on by itself,
            one word every "Wait per word in the word list" from Settings (the button only starts and pauses) -->
       <v-btn v-if="kanjiGrid" class="searchbtn autobtn" :icon="autoOn ? 'mdi-pause' : 'mdi-play'" variant="text" size="x-small" density="comfortable" :aria-label="t(autoOn ? 'auto.pause' : 'auto.play')" :aria-pressed="autoOn" @click="autoToggle" />
+      <!-- square grid only: the sound of auto play (left of its button): the Sino-Vietnamese reading, then the meaning -->
+      <v-btn v-if="kanjiGrid" class="searchbtn soundbtn" :icon="settings.listAutoSpeak ? 'mdi-volume-high' : 'mdi-volume-off'" variant="text" size="x-small" density="comfortable" :aria-label="t('list.sound')" :aria-pressed="settings.listAutoSpeak" @click="soundToggle" />
       <!-- square grid only: shows the Sino-Vietnamese reading under the kanji of every square (left of the magnifier, same button) -->
       <v-btn v-if="kanjiGrid" class="searchbtn hvbtn" :icon="showHv ? 'mdi-eye' : 'mdi-eye-off'" variant="text" size="x-small" density="comfortable" :aria-label="t('list.hanviet')" :aria-pressed="showHv" @click="showHv = !showHv" />
       <v-btn class="searchbtn" :icon="searchOpen ? 'mdi-magnify-close' : 'mdi-magnify'" variant="text" size="x-small" density="comfortable" :aria-label="t('list.search')" :aria-expanded="searchOpen" @click="toggleSearch" />
@@ -772,6 +839,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
       <!-- our own thin scroll indicator: the browser's scrollbar is hidden; this one shows only while scrolling -->
       <span class="thumb" :class="{ on: thumb.visible }" :style="{ top: thumb.top + 'px', height: thumb.height + 'px' }" />
       </div>
+      <v-snackbar v-model="noViVoice" :timeout="4000" color="primary">{{ t('list.noViVoice') }}</v-snackbar>
     </v-card>
   </component>
 </template>
@@ -1070,7 +1138,11 @@ const currentId = computed(() => props.session.current?.id ?? null);
 .searchbtn.autobtn {
   right: 92px; /* just left of the eye button */
 }
+.searchbtn.soundbtn {
+  right: 132px; /* just left of the auto play button */
+}
 .searchbtn.hvbtn[aria-pressed='true'],
+.searchbtn.soundbtn[aria-pressed='true'],
 .searchbtn.autobtn[aria-pressed='true'] {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 80%, #000) !important; /* darker green while on, like the magnifier with its box open */
 }
@@ -1201,7 +1273,7 @@ const currentId = computed(() => props.session.current?.id ?? null);
   padding-right: 84px; /* room for the eye button too */
 }
 .sheet:has(.autobtn) .deckhead {
-  padding-right: 124px; /* and for the auto play button */
+  padding-right: 164px; /* and for the auto play button and its speaker */
 }
 .dname {
   min-width: 0;
@@ -1348,10 +1420,10 @@ const currentId = computed(() => props.session.current?.id ?? null);
   position: absolute;
   top: calc(100% + 3px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + var(--khv-dx, 0px))); /* --khv-dx: slid inwards at the left and right edges (placeLabel) */
   z-index: 6;
   width: max-content;
-  max-width: min(480px, 92vw); /* wide enough for a long word on ONE line: it only wraps when even this is not enough */
+  max-width: min(480px, 92vw, var(--khv-room, 92vw)); /* wide enough for a long word on ONE line: it only wraps when even this is not enough */
   padding: 3px 9px;
   border-radius: 8px;
   background: #16324f; /* navy (option B in the colour mockup) */

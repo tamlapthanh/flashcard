@@ -10,6 +10,7 @@
  * Settings switch is off) the device's own Japanese voice (Web Speech API) reads it.
  * `voiceSource` always says where the last word came from, so the screen can show it.
  * Only the word itself is read: the kana reading when there is one, otherwise the headword.
+ * Vietnamese (speakVietnamese, the word list's auto play) goes the same way, with the same provider and speed; its recordings are kept under `vi:<text>`.
  */
 import { ref } from 'vue';
 import { fetchSpeech, loadMe, me, type ServerVoiceSource, type VoiceProvider } from '../api';
@@ -155,12 +156,15 @@ function applyServedVoice(served: { provider?: VoiceProvider; version?: string }
   return changed;
 }
 
-async function cachedSpeech(text: string, deck: string, save = true): Promise<{ blob: Blob; source: VoiceSource; origin?: VoiceOrigin }> {
+type Lang = 'ja' | 'vi';
+
+async function cachedSpeech(spoken: string, deck: string, save = true, lang: Lang = 'ja'): Promise<{ blob: Blob; source: VoiceSource; origin?: VoiceOrigin }> {
+  const text = lang === 'vi' ? `vi:${spoken}` : spoken; // the name of the recording in every cache and in the voice files (the server's speechKey)
   if (!me.ready) await loadMe(); // which voice (and which cache) before anything is looked up
   if (me.voiceProvider === 'device') throw new Error('the phone voice is active'); // no server call, no cache
   // admin test option "no voice cache": no browser cache, no shipped file, no server cache or file; nothing is stored either
   if (skipCache()) {
-    const served = await fetchSpeech(text, deck, false, true);
+    const served = await fetchSpeech(spoken, deck, false, true, lang);
     applyServedVoice(served);
     return { blob: served.blob, source: served.source };
   }
@@ -193,7 +197,7 @@ async function cachedSpeech(text: string, deck: string, save = true): Promise<{ 
     return { blob: file.blob, source: 'file' };
   }
 
-  const served = await fetchSpeech(text, deck, save);
+  const served = await fetchSpeech(spoken, deck, save, false, lang);
   // another voice may have answered (Google's limit): file it under that one, never under the one the app expected
   const moved = applyServedVoice(served);
   const target = moved && hasCaches ? await caches.open(cacheName(deck)).catch(() => null) : store;
@@ -240,8 +244,15 @@ function wakeOutput(): Promise<void> {
   });
 }
 
-function speakWithDevice(text: string, onEnd?: () => void): void {
+function speakWithDevice(text: string, onEnd?: () => void, lang: Lang = 'ja', onNoVoice?: () => void): void {
   if (!('speechSynthesis' in window)) {
+    if (lang === 'vi') onNoVoice?.();
+    onEnd?.();
+    return;
+  }
+  // Vietnamese without a Vietnamese voice: another language's would only make noise of it. A list of voices that is still empty says nothing, so it is tried then.
+  if (lang === 'vi' && !deviceVoice('vi') && window.speechSynthesis.getVoices().length > 0) {
+    onNoVoice?.();
     onEnd?.();
     return;
   }
@@ -250,23 +261,47 @@ function speakWithDevice(text: string, onEnd?: () => void): void {
   const id = current;
   // Speaking in the same instant as cancel() makes some browsers (Chrome) swallow the start of the word: wait a moment.
   setTimeout(() => {
-    if (id === current) speakNow(text, onEnd);
+    if (id === current) speakNow(text, onEnd, lang);
   }, 80);
 }
 
-function speakNow(text: string, onEnd?: () => void): void {
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'ja-JP';
-  const voice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('ja'));
+const VI_RATE = 0.8; // the device's Vietnamese voice: a little slower than normal (1); the server voices have their speed in the voice settings
+let utterance: SpeechSynthesisUtterance | null = null; // kept here: Chrome may drop one nobody holds, and its end is then never told
+function speakNow(text: string, onEnd?: () => void, lang: Lang = 'ja'): void {
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang === 'vi' ? 'vi-VN' : 'ja-JP';
+  if (lang === 'vi') utterance.rate = VI_RATE;
+  const voice = deviceVoice(lang);
   if (voice) utterance.voice = voice;
   utterance.onend = () => onEnd?.();
   utterance.onerror = () => onEnd?.();
   window.speechSynthesis.speak(utterance);
 }
 
+const deviceVoice = (lang: Lang): SpeechSynthesisVoice | undefined => window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
+
+/** Call it in a tap: iOS lets the device voice speak later on its own only after it was used once by a tap. It also makes the browser load its list of voices. */
+export function unlockDeviceVoice(): void {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.getVoices();
+  const quiet = new SpeechSynthesisUtterance(' ');
+  quiet.volume = 0;
+  window.speechSynthesis.speak(quiet);
+}
+
 /** `deck` is the name of the deck the word is studied in; without it the word is kept in a common cache. `save` false: the server
     plays the word without keeping a file of it (the browser's own cache still keeps it). */
 export function speakJapanese(text: string, onEnd?: () => void, deck = '', save = true): void {
+  speak(text, 'ja', deck, save, onEnd);
+}
+
+/** Reads a Vietnamese text with the voice of the settings, or the device's own when there is none. `onNoVoice`: the device has no Vietnamese voice
+    either, so nothing is read (`onEnd` still follows). */
+export function speakVietnamese(text: string, onEnd?: () => void, deck = '', save = true, onNoVoice?: () => void): void {
+  speak(text, 'vi', deck, save, onEnd, onNoVoice);
+}
+
+function speak(text: string, lang: Lang, deck: string, save: boolean, onEnd?: () => void, onNoVoice?: () => void): void {
   const id = ++current;
   stopOutput();
   if (!text) {
@@ -274,10 +309,10 @@ export function speakJapanese(text: string, onEnd?: () => void, deck = '', save 
     return;
   }
   if (typeof Audio === 'undefined') {
-    speakWithDevice(text, onEnd);
+    speakWithDevice(text, onEnd, lang, onNoVoice);
     return;
   }
-  void cachedSpeech(text, deck, save).then(
+  void cachedSpeech(text, deck, save, lang).then(
     ({ blob, source, origin }) => {
       if (id !== current) return; // stopped or replaced while the voice was loading
       announce(source, origin); // known as soon as the file is in hand (a failing player below then says "device" instead)
@@ -291,30 +326,30 @@ export function speakJapanese(text: string, onEnd?: () => void, deck = '', save 
       };
       player.onerror = () => {
         release();
-        if (id === current) speakWithDevice(text, onEnd);
+        if (id === current) speakWithDevice(text, onEnd, lang, onNoVoice);
       };
       void wakeOutput().then(() => {
         if (id !== current || audio !== player) return; // stopped or replaced while the device woke up
         lastSoundAt = Date.now();
         player.play().catch(() => {
           release();
-          if (id === current) speakWithDevice(text, onEnd);
+          if (id === current) speakWithDevice(text, onEnd, lang, onNoVoice);
         });
       });
     },
     () => {
-      if (id === current) speakWithDevice(text, onEnd); // no ElevenLabs voice available: device voice instead
+      if (id === current) speakWithDevice(text, onEnd, lang, onNoVoice); // no ElevenLabs voice available: device voice instead
     }
   );
 }
 
 /** Gets a word ready (into the browser's cache) without playing it, so it starts at once when its turn comes. */
-export function prefetchSpeech(text: string, deck = '', save = true): void {
+export function prefetchSpeech(text: string, deck = '', save = true, lang: Lang = 'ja'): void {
   if (!text || typeof Audio === 'undefined') return;
   if (!me.ready) return; // wait for /api/voice: the phone voice must not fetch anything
   if (me.voiceProvider === 'device') return; // nothing is fetched for the phone's own voice
   if (skipCache()) return; // nothing is kept, so fetching ahead would only spend credits for a sound that is thrown away
-  void cachedSpeech(text, deck, save).catch(() => undefined);
+  void cachedSpeech(text, deck, save, lang).catch(() => undefined);
 }
 
 function stopOutput(): void {

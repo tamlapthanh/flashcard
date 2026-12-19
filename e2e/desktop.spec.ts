@@ -1,4 +1,4 @@
-import { apiDecks, counter, deckCard, expect, gridIsSquare, openDetails, openSignedIn, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
+import { apiDecks, counter, deckCard, edgeLabelsInside, expect, gridIsSquare, openDetails, openSignedIn, richestDeck, startStudy, test, type DeckInfo } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /* Desktop only (project "desktop-chromium": a real mouse, hover, a wide window). The phone project skips this file. */
@@ -131,6 +131,21 @@ test.describe('word list on a wide window', () => {
       });
       expect(Math.abs(inner - used)).toBeLessThan(2); // the square size is rounded down to 0.01px
     }
+  });
+
+  test('the label shown on hover at the left or right edge is not cut off', async ({ page }) => {
+    await open(page);
+    await edgeLabelsInside(page, (tile) => tile.hover());
+  });
+
+  test('auto play starts at the word that was clicked, although the mouse has left it', async ({ page }) => {
+    await open(page);
+    const tiles = page.locator('.ktile');
+    const id = await tiles.nth(2).getAttribute('data-wid');
+    await tiles.nth(2).click();
+    await page.mouse.move(5, 5, { steps: 5 }); // away from the square: its popup closes
+    await page.locator('.autobtn').click();
+    await expect(page.locator('.ktile.show')).toHaveAttribute('data-wid', id!);
   });
 
   test('a click on a square marks it as the one looked at last (another background)', async ({ page }) => {

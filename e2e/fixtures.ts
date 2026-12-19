@@ -133,6 +133,45 @@ export async function gridIsSquare(page: Page): Promise<void> {
   if ((await tiles.count()) > 1) expect(Math.abs((await tiles.nth(1).boundingBox())!.width - first.width)).toBeLessThan(1); // one size for all
 }
 
+/** The squares at the left and right edge of the grid with the widest labels: `show` opens the label of one, which must be wholly inside the list.
+    Returns how many of them would be cut off if they were simply centred on their square. */
+export async function edgeLabelsInside(page: Page, show: (tile: Locator) => Promise<void>): Promise<number> {
+  const grid = page.locator('.rows.kgrid');
+  const picks = await grid.evaluate((el) => {
+    const cols = Number(getComputedStyle(el).getPropertyValue('--kcols'));
+    const all = [...el.querySelectorAll<HTMLElement>('.ktile')].map((tile, i) => {
+      const label = tile.querySelector<HTMLElement>('.khv');
+      if (!label) return { i, w: 0, side: i % cols };
+      label.style.display = 'block';
+      const w = label.offsetWidth;
+      label.style.display = '';
+      return { i, w, side: i % cols };
+    });
+    const widest = (side: number) => all.filter((x) => x.side === side).sort((a, b) => b.w - a.w).slice(0, 4);
+    return [...widest(0), ...widest(cols - 1)];
+  });
+  let wide = 0;
+  for (const { i, w } of picks) {
+    const tile = grid.locator('.ktile').nth(i);
+    await tile.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500); // the list settles on a whole row
+    await show(tile);
+    const label = tile.locator('.khv');
+    await expect(label).toBeVisible();
+    const l = (await label.boundingBox())!;
+    const box = (await grid.boundingBox())!;
+    const sq = (await tile.boundingBox())!;
+    const middle = sq.x + sq.width / 2;
+    if (middle - w / 2 < box.x || middle + w / 2 > box.x + box.width) wide++;
+    expect(l.x, `left edge, square ${i}`).toBeGreaterThanOrEqual(box.x);
+    expect(l.x + l.width, `right edge, square ${i}`).toBeLessThanOrEqual(box.x + box.width);
+    expect(l.y, `top, square ${i}`).toBeGreaterThanOrEqual(box.y);
+    expect(l.y + l.height, `bottom, square ${i}`).toBeLessThanOrEqual(box.y + box.height);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${page.viewportSize()!.width}-${i}.png` });
+  }
+  return wide;
+}
+
 /** The deck card on the deck screen (found by its text; a tap on it studies the deck, the tile and the tag button inside it have their own).
     A deck with progress has a "Reset" button between its name and its card count (DeckView .resetmini). */
 export const deckCard = (page: Page, deck: DeckInfo) =>

@@ -322,10 +322,10 @@ export interface VoiceOptions {
    answered: the server may switch from Google to ElevenLabs at Google's monthly limit, and the app files the audio under that one. */
 /* `save` false asks the server not to keep a file of this word (it still plays files it already has). */
 /* `fresh` true (admin only; the server ignores it for anybody else) skips the server's caches and the browser's HTTP cache: always a paid call. */
-export async function fetchSpeech(text: string, deck = '', save = true, fresh = false): Promise<{ blob: Blob; source: ServerVoiceSource; provider?: VoiceProvider; version?: string }> {
+export async function fetchSpeech(text: string, deck = '', save = true, fresh = false, lang: 'ja' | 'vi' = 'ja'): Promise<{ blob: Blob; source: ServerVoiceSource; provider?: VoiceProvider; version?: string }> {
   let res: Response;
   try {
-    const query = `text=${encodeURIComponent(text)}${deck ? `&deck=${encodeURIComponent(deck)}` : ''}${save ? '' : '&save=0'}${fresh ? '&fresh=1' : ''}`;
+    const query = `text=${encodeURIComponent(text)}${deck ? `&deck=${encodeURIComponent(deck)}` : ''}${save ? '' : '&save=0'}${fresh ? '&fresh=1' : ''}${lang === 'vi' ? '&lang=vi' : ''}`;
     res = await fetch(`${BASE}/api/speech?${query}`, { headers: authHeaders(), ...(fresh ? { cache: 'no-store' as const } : {}) });
   } catch {
     throw new ApiError(t('api.conn'), 0);

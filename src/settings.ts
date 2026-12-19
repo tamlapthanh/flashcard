@@ -33,6 +33,7 @@ export interface Settings {
   autoFrontSec: number; // auto play: seconds the front of a card stays
   autoBackSec: number; // auto play: seconds the answer side stays
   listAutoSec: number; // auto play in the word list's kanji grid: seconds each word's popup stays before the next word
+  listAutoSpeak: boolean; // auto play in the word list's kanji grid: read the Sino-Vietnamese reading, then the Vietnamese meaning (this device only, not synced)
   autoSpeak: boolean; // auto play: read the word aloud
   autoSaveVoice: boolean; // auto play: let the server keep the spoken words as files (only a local run with SPEECH_SAVE_DIR saves anything)
   strokeStrictness: 'strict' | 'normal' | 'loose'; // handwriting practice: how strictly a stroke is checked (this device only, not synced)
@@ -56,11 +57,11 @@ export const settingsKey = (user: string): string => (user ? `${KEY}:${user}` : 
 
 function defaults(): Settings {
   // English is the default everywhere; a person can switch to Vietnamese in Settings or on the login screen.
-  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, dailyGoal: 0, newPerDay: 10, studyListen: false, listenAsk: 'meaning', autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
+  return { cardText: defaultCardStyles(), showReading: false, theme: 'light', language: 'en', showMeaning: true, showHanViet: true, showEnglish: false, showTooltips: true, direction: 'forward', studyInOrder: false, srsEnabled: false, dailyGoal: 0, newPerDay: 10, studyListen: false, listenAsk: 'meaning', autoFrontSec: 2, autoBackSec: 2, listAutoSec: 2, listAutoSpeak: false, autoSpeak: true, autoSaveVoice: true, strokeStrictness: 'normal', skipVoiceCache: false, testInstantCheck: true, voice: null };
 }
 
 /* Any saved / received shape -> valid Settings (unknown keys dropped, bad values replaced by defaults). */
-export function normalizeSettings(input: unknown, tooltips = true, strictness: Settings['strokeStrictness'] = 'normal', skipCache = false): Settings {
+export function normalizeSettings(input: unknown, tooltips = true, strictness: Settings['strokeStrictness'] = 'normal', skipCache = false, listSpeak = false): Settings {
   const base = defaults();
   const raw = (input && typeof input === 'object' ? input : {}) as Partial<Settings> & { fontScale?: number; dark?: unknown };
   const theme: Theme =
@@ -90,6 +91,7 @@ export function normalizeSettings(input: unknown, tooltips = true, strictness: S
     autoFrontSec: autoSec(raw.autoFrontSec, base.autoFrontSec),
     autoBackSec: autoSec(raw.autoBackSec, base.autoBackSec),
     listAutoSec: autoSec(raw.listAutoSec, base.listAutoSec),
+    listAutoSpeak: typeof raw.listAutoSpeak === 'boolean' ? raw.listAutoSpeak : listSpeak,
     autoSpeak: typeof raw.autoSpeak === 'boolean' ? raw.autoSpeak : base.autoSpeak,
     autoSaveVoice: typeof raw.autoSaveVoice === 'boolean' ? raw.autoSaveVoice : base.autoSaveVoice,
     strokeStrictness: raw.strokeStrictness === 'strict' || raw.strokeStrictness === 'normal' || raw.strokeStrictness === 'loose' ? raw.strokeStrictness : strictness,
@@ -131,13 +133,13 @@ export function loadSettingsForCurrentUser(): boolean {
   return own !== null;
 }
 
-/* What goes to the server: everything except the per-device settings (the web-only tooltip switch, the stroke strictness and the admin "no voice cache" test option). */
-export function syncPayload(value: Settings): Omit<Settings, 'showTooltips' | 'strokeStrictness' | 'skipVoiceCache'> {
-  const { showTooltips: _tooltips, strokeStrictness: _strictness, skipVoiceCache: _skip, ...rest } = JSON.parse(JSON.stringify(value)) as Settings;
+/* What goes to the server: everything except the per-device settings (the web-only tooltip switch, the stroke strictness, the sound of the word list's auto play and the admin "no voice cache" test option). */
+export function syncPayload(value: Settings): Omit<Settings, 'showTooltips' | 'strokeStrictness' | 'skipVoiceCache' | 'listAutoSpeak'> {
+  const { showTooltips: _tooltips, strokeStrictness: _strictness, skipVoiceCache: _skip, listAutoSpeak: _listSpeak, ...rest } = JSON.parse(JSON.stringify(value)) as Settings;
   return rest;
 }
 
-/* Replace the settings with what the server holds (the local tooltip switch, stroke strictness and "no voice cache" option are kept). */
+/* Replace the settings with what the server holds (the local tooltip switch, stroke strictness, word list sound and "no voice cache" option are kept). */
 export function applyRemoteSettings(remote: unknown): void {
-  Object.assign(settings, normalizeSettings(remote, settings.showTooltips, settings.strokeStrictness, settings.skipVoiceCache));
+  Object.assign(settings, normalizeSettings(remote, settings.showTooltips, settings.strokeStrictness, settings.skipVoiceCache, settings.listAutoSpeak));
 }

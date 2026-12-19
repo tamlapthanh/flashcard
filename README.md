@@ -19,6 +19,9 @@ many lines as they need (`TagChips.vue`); the tag button carries the number of t
 a card (with a small list mark in its corner) opens the word list of the whole dictionary. While a dictionary loads its card shows a spinner and
 no other card can be started.
 
+Word list auto play (the play button of the square grid): opens one word's popup at a time. With the speaker button beside it on (off by default,
+this device only), it reads the Sino-Vietnamese reading, then the meaning, with the voice and speed of the voice settings (the device's own Vietnamese voice when there is no server voice; `lib/listSpeech.ts`), and waits for both before moving on.
+
 Spaced repetition (SRS), off by default (Settings > Display > "Review on a schedule (SRS)"): every Again/Learned answer also
 sets when the word comes back, by the server's SM-2 schedule (Again = tomorrow; Learned = 1 day, then 6, then interval × ease, at most a year).
 The schedule is kept even while the switch is off, so turning it on later has data. With it on, the deck card shows "N due" (in the

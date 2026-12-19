@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { apiDecks, deckCard, escapeRegex, expect, gridIsSquare, openSignedIn, richestDeck, startStudy, tagButton, test, tileMark } from './fixtures';
+import { apiDecks, deckCard, edgeLabelsInside, escapeRegex, expect, gridIsSquare, openSignedIn, richestDeck, startStudy, tagButton, test, tileMark } from './fixtures';
 
 
 const pickKey = 'flashmobile.deckPick.alice';
@@ -256,6 +256,16 @@ test.describe('word list of a whole deck (tile of the deck screen)', () => {
     if (!(await box.isVisible())) await page.getByRole('button', { name: 'Search a word', exact: true }).click();
     await page.getByRole('button', { name: 'Search options' }).click();
     await expect(page.locator('.sopt[title="Learned"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the label of a square at the left or right edge is not cut off', async ({ page, request }) => {
+    const deck = (await apiDecks(request, 'alice')).filter((d) => d.total > 100).sort((a, b) => a.total - b.total)[0];
+    test.skip(!deck, 'needs a deck longer than the screen');
+    await page.setViewportSize({ width: 390, height: 664 });
+    await openSignedIn(page, request, 'alice');
+    await deckCard(page, deck!).locator('.deck-tile').click();
+    await gridIsSquare(page);
+    expect(await edgeLabelsInside(page, (tile) => tile.tap())).toBeGreaterThan(0); // some of them really are too wide for their square
   });
 
   test('the squares are square, of one size, and the columns are the ones the script chose (--kcols)', async ({ page, request }) => {

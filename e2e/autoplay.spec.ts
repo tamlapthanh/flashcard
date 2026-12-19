@@ -137,6 +137,75 @@ test.describe('auto play in the word list grid', () => {
   });
 });
 
+test.describe('auto play in the word list with sound', () => {
+  test.afterEach(async ({ request }) => {
+    await resetSettings(request, 'bob');
+  });
+
+  test('reads the Sino-Vietnamese reading, then the meaning, then moves on; the speaker button silences it', async ({ page, request }) => {
+    const deck = await smallDeck(request, 'bob', 3);
+    test.skip(!deck, 'needs a deck with at least three new/learning cards');
+    await apiPutSettings(request, 'bob', { listAutoSec: 1 });
+    // a device voice that only writes down what it is told to read; each text takes 900 ms, so a reading and its meaning take longer than the wait of 1 s
+    await page.addInitScript(() => {
+      const said: { text: string; lang: string; rate: number; word: string | null }[] = [];
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      class Utterance {
+        lang = '';
+        volume = 1;
+        rate = 1;
+        onend?: () => void;
+        constructor(public text: string) {}
+      }
+      const synth = {
+        getVoices: () => [{ lang: 'ja-JP' }, { lang: 'vi-VN' }],
+        cancel: () => clearTimeout(timer),
+        speak: (u: Utterance) => {
+          if (!u.text.trim()) return;
+          said.push({ text: u.text, lang: u.lang, rate: u.rate, word: document.querySelector('.ktile.show')?.getAttribute('data-wid') ?? null });
+          timer = setTimeout(() => u.onend?.(), 900);
+        }
+      };
+      Object.defineProperty(window, 'speechSynthesis', { value: synth });
+      Object.assign(window, { SpeechSynthesisUtterance: Utterance, said });
+    });
+    const said = () => page.evaluate(() => (window as unknown as { said: { text: string; lang: string; rate: number; word: string | null }[] }).said);
+    await openSignedIn(page, request, 'bob');
+    await deckCard(page, deck!).locator('.deck-tile').click();
+    await expect(page.locator('.rows.kgrid .ktile').first()).toBeVisible();
+
+    const sound = page.locator('.soundbtn');
+    await expect(sound).toHaveAttribute('aria-pressed', 'false'); // silent unless asked for
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-sound.png` });
+    await page.locator('.autobtn').click();
+
+    // what the popups of the first words say: the reading in capitals (if any), then the meaning
+    const words = await page.locator('.rows.kgrid .ktile').evaluateAll((tiles) =>
+      tiles.slice(0, 3).map((x) => ({ id: x.getAttribute('data-wid'), hv: x.querySelector('.khv b')?.textContent?.toLowerCase() ?? '', meaning: x.querySelector('.khm')?.textContent ?? '' }))
+    );
+    const lastOf = async () => (await said()).some((x) => x.word === words[2]!.id);
+    await expect.poll(lastOf, { timeout: 15_000 }).toBe(true);
+    const all = await said();
+    expect(all.every((x) => x.lang === 'vi-VN' && x.rate === 0.8)).toBe(true); // nothing in Japanese, a little slower than normal
+    for (const w of words.slice(0, 2)) {
+      const texts = all.filter((x) => x.word === w.id).map((x) => x.text); // read while this word was on screen: the list waited for it
+      expect(texts.length).toBe(w.hv && w.hv !== w.meaning.toLowerCase() ? 2 : 1);
+      if (w.hv) expect(texts[0]).toBe(w.hv);
+    }
+    expect(words.some((w) => w.hv)).toBe(true);
+
+    await sound.click(); // off while it runs: silent, but the list goes on
+    const count = (await said()).length;
+    const word = () => page.locator('.ktile.show').getAttribute('data-wid');
+    const at = await word();
+    await expect.poll(word, { timeout: 8_000 }).not.toBe(at);
+    expect((await said()).length).toBe(count);
+    await expect(page.locator('.autobtn')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('auto play in the word list of a long deck', () => {
   test.afterEach(async ({ request }) => {
     await resetSettings(request, 'bob');
