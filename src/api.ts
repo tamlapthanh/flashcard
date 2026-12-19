@@ -325,7 +325,7 @@ export interface VoiceOptions {
 export async function fetchSpeech(text: string, deck = '', save = true, fresh = false, lang: 'ja' | 'vi' = 'ja'): Promise<{ blob: Blob; source: ServerVoiceSource; provider?: VoiceProvider; version?: string }> {
   let res: Response;
   try {
-    const query = `text=${encodeURIComponent(text)}${deck ? `&deck=${encodeURIComponent(deck)}` : ''}${save ? '' : '&save=0'}${fresh ? '&fresh=1' : ''}${lang === 'vi' ? '&lang=vi' : ''}`;
+    const query = `text=${encodeURIComponent(text)}${deck ? `&deck=${encodeURIComponent(deck)}` : ''}${save ? '' : '&save=0'}${fresh ? '&fresh=1' : ''}${lang === 'vi' ? '&lang=vi' : ''}&v=${encodeURIComponent(`${me.voiceProvider}:${me.voiceVersion}`)}`; // v: the server ignores it; the browser keeps an answer for a year by its address, so another voice needs another one
     res = await fetch(`${BASE}/api/speech?${query}`, { headers: authHeaders(), ...(fresh ? { cache: 'no-store' as const } : {}) });
   } catch {
     throw new ApiError(t('api.conn'), 0);
