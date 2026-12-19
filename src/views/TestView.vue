@@ -533,7 +533,7 @@ void load();
   font-variant-numeric: tabular-nums;
 }
 .bigscore.perfect {
-  color: rgb(var(--v-theme-primary));
+  color: var(--leaf);
 }
 .savestate {
   display: flex;
@@ -542,7 +542,7 @@ void load();
   color: var(--forest);
 }
 .savestate.queued {
-  color: #b8600f;
+  color: var(--ink-orange);
 }
 .missed {
   display: flex;

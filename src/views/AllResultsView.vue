@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, me } from '../api';
 import TopBar from '../components/TopBar.vue';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 import { personRows, type PersonSort } from '../lib/results';
 import type { PaperInfo, PaperResult } from '../types';
 
@@ -119,7 +119,7 @@ const matrixPeople = computed(() => {
 
 /* green from 75% up, amber from 50%, red below: how a score reads at a glance */
 const tone = (percent: number): string => (percent >= 75 ? 'good' : percent >= 50 ? 'mid' : 'low');
-const when = (iso: string): string => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const when = (iso: string): string => new Date(iso).toLocaleDateString(dateLocale(), { dateStyle: 'medium' });
 const open = (paperId: string): void => void router.push(`/tests/results/${encodeURIComponent(paperId)}`);
 
 /* wait until it is known who is signed in: a reload opens this screen before the server has said whether it is an admin */
@@ -332,13 +332,10 @@ watch(
   font-size: 0.72rem;
   color: var(--jp);
   opacity: 0.85;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.t-tests { --tc: #8e4ec6; }
-.t-people { --tc: #1e88e5; }
-.t-attempts { --tc: #ef8a17; }
+.t-tests { --tc: var(--ink-purple); }
+.t-people { --tc: var(--ink-blue); }
+.t-attempts { --tc: var(--ink-orange); }
 .t-average { --tc: #3f8a1f; }
 .v-theme--dark .t-average { --tc: #8fd35f; }
 .v-theme--dark .t-tests { --tc: #c08ae8; }
@@ -366,9 +363,9 @@ watch(
   font-weight: 700;
   color: var(--sc);
 }
-.s-tests { --sc: #ef8a17; }
-.s-people { --sc: #8e4ec6; }
-.s-matrix { --sc: #1e88e5; }
+.s-tests { --sc: var(--ink-orange); }
+.s-people { --sc: var(--ink-purple); }
+.s-matrix { --sc: var(--ink-blue); }
 .list {
   padding: 4px 14px 10px;
 }
@@ -408,11 +405,15 @@ watch(
 .nm {
   font-weight: 700;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box; /* a long test name: two lines, then "…" */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .cell0 {
   min-width: 0;
+}
+.cell0 .mine {
+  white-space: normal; /* date and maker: a second line on a phone instead of being cut */
 }
 /* by person: one row per person, opening into their attempts */
 .hdr.ppl,

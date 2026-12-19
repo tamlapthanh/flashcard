@@ -190,7 +190,7 @@ function open(r: OverviewRow): void {
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: var(--leaf);
 }
 .tablewrap {
   overflow-x: auto; /* a phone scrolls the table sideways; the name column stays readable */

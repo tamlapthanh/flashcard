@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { api, fetchVoicePreview, me, serverInfo, type VoiceConfig, type VoiceMode, type VoiceOption, type VoiceOptions, type VoiceProvider } from '../api';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 import { isCardFolded, setCardFolded } from '../lib/cardFold';
 import { clearSpeechCaches } from '../lib/speech';
 import { settings } from '../settings';
@@ -35,7 +35,7 @@ const voiceChipColor = (p: VoiceMode): string | undefined => (p === 'elevenlabs'
 const switching = ref<VoiceMode | null>(null);
 const voiceError = ref('');
 
-const googleText = computed(() => (googleUsage.value ? { used: googleUsage.value.used.toLocaleString(), limit: googleUsage.value.limit.toLocaleString() } : null));
+const googleText = computed(() => (googleUsage.value ? { used: googleUsage.value.used.toLocaleString(dateLocale()), limit: googleUsage.value.limit.toLocaleString(dateLocale()) } : null));
 const googleLimitReached = computed(() => !!googleUsage.value && googleUsage.value.limit > 0 && googleUsage.value.used >= googleUsage.value.limit);
 
 async function switchVoice(provider: unknown): Promise<void> {
@@ -177,13 +177,13 @@ async function loadGoogleUsage(): Promise<void> {
   }
 }
 
-const usageReset = computed(() => (usage.value?.resetAt ? new Date(usage.value.resetAt).toLocaleDateString() : ''));
+const usageReset = computed(() => (usage.value?.resetAt ? new Date(usage.value.resetAt).toLocaleDateString(dateLocale()) : ''));
 const usageDays = computed(() => (usage.value?.resetAt ? Math.max(0, Math.ceil((new Date(usage.value.resetAt).getTime() - Date.now()) / 86_400_000)) : 0));
 const googleReset = computed(() => {
   const parts = googleUsage.value?.month ? /^(\d{4})-(\d{2})$/.exec(googleUsage.value.month) : null;
   if (!parts) return null;
   const reset = new Date(Number(parts[1]), Number(parts[2]), 1);
-  return { date: reset.toLocaleDateString(), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
+  return { date: reset.toLocaleDateString(dateLocale()), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
 });
 const usageColor = computed(() => colorFor(usage.value?.percent ?? 0));
 function colorFor(percent: number): string {
@@ -269,9 +269,9 @@ onBeforeUnmount(stopPreview);
           <div class="usagetitle">{{ t('set.voiceUsageElevenlabs') }}</div>
           <template v-if="usage">
             <v-progress-linear :model-value="usage.percent" :color="usageColor" height="7" rounded />
-            <div class="usageline"><b>{{ usage.used.toLocaleString() }}</b> / {{ usage.limit.toLocaleString() }} credits</div>
+            <div class="usageline"><b>{{ usage.used.toLocaleString(dateLocale()) }}</b> / {{ usage.limit.toLocaleString(dateLocale()) }} credits</div>
             <div class="usagesub">
-              {{ t('set.voiceLeft', { n: Math.max(0, usage.limit - usage.used).toLocaleString() }) }}<template v-if="usageReset"> · {{ t('set.voiceUsageReset', { date: usageReset, days: usageDays }) }}</template>
+              {{ t('set.voiceLeft', { n: Math.max(0, usage.limit - usage.used).toLocaleString(dateLocale()) }) }}<template v-if="usageReset"> · {{ t('set.voiceUsageReset', { date: usageReset, days: usageDays }) }}</template>
             </div>
           </template>
           <div v-else-if="usageState === 'error'" class="hint">{{ t('set.voiceUsageError') }}</div>
@@ -293,9 +293,9 @@ onBeforeUnmount(stopPreview);
           <div class="usagetitle">{{ t('set.voiceUsageGoogle') }}</div>
           <template v-if="googleUsage">
             <v-progress-linear :model-value="googleUsage.percent" :color="colorFor(googleUsage.percent)" height="7" rounded />
-            <div class="usageline"><b>{{ googleUsage.used.toLocaleString() }}</b> / {{ t('set.voiceGoogleChars', { n: googleUsage.limit.toLocaleString() }) }}</div>
+            <div class="usageline"><b>{{ googleUsage.used.toLocaleString(dateLocale()) }}</b> / {{ t('set.voiceGoogleChars', { n: googleUsage.limit.toLocaleString(dateLocale()) }) }}</div>
             <div class="usagesub">
-              {{ t('set.voiceGoogleLeft', { n: Math.max(0, googleUsage.limit - googleUsage.used).toLocaleString() }) }} · {{ googleReset ? t('set.voiceUsageReset', googleReset) : t('set.voiceGoogleMonth', { month: googleUsage.month }) }}
+              {{ t('set.voiceGoogleLeft', { n: Math.max(0, googleUsage.limit - googleUsage.used).toLocaleString(dateLocale()) }) }} · {{ googleReset ? t('set.voiceUsageReset', googleReset) : t('set.voiceGoogleMonth', { month: googleUsage.month }) }}
             </div>
             <div v-if="!googleUsage.stored" class="usagesub">{{ t('set.voiceGoogleMemoryOnly') }}</div>
             <div v-else-if="googleUsage.error" class="usagesub">{{ t('set.voiceGoogleStoreError', { error: googleUsage.error }) }}</div>

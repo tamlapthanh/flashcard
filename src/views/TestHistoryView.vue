@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { api, me } from '../api';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import TopBar from '../components/TopBar.vue';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 import { settings } from '../settings';
 import { vFitLine } from '../lib/fitLine';
 import { paperSourceText, startPaperTest } from '../lib/paperStart';
@@ -207,7 +207,7 @@ async function remove(): Promise<void> {
   }
 }
 
-const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string): string => new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 /* The bar: how much was right in a finished test, how much is done in an unfinished one. */
 const percent = (s: TestSessionInfo): number => Math.round((100 * (s.status === 'open' ? s.answered : s.correct)) / Math.max(s.status === 'open' ? s.total : s.answered, 1));
 
@@ -469,10 +469,10 @@ onMounted(() => {
   color: var(--forest);
 }
 .kindline .of {
-  opacity: 0.6;
+  opacity: 0.78;
 }
 .openline {
-  color: #b8600f;
+  color: var(--ink-orange);
 }
 .decktop {
   display: flex;
@@ -494,7 +494,7 @@ onMounted(() => {
   background: color-mix(in srgb, #1e88e5 18%, transparent);
 }
 .freshline {
-  color: #1e88e5;
+  color: var(--ink-blue);
 }
 .decktop .deck {
   flex: 1;
@@ -536,10 +536,10 @@ onMounted(() => {
   font-weight: 700;
   color: var(--sc);
 }
-.s-open { --sc: #ef8a17; }
-.s-papers { --sc: #1e88e5; }
-.s-done-assigned { --sc: #1e88e5; }
-.s-done-own { --sc: #8e4ec6; }
+.s-open { --sc: var(--ink-orange); }
+.s-papers { --sc: var(--ink-blue); }
+.s-done-assigned { --sc: var(--ink-blue); }
+.s-done-own { --sc: var(--ink-purple); }
 .paperrow {
   cursor: default;
 }

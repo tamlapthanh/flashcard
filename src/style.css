@@ -13,6 +13,10 @@
   --forest: #1f4d24;
   --leaf: #3f7a26;
   --gold: #e0a21a;
+  /* the accent colours as small text (headings, chips, tonal buttons): dark enough for AA on white and on their own pale tint */
+  --ink-info: #17688f; --ink-warning: #945400; --ink-error: #b3331f; --ink-success: #2f7a22;
+  --ink-orange: #a85400; --ink-blue: #1565a8; --ink-purple: #8342bd;
+  --tonal-hover: #d4f5c2; /* a pale button under the mouse */
   --paper: #ffffff; /* white: the inside of every card in the light themes */
   --paper-edge: #e6e2bd;
   --grid: #d9d6a8;
@@ -47,6 +51,7 @@
    labels #A1DDB5, body #E5F2EC; the kanji stays coral. */
 /* Soft Mint (a second light theme): page #F2F8F2, white cards and paper, headings #286344, text #20372B. */
 .v-theme--soft-mint {
+  --tonal-hover: #d3eadb;
   --jp: #20372b;
   --reading: #2b7bb9;
   --gloss: #64796c;
@@ -72,6 +77,7 @@
 
 /* Ocean Blue (a light theme): blue gradient page, white cards and paper, headings #285B91, text #1B2E42. */
 .v-theme--ocean-blue {
+  --tonal-hover: #d3e5f7;
   --jp: #1b2e42;
   --reading: #2b7bb9;
   --gloss: #5d718a;
@@ -105,6 +111,8 @@
   --forest: #79c99e; /* labels and small accents; dark panels set their own background below */
   --leaf: #a1ddb5;
   --gold: #ffc247;
+  --ink-info: #6cc3ee; --ink-warning: #ffc247; --ink-error: #ff8a7a; --ink-success: #79c99e;
+  --ink-orange: #f7a94d; --ink-blue: #7db8f0; --ink-purple: #c9a0f0;
   --paper: #172d2d;
   --paper-edge: #2a4a44;
   --grid: #2a4a44;
@@ -250,7 +258,11 @@ body {
   }
   .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover,
   .tool3d.v-btn:not(.v-btn--disabled):hover {
-    background-color: #d4f5c2 !important;
+    background-color: var(--tonal-hover) !important;
+  }
+  /* Vuetify lays the text's own colour over the button as well: the label sank into it */
+  .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover > .v-btn__overlay {
+    opacity: 0;
   }
   /* pale (tonal) buttons */
   .v-btn.v-btn--variant-tonal:not(.v-btn--disabled):hover {
@@ -300,6 +312,28 @@ body {
   color: var(--leaf);
 }
 
+/* Vuetify's colours are made for fills; as text on a pale button or chip they are too weak (1.7 - 2.8:1), so the text takes
+   the --ink-* of the theme. Icons without a button or chip around them keep the bright colour. */
+.v-theme--light.v-btn.text-primary,
+.v-theme--light.v-chip.text-primary {
+  color: var(--leaf) !important;
+}
+.v-btn.text-info,
+.v-chip.text-info {
+  color: var(--ink-info) !important;
+}
+.v-btn.text-warning,
+.v-chip.text-warning {
+  color: var(--ink-warning) !important;
+}
+.v-btn.text-error,
+.v-chip.text-error {
+  color: var(--ink-error) !important;
+}
+.v-btn.text-success,
+.v-chip.text-success {
+  color: var(--ink-success) !important;
+}
 /* Main buttons look pressed-in: a darker edge underneath. */
 .v-btn.bg-primary:not(.v-btn--disabled) {
   color: #fff;

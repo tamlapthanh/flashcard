@@ -457,9 +457,9 @@ onMounted(() => {
   color: var(--sc);
 }
 .s-deck { --sc: #3e9f2f; }
-.s-tags { --sc: #ef8a17; }
-.s-count { --sc: #1e88e5; }
-.s-kind { --sc: #8e4ec6; }
+.s-tags { --sc: var(--ink-orange); }
+.s-count { --sc: var(--ink-blue); }
+.s-kind { --sc: var(--ink-purple); }
 .hint {
   color: var(--forest);
 }
@@ -479,6 +479,12 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.tagchips .v-chip {
+  height: auto; /* a long lesson name takes a second line instead of being cut at the edge of the screen */
+  min-height: 26px;
+  padding-block: 3px;
+  white-space: normal;
 }
 .tagbox {
   flex: 1 1 0;
@@ -566,7 +572,7 @@ onMounted(() => {
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: #b8600f; /* the orange of the sino-Vietnamese line elsewhere */
+  color: var(--ink-orange); /* the orange of the sino-Vietnamese line elsewhere */
 }
 .v-theme--dark .previewdlg .qhv {
   color: #f7a94d;

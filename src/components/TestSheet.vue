@@ -84,17 +84,17 @@ function start(): void {
         <TagChips v-if="tags.length" :tags="tags" class="ind mb-2" />
         <div v-else class="ind text-caption text-medium-emphasis mb-2">{{ t('test.noTags') }}</div>
         <div class="sub s-count mb-1"><v-icon icon="mdi-counter" size="16" />{{ t('test.count') }}</div>
-        <v-chip-group v-model="count" mandatory filter color="primary" class="ind mb-2">
+        <v-chip-group column v-model="count" mandatory filter color="primary" class="ind mb-2">
           <v-chip v-for="n in COUNTS" :key="n" :value="n" size="small">{{ n === ALL ? t('test.countAll') : n }}</v-chip>
         </v-chip-group>
         <div class="sub s-kind mb-1"><v-icon icon="mdi-shape-outline" size="16" />{{ t('test.kinds') }}</div>
-        <v-chip-group v-model="kindChips" multiple filter color="primary" class="ind mb-2">
+        <v-chip-group column v-model="kindChips" multiple filter color="primary" class="ind mb-2">
           <v-chip value="meaning" size="small" prepend-icon="mdi-translate">{{ t('test.kindMeaning') }}</v-chip>
           <v-chip value="listen" size="small" prepend-icon="mdi-volume-high">{{ t('test.kindListen') }}</v-chip>
           <v-chip value="reading" size="small" prepend-icon="mdi-syllabary-hiragana">{{ t('test.kindReading') }}</v-chip>
         </v-chip-group>
         <div class="sub s-words mb-1"><v-icon icon="mdi-filter-variant" size="16" />{{ t('test.source') }}</div>
-        <v-chip-group v-model="statuses" multiple color="primary" class="ind mb-1">
+        <v-chip-group column v-model="statuses" multiple color="primary" class="ind mb-1">
           <v-chip v-for="s in STATUS_ORDER" :key="s" :value="s" size="small" class="stchip" :style="statusStyle(s)" :prepend-icon="STATUS_ICON[s]">{{ statusLabel(s) }} ({{ countText(s) }})</v-chip>
         </v-chip-group>
         <div v-if="statuses.length === 0" class="ind text-caption text-medium-emphasis">{{ t('test.allWords') }}</div>
@@ -117,9 +117,9 @@ function start(): void {
   font-weight: 700;
   color: var(--sc); /* each title has its own colour (icon and text) */
 }
-.s-tags { --sc: #ef8a17; } /* orange, like the tag button of a deck */
-.s-count { --sc: #1e88e5; } /* blue */
-.s-kind { --sc: #8e4ec6; } /* purple */
+.s-tags { --sc: var(--ink-orange); } /* orange, like the tag button of a deck */
+.s-count { --sc: var(--ink-blue); } /* blue */
+.s-kind { --sc: var(--ink-purple); } /* purple */
 .s-words { --sc: #1a9c9c; } /* teal */
 .ind {
   margin-left: 22px; /* under the label's text, past its icon (16px + 6px gap) */
@@ -136,7 +136,7 @@ function start(): void {
   gap: 6px;
   margin-top: 6px;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: var(--leaf);
 }
 .tgrip {
   width: 34px;

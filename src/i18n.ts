@@ -1508,6 +1508,9 @@ const vi: Record<keyof typeof en, string> = {
   'flag.us': 'Tiếng Anh'
 };
 
+/** The locale for dates and numbers: they follow the app's language, not the browser's. */
+export const dateLocale = (): string => (settings.language === 'vi' ? 'vi-VN' : 'en-GB');
+
 export type TextKey = keyof typeof en;
 
 export function t(key: TextKey, params?: Record<string, string | number>): string {

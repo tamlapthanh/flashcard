@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, me } from '../api';
 import TopBar from '../components/TopBar.vue';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 import { paperSourceText } from '../lib/paperStart';
 import type { PaperAttemptDetail, PaperInfo, PaperQuestionStat, PaperResult, TestAnswerDetail } from '../types';
 
@@ -81,8 +81,8 @@ const bestAll = computed(() => {
 });
 
 const pct = (points: number | null): number => Math.round((100 * (points ?? 0)) / Math.max(total.value, 1));
-const when = (iso: string): string => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const shortWhen = (iso: string): string => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const when = (iso: string): string => new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const shortWhen = (iso: string): string => new Date(iso).toLocaleDateString(dateLocale(), { dateStyle: 'medium' });
 /* green from 70% up, orange from 40%, red below: how a score reads at a glance */
 const tone = (percent: number): string => (percent >= 70 ? 'good' : percent >= 40 ? 'mid' : 'low');
 const barColor = (percent: number): string => (percent >= 70 ? 'primary' : percent >= 40 ? 'warning' : 'error');
@@ -380,8 +380,8 @@ watch(
   font-weight: 700;
   color: var(--sc);
 }
-.s-user { --sc: #8e4ec6; }
-.s-hard { --sc: #ef8a17; }
+.s-user { --sc: var(--ink-purple); }
+.s-hard { --sc: var(--ink-orange); }
 .head {
   padding: 10px 14px;
 }
@@ -434,14 +434,11 @@ watch(
   font-size: 0.72rem;
   color: var(--jp);
   opacity: 0.85;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.t-people { --tc: #8e4ec6; }
-.t-attempts { --tc: #1e88e5; }
-.t-average { --tc: #ef8a17; }
-.t-best { --tc: #3f8a1f; }
+.t-people { --tc: var(--ink-purple); }
+.t-attempts { --tc: var(--ink-blue); }
+.t-average { --tc: var(--ink-orange); }
+.t-best { --tc: var(--ink-success); }
 
 .sortrow {
   display: flex;
@@ -503,11 +500,11 @@ watch(
   margin-left: auto;
   text-align: right;
 }
-.scoreline.good { color: rgb(var(--v-theme-primary)); }
-.scoreline.mid { color: #b8600f; }
-.scoreline.low { color: #d14b3a; }
+.scoreline.good { color: var(--ink-success); }
+.scoreline.mid { color: var(--ink-orange); }
+.scoreline.low { color: var(--ink-error); }
 .openline {
-  color: #b8600f;
+  color: var(--ink-orange);
   font-weight: 700;
 }
 .more {
@@ -518,7 +515,7 @@ watch(
   padding: 2px 4px 2px 0;
   font-size: 0.75rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-info));
+  color: var(--ink-info);
   cursor: pointer;
 }
 .more.center {
@@ -551,7 +548,7 @@ watch(
 }
 .attemptmore {
   flex: 0 0 auto;
-  color: rgb(var(--v-theme-info));
+  color: var(--ink-info);
 }
 .attempt:last-child {
   border-bottom: 0;
@@ -622,9 +619,9 @@ watch(
 .qrate {
   font-weight: 700;
 }
-.qrate.good { color: rgb(var(--v-theme-primary)); }
-.qrate.mid { color: #b8600f; }
-.qrate.low { color: #d14b3a; }
+.qrate.good { color: var(--ink-success); }
+.qrate.mid { color: var(--ink-orange); }
+.qrate.low { color: var(--ink-error); }
 
 /* the sheet with one attempt in full (the same shape as the sheet of the user's own history) */
 .sheet {

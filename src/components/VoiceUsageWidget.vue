@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { api, me } from '../api';
-import { t } from '../i18n';
+import { dateLocale, t } from '../i18n';
 
 /*
  * The two paid voices spend money in different ways (ElevenLabs credits, Google characters), so the admin sees both at a
@@ -53,13 +53,13 @@ function colorFor(percent: number): string {
 const elevenReset = computed(() => {
   if (!eleven.value?.resetAt) return null;
   const reset = new Date(eleven.value.resetAt);
-  return { date: reset.toLocaleDateString(), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
+  return { date: reset.toLocaleDateString(dateLocale()), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
 });
 const googleReset = computed(() => {
   const parts = google.value?.month ? /^(\d{4})-(\d{2})$/.exec(google.value.month) : null;
   if (!parts) return null;
   const reset = new Date(Number(parts[1]), Number(parts[2]), 1);
-  return { date: reset.toLocaleDateString(), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
+  return { date: reset.toLocaleDateString(dateLocale()), days: Math.max(0, Math.ceil((reset.getTime() - Date.now()) / 86_400_000)) };
 });
 </script>
 
@@ -81,9 +81,9 @@ const googleReset = computed(() => {
         <div class="uwtext">
           <div class="uwname">ElevenLabs</div>
           <template v-if="eleven">
-            <div class="uwline"><b>{{ eleven.used.toLocaleString() }}</b> / {{ eleven.limit.toLocaleString() }} credits</div>
+            <div class="uwline"><b>{{ eleven.used.toLocaleString(dateLocale()) }}</b> / {{ eleven.limit.toLocaleString(dateLocale()) }} credits</div>
             <div class="uwsub">
-              {{ t('set.voiceLeft', { n: Math.max(0, eleven.limit - eleven.used).toLocaleString() }) }}<template v-if="elevenReset"> · {{ t('set.voiceUsageReset', elevenReset) }}</template>
+              {{ t('set.voiceLeft', { n: Math.max(0, eleven.limit - eleven.used).toLocaleString(dateLocale()) }) }}<template v-if="elevenReset"> · {{ t('set.voiceUsageReset', elevenReset) }}</template>
             </div>
           </template>
           <div v-else-if="elevenState === 'error'" class="uwsub err">{{ t('set.voiceUsageError') }}</div>
@@ -105,9 +105,9 @@ const googleReset = computed(() => {
         <div class="uwtext">
           <div class="uwname">Google Cloud TTS</div>
           <template v-if="google">
-            <div class="uwline"><b>{{ google.used.toLocaleString() }}</b> / {{ t('set.voiceGoogleChars', { n: google.limit.toLocaleString() }) }}</div>
+            <div class="uwline"><b>{{ google.used.toLocaleString(dateLocale()) }}</b> / {{ t('set.voiceGoogleChars', { n: google.limit.toLocaleString(dateLocale()) }) }}</div>
             <div class="uwsub">
-              {{ t('set.voiceGoogleLeft', { n: Math.max(0, google.limit - google.used).toLocaleString() }) }}<template v-if="googleReset"> · {{ t('set.voiceUsageReset', googleReset) }}</template>
+              {{ t('set.voiceGoogleLeft', { n: Math.max(0, google.limit - google.used).toLocaleString(dateLocale()) }) }}<template v-if="googleReset"> · {{ t('set.voiceUsageReset', googleReset) }}</template>
             </div>
           </template>
           <div v-else-if="googleState === 'error'" class="uwsub err">{{ t('set.voiceGoogleUsageError') }}</div>
